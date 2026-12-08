@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Lotomania — Gerador Equilibrado, Quadrantes & Fechamentos</title>
+  <style>
+    :root {
+      --primary: #f78100;
+      --primary-dark: #d96b00;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --selected: #f78100;
+      --mirror: #2563eb;
+      --hit: #16a34a;
+      --quad-highlight: #fef3c7;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    header {
+      background: linear-gradient(135deg, #f78100, #e05a00);
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.6rem; }
+    header p { margin: 6px 0 0; font-size: 0.92rem; opacity: 0.95; }
+
+    .container { max-width: 1150px; margin: 20px auto; padding: 0 16px; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .grid-layout { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; }
+    @media (max-width: 860px) { .grid-layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    .card h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    /* Painel de controle de Quadrantes */
+    .quad-panel {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .quad-panel-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #92400e;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .grade-radios {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .radio-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #fff;
+      border: 1px solid #fcd34d;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .radio-label input { accent-color: var(--primary); cursor: pointer; }
+
+    .quad-checkboxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .quad-check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .quad-check-item:hover { border-color: var(--primary); }
+    .quad-check-item.checked {
+      background: #ffedd5;
+      border-color: var(--primary);
+      color: #9a3412;
+    }
+    .quad-check-item input { accent-color: var(--primary); cursor: pointer; }
+
+    /* Volante 10x10 */
+    .volante {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      margin: 12px 0;
+    }
+    .num-btn {
+      aspect-ratio: 1;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.12s;
+      position: relative;
+    }
+    .num-btn:hover { border-color: var(--primary); transform: scale(1.04); }
+    .num-btn.in-active-quad {
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+    .num-btn.active {
+      background: var(--selected) !important;
+      color: #fff !important;
+      border-color: var(--selected) !important;
+    }
+    .num-btn.q-border-r { border-right: 2.5px solid #4b5563 !important; }
+    .num-btn.q-border-b { border-bottom: 2.5px solid #4b5563 !important; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.86rem;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e5e7eb; color: #1f2937; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-blue { background: var(--mirror); color: #fff; }
+    .btn-blue:hover { background: #1d4ed8; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.86rem;
+    }
+    .stat-box strong { display: block; font-size: 1.02rem; color: var(--primary-dark); margin: 2px 0; }
+    .badge-ok { color: #15803d; font-weight: 700; font-size: 0.78rem; }
+    .badge-warn { color: #b45309; font-weight: 700; font-size: 0.78rem; }
+
+    .game-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .game-numbers { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .chip.mirror { border-color: #93c5fd; background: #eff6ff; color: #1e40af; }
+    .chip.hit { background: var(--hit); color: #fff; border-color: var(--hit); }
+
+    .hidden { display: none; }
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+    .disclaimer {
+      margin-top: 24px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Sistema Lotomania — Gerador & Fechamentos</h1>
+  <p>Escolha por Quadrantes (Grades 3×3, 4×4 e 5×5), Equilíbrio Pares/Ímpares, Aposta-Espelho e Fechamento de 60 Dezenas</p>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-equilibrado', this)">1. Volante & Quadrantes (3×3, 4×4, 5×5)</button>
+    <button class="tab-btn" onclick="switchTab('tab-fechamento', this)">2. Fechamento 60 Dezenas (6 Jogos)</button>
+    <button class="tab-btn" onclick="switchTab('tab-conferidor', this)">3. Conferidor de Jogos</button>
+  </div>
+
+  <!-- ABA 1: VOLANTE EQUILIBRADO + QUADRANTES + ESPELHO -->
+  <div id="tab-equilibrado" class="tab-content">
+    <div class="grid-layout">
+      <div class="card">
+        <h2>Volante Interativo (<span id="count-selected">0</span>/50)</h2>
+
+        <!-- PAINEL DE SELEÇÃO DE GRADE E QUADRANTES -->
+        <div class="quad-panel">
+          <div class="quad-panel-title">
+            <span>Divisão de Quadrantes no Volante:</span>
+            <div class="grade-radios">
+              <label class="radio-label">
+                <input type="radio" name="gradeMode" value="2" checked onchange="mudarGrade(2)" />
+                Padrão (4 Quadrantes 5×5)
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="gradeMode" value="3" onchange="mudarGrade(3)" />
+                Grade 3×3 (9 Blocos)
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="gradeMode" value="4" onchange="mudarGrade(4)" />
+                Grade 4×4 (16 Blocos)
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="gradeMode" value="5" onchange="mudarGrade(5)" />
+                Grade 5×5 (25 Blocos)
+              </label>
+            </div>
+          </div>
+
+          <div style="font-size:0.8rem; color:#78350f; margin-bottom:6px;">
+            Marque (flegue) os quadrantes desejados abaixo para destacar no volante ou gerar números distribuídos apenas entre eles:
+          </div>
+
+          <div id="quad-checkboxes" class="quad-checkboxes"></div>
+
+          <div class="actions" style="margin-top:8px;">
+            <button class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="flegarTodosQuadrantes(true)">Marcar Todos</button>
+            <button class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="flegarTodosQuadrantes(false)">Desmarcar Todos</button>
+            <button class="btn btn-primary" style="padding:5px 10px; font-size:0.78rem;" onclick="gerarNosQuadrantesFlegados()">Gerar 50 nos Quadrantes Marcados</button>
+          </div>
+        </div>
+
+        <div id="volante-grid" class="volante"></div>
+
+        <div class="actions">
+          <button class="btn btn-primary" onclick="gerarEquilibrado()">Gerar 100% Equilibrado (Geral)</button>
+          <button class="btn btn-secondary" onclick="completarAleatoriamente()">Completar Restante</button>
+          <button class="btn btn-secondary" onclick="limparVolante()">Limpar Volante</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Análise de Equilíbrio & Aposta-Espelho</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            Pares / Ímpares
+            <strong id="stat-par-impar">0 / 0</strong>
+            <span id="status-par-impar" class="badge-warn">Ideal: 25 / 25</span>
+          </div>
+          <div class="stat-box">
+            Baixas (00-49) / Altas (50-99)
+            <strong id="stat-metades">0 / 0</strong>
+            <span id="status-metades" class="badge-warn">Ideal: 25 / 25</span>
+          </div>
+          <div class="stat-box">
+            Quadrantes Padrão (Q1 | Q2 | Q3 | Q4)
+            <strong id="stat-quadrantes">0 | 0 | 0 | 0</strong>
+            <span id="status-quadrantes" class="badge-warn">Ideal: 12 ou 13 por quadrante</span>
+          </div>
+          <div class="stat-box">
+            Linhas / Colunas Cheias
+            <strong id="stat-linhas">0 linhas / 0 col.</strong>
+            <span id="status-linhas" class="badge-ok">Evite padrões óbvios</span>
+          </div>
+        </div>
+
+        <div id="resultado-espelho" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 2: FECHAMENTO 60 DEZENAS -->
+  <div id="tab-fechamento" class="tab-content hidden">
+    <div class="card">
+      <h2>Fechamento Matemático: 60 Dezenas em 6 Jogos</h2>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        Escolha <strong>60 números</strong> (ou clique para gerar 60 números equilibrados). O sistema divide em 6 grupos de 10 dezenas (A, B, C, D, E, F) e combina 5 grupos por jogo. Se os 20 números sorteados estiverem entre os seus 60 escolhidos, garante no mínimo <strong>17 pontos</strong>.
+      </p>
+
+      <div class="actions" style="margin-bottom:14px;">
+        <button class="btn btn-primary" onclick="gerarFechamento60(true)">Gerar 60 Dezenas Equilibradas + 6 Jogos</button>
+        <button class="btn btn-secondary" onclick="gerarFechamento60(false)">Usar Minhas 60 Dezenas Digitadas Abaixo</button>
+      </div>
+
+      <textarea id="input-60" rows="2" placeholder="Opcional: digite 60 números separados por espaço ou vírgula (ex: 01 02 05 08...)"></textarea>
+
+      <div id="grupos-display" style="margin-top:14px;"></div>
+      <div id="jogos-fechamento-display" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ABA 3: CONFERIDOR -->
+  <div id="tab-conferidor" class="tab-content hidden">
+    <div class="card">
+      <h2>Conferidor Rápido de Resultados</h2>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        Cole os <strong>20 números sorteados</strong> abaixo para conferir automaticamente os jogos gerados nas abas anteriores (Principal, Espelho e Fechamento de 6 Jogos).
+      </p>
+      <textarea id="input-sorteio" rows="2" placeholder="Digite ou cole os 20 números sorteados (ex: 02 05 11 14 19 22 27 31 35 40 44 51 56 60 63 71 78 84 90 98)"></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="conferirJogos()">Conferir Meus Jogos</button>
+        <button class="btn btn-secondary" onclick="simularSorteio()">Simular Sorteio Aleatório (20 nº)</button>
+      </div>
+      <div id="resultado-conferencia" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <p class="disclaimer">
+    Nota: Todas as combinações de 50 números possuem exatamente a mesma probabilidade matemática (1 em 11.372.635 para 20 ou 0 acertos). Este sistema organiza suas apostas para evitar padrões visuais óbvios e estruturar fechamentos dentro do seu orçamento.
+  </p>
+</div>
+
+<script>
+  let selecionados = new Set();
+  let ultimoJogoPrincipal = [];
+  let ultimoJogoEspelho = [];
+  let jogosFechamento = [];
+
+  // Controle de Grades de Quadrantes:
+  // mode = 2 -> 2x2 (4 quadrantes de 5x5)
+  // mode = 3 -> 3x3 (9 quadrantes dividindo o volante 10x10 em [0..2, 3..6, 7..9])
+  // mode = 4 -> 4x4 (16 quadrantes dividindo o volante 10x10 em [0..1, 2..4, 5..7, 8..9])
+  // mode = 5 -> 5x5 (25 quadrantes de 2x2)
+  let gradeAtual = 2;
+  let quadrantesFlegados = new Set();
+
+  function getDivisoesGrade(mode) {
+    if (mode === 2) return [[0, 4], [5, 9]];
+    if (mode === 3) return [[0, 2], [3, 6], [7, 9]];
+    if (mode === 4) return [[0, 1], [2, 4], [5, 7], [8, 9]];
+    if (mode === 5) return [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]];
+    return [[0, 4], [5, 9]];
+  }
+
+  function getIndiceQuadranteGrade(n, mode) {
+    const r = Math.floor(n / 10);
+    const c = n % 10;
+    const divs = getDivisoesGrade(mode);
+    let rIdx = 0, cIdx = 0;
+    for (let i = 0; i < divs.length; i++) {
+      if (r >= divs[i][0] && r <= divs[i][1]) rIdx = i;
+      if (c >= divs[i][0] && c <= divs[i][1]) cIdx = i;
+    }
+    return rIdx * divs.length + cIdx;
+  }
+
+  function mudarGrade(mode) {
+    gradeAtual = mode;
+    const totalQuads = mode * mode;
+    quadrantesFlegados.clear();
+    for (let i = 0; i < totalQuads; i++) quadrantesFlegados.add(i);
+    renderCheckboxesQuadrantes();
+    aplicarBordasGradeVolante();
+    atualizarInterfaceVolante();
+  }
+
+  function renderCheckboxesQuadrantes() {
+    const container = document.getElementById('quad-checkboxes');
+    const totalQuads = gradeAtual * gradeAtual;
+    let html = '';
+
+    for (let q = 0; q < totalQuads; q++) {
+      // Conta quantas dezenas existem neste quadrante e quantas estão selecionadas
+      let totalNoQuad = 0;
+      let selNoQuad = 0;
+      for (let n = 0; n < 100; n++) {
+        if (getIndiceQuadranteGrade(n, gradeAtual) === q) {
+          totalNoQuad++;
+          if (selecionados.has(n)) selNoQuad++;
+        }
+      }
+      const isChecked = quadrantesFlegados.has(q);
+      html += `
+        <label class="quad-check-item ${isChecked ? 'checked' : ''}" id="qlabel-${q}">
+          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleQuadranteFlegado(${q}, this.checked)" />
+          <span>Q${q + 1} (${selNoQuad}/${totalNoQuad})</span>
+        </label>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  function toggleQuadranteFlegado(q, checked) {
+    if (checked) quadrantesFlegados.add(q);
+    else quadrantesFlegados.delete(q);
+    renderCheckboxesQuadrantes();
+    atualizarInterfaceVolante();
+  }
+
+  function flegarTodosQuadrantes(marcar) {
+    const totalQuads = gradeAtual * gradeAtual;
+    quadrantesFlegados.clear();
+    if (marcar) {
+      for (let q = 0; q < totalQuads; q++) quadrantesFlegados.add(q);
+    }
+    renderCheckboxesQuadrantes();
+    atualizarInterfaceVolante();
+  }
+
+  function aplicarBordasGradeVolante() {
+    const divs = getDivisoesGrade(gradeAtual);
+    const bordasFim = new Set(divs.slice(0, -1).map(d => d[1]));
+
+    for (let i = 0; i < 100; i++) {
+      const btn = document.getElementById('num-' + i);
+      btn.classList.remove('q-border-r', 'q-border-b');
+      const r = Math.floor(i / 10);
+      const c = i % 10;
+      if (bordasFim.has(c)) btn.classList.add('q-border-r');
+      if (bordasFim.has(r)) btn.classList.add('q-border-b');
+    }
+  }
+
+  function gerarNosQuadrantesFlegados() {
+    if (quadrantesFlegados.size === 0) {
+      alert('Marque (flegue) pelo menos um quadrante antes de gerar!');
+      return;
+    }
+
+    // Agrupa os números disponíveis por quadrante flegado
+    const pools = [];
+    quadrantesFlegados.forEach(q => {
+      const nums = [];
+      for (let i = 0; i < 100; i++) {
+        if (getIndiceQuadranteGrade(i, gradeAtual) === q) nums.push(i);
+      }
+      shuffle(nums);
+      pools.push(nums);
+    });
+
+    const totalDisponivel = pools.reduce((acc, p) => acc + p.length, 0);
+    if (totalDisponivel < 50) {
+      alert(`Os quadrantes marcados possuem apenas ${totalDisponivel} números. Marque mais quadrantes para atingir pelo menos 50 números.`);
+      return;
+    }
+
+    // Distribui proporcionalmente (round-robin) entre os quadrantes flegados
+    const escolhidos = new Set();
+    let idx = 0;
+    while (escolhidos.size < 50) {
+      const pool = pools[idx % pools.length];
+      if (pool.length > 0) {
+        escolhidos.add(pool.pop());
+      }
+      idx++;
+    }
+
+    selecionados = escolhidos;
+    atualizarInterfaceVolante();
+  }
+
+  // Inicializa o volante 00 a 99
+  function initVolante() {
+    const grid = document.getElementById('volante-grid');
+    grid.innerHTML = '';
+
+    for (let i = 0; i < 100; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn';
+      btn.textContent = formatNum(i);
+      btn.id = 'num-' + i;
+      btn.onclick = () => toggleNumero(i);
+      grid.appendChild(btn);
+    }
+    mudarGrade(2);
+    gerarEquilibrado();
+  }
+
+  function formatNum(n) {
+    return n.toString().padStart(2, '0');
+  }
+
+  function switchTab(tabId, btnEl) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.remove('hidden');
+    btnEl.classList.add('active');
+  }
+
+  function toggleNumero(n) {
+    if (selecionados.has(n)) {
+      selecionados.delete(n);
+    } else {
+      if (selecionados.size >= 50) {
+        alert('Você já selecionou 50 dezenas!');
+        return;
+      }
+      selecionados.add(n);
+    }
+    atualizarInterfaceVolante();
+  }
+
+  function limparVolante() {
+    selecionados.clear();
+    atualizarInterfaceVolante();
+  }
+
+  function getQuadrantePadrao(n) {
+    const row = Math.floor(n / 10);
+    const col = n % 10;
+    if (row < 5 && col < 5) return 0; // Q1
+    if (row < 5 && col >= 5) return 1; // Q2
+    if (row >= 5 && col < 5) return 2; // Q3
+    return 3; // Q4
+  }
+
+  // Gera 50 dezenas respeitando 25 pares, 25 ímpares, 25 baixas, 25 altas e 12/13 por quadrante padrão
+  function gerarEquilibrado() {
+    let valido = false;
+    while (!valido) {
+      const qNums = [[], [], [], []];
+      for (let i = 0; i < 100; i++) qNums[getQuadrantePadrao(i)].push(i);
+      qNums.forEach(arr => shuffle(arr));
+
+      const c0 = Math.random() < 0.5 ? 12 : 13;
+      const c1 = 25 - c0;
+      const c2 = Math.random() < 0.5 ? 12 : 13;
+      const c3 = 25 - c2;
+      const counts = [c0, c1, c2, c3];
+
+      let temp = [];
+      for (let q = 0; q < 4; q++) {
+        temp.push(...qNums[q].slice(0, counts[q]));
+      }
+
+      const pares = temp.filter(n => n % 2 === 0).length;
+      if (pares === 25) {
+        selecionados = new Set(temp);
+        valido = true;
+      }
+    }
+    atualizarInterfaceVolante();
+  }
+
+  function completarAleatoriamente() {
+    const disponiveis = [];
+    for (let i = 0; i < 100; i++) {
+      if (!selecionados.has(i)) disponiveis.push(i);
+    }
+    shuffle(disponiveis);
+    while (selecionados.size < 50 && disponiveis.length > 0) {
+      selecionados.add(disponiveis.pop());
+    }
+    atualizarInterfaceVolante();
+  }
+
+  function atualizarInterfaceVolante() {
+    const totalQuads = gradeAtual * gradeAtual;
+    const mostrarDestaqueQuad = quadrantesFlegados.size > 0 && quadrantesFlegados.size < totalQuads;
+
+    for (let i = 0; i < 100; i++) {
+      const btn = document.getElementById('num-' + i);
+      if (selecionados.has(i)) btn.classList.add('active');
+      else btn.classList.remove('active');
+
+      const qIdx = getIndiceQuadranteGrade(i, gradeAtual);
+      if (mostrarDestaqueQuad && quadrantesFlegados.has(qIdx)) {
+        btn.classList.add('in-active-quad');
+      } else {
+        btn.classList.remove('in-active-quad');
+      }
+    }
+
+    renderCheckboxesQuadrantes();
+
+    const arr = Array.from(selecionados).sort((a, b) => a - b);
+    document.getElementById('count-selected').textContent = arr.length;
+
+    // Estatísticas
+    const pares = arr.filter(n => n % 2 === 0).length;
+    const impares = arr.length - pares;
+    document.getElementById('stat-par-impar').textContent = `${pares} / ${impares}`;
+    const stPI = document.getElementById('status-par-impar');
+    stPI.textContent = (pares >= 23 && pares <= 27 && arr.length === 50) ? 'Equilíbrio excelente' : 'Ideal: 25 / 25';
+    stPI.className = (pares >= 23 && pares <= 27 && arr.length === 50) ? 'badge-ok' : 'badge-warn';
+
+    const baixas = arr.filter(n => n < 50).length;
+    const altas = arr.length - baixas;
+    document.getElementById('stat-metades').textContent = `${baixas} / ${altas}`;
+    const stMet = document.getElementById('status-metades');
+    stMet.textContent = (baixas >= 23 && baixas <= 27 && arr.length === 50) ? 'Equilíbrio excelente' : 'Ideal: 25 / 25';
+    stMet.className = (baixas >= 23 && baixas <= 27 && arr.length === 50) ? 'badge-ok' : 'badge-warn';
+
+    const q = [0, 0, 0, 0];
+    arr.forEach(n => q[getQuadrantePadrao(n)]++);
+    document.getElementById('stat-quadrantes').textContent = `${q[0]} | ${q[1]} | ${q[2]} | ${q[3]}`;
+    const qOk = q.every(v => v >= 11 && v <= 14) && arr.length === 50;
+    const stQ = document.getElementById('status-quadrantes');
+    stQ.textContent = qOk ? 'Quadrantes bem distribuídos' : 'Ideal: 12 ou 13 por quadrante';
+    stQ.className = qOk ? 'badge-ok' : 'badge-warn';
+
+    // Linhas e colunas cheias
+    let linhasCheias = 0, colCheias = 0;
+    for (let r = 0; r < 10; r++) {
+      let cRow = 0, cCol = 0;
+      for (let c = 0; c < 10; c++) {
+        if (selecionados.has(r * 10 + c)) cRow++;
+        if (selecionados.has(c * 10 + r)) cCol++;
+      }
+      if (cRow === 10) linhasCheias++;
+      if (cCol === 10) colCheias++;
+    }
+    document.getElementById('stat-linhas').textContent = `${linhasCheias} linhas / ${colCheias} col.`;
+    const stLin = document.getElementById('status-linhas');
+    stLin.textContent = (linhasCheias === 0 && colCheias === 0) ? 'Sem padrões óbvios' : 'Atenção: linha/coluna cheia';
+    stLin.className = (linhasCheias === 0 && colCheias === 0) ? 'badge-ok' : 'badge-warn';
+
+    // Renderiza Jogo 1 e Espelho quando houver 50 números
+    const resDiv = document.getElementById('resultado-espelho');
+    if (arr.length === 50) {
+      const espelho = [];
+      for (let i = 0; i < 100; i++) {
+        if (!selecionados.has(i)) espelho.push(i);
+      }
+      ultimoJogoPrincipal = arr;
+      ultimoJogoEspelho = espelho;
+
+      resDiv.innerHTML = `
+        <div class="game-box">
+          <div class="game-header">
+            <strong>Jogo 1 (Principal - 50 dezenas)</strong>
+            <button class="btn btn-secondary" style="padding:4px 8px; font-size:0.78rem;" onclick="copiarTexto('${arr.map(formatNum).join(' ')}')">Copiar</button>
+          </div>
+          <div class="game-numbers">${arr.map(n => `<span class="chip">${formatNum(n)}</span>`).join('')}</div>
+        </div>
+        <div class="game-box">
+          <div class="game-header">
+            <strong style="color:var(--mirror);">Jogo 2 (Aposta-Espelho - 50 dezenas)</strong>
+            <button class="btn btn-blue" style="padding:4px 8px; font-size:0.78rem;" onclick="copiarTexto('${espelho.map(formatNum).join(' ')}')">Copiar</button>
+          </div>
+          <div class="game-numbers">${espelho.map(n => `<span class="chip mirror">${formatNum(n)}</span>`).join('')}</div>
+        </div>
+      `;
+    } else {
+      ultimoJogoPrincipal = [];
+      ultimoJogoEspelho = [];
+      resDiv.innerHTML = `<p style="font-size:0.85rem; color:var(--muted);">Selecione ou complete <strong>50 dezenas</strong> no volante para visualizar o Jogo Principal e sua Aposta-Espelho.</p>`;
+    }
+  }
+
+  // Fechamento de 60 dezenas em 6 jogos
+  function gerarFechamento60(automatico) {
+    let dezenas = [];
+    if (automatico) {
+      const qNums = [[], [], [], []];
+      for (let i = 0; i < 100; i++) qNums[getQuadrantePadrao(i)].push(i);
+      qNums.forEach(arr => shuffle(arr));
+      for (let q = 0; q < 4; q++) dezenas.push(...qNums[q].slice(0, 15));
+      dezenas.sort((a, b) => a - b);
+      document.getElementById('input-60').value = dezenas.map(formatNum).join(' ');
+    } else {
+      dezenas = parseNumeros(document.getElementById('input-60').value);
+      if (dezenas.length !== 60) {
+        alert(`Você digitou ${dezenas.length} dezenas válidas (00 a 99). É necessário informar exatamente 60 dezenas diferentes.`);
+        return;
+      }
+    }
+
+    const pool = [...dezenas];
+    shuffle(pool);
+    const grupos = [];
+    const nomes = ['Grupo A', 'Grupo B', 'Grupo C', 'Grupo D', 'Grupo E', 'Grupo F'];
+    for (let i = 0; i < 6; i++) {
+      grupos.push(pool.slice(i * 10, (i + 1) * 10).sort((a, b) => a - b));
+    }
+
+    document.getElementById('grupos-display').innerHTML = `
+      <h3 style="font-size:1rem; margin-bottom:8px;">Divisão nos 6 Grupos de 10 Dezenas</h3>
+      <div class="stats-grid">
+        ${grupos.map((g, idx) => `
+          <div class="stat-box">
+            <strong>${nomes[idx]}</strong>
+            <div class="game-numbers" style="margin-top:6px;">
+              ${g.map(n => `<span class="chip">${formatNum(n)}</span>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    const combinacoes = [
+      { titulo: 'Jogo 1 (A + B + C + D + E)', indices: [0, 1, 2, 3, 4] },
+      { titulo: 'Jogo 2 (A + B + C + D + F)', indices: [0, 1, 2, 3, 5] },
+      { titulo: 'Jogo 3 (A + B + C + E + F)', indices: [0, 1, 2, 4, 5] },
+      { titulo: 'Jogo 4 (A + B + D + E + F)', indices: [0, 1, 3, 4, 5] },
+      { titulo: 'Jogo 5 (A + C + D + E + F)', indices: [0, 2, 3, 4, 5] },
+      { titulo: 'Jogo 6 (B + C + D + E + F)', indices: [1, 2, 3, 4, 5] }
+    ];
+
+    jogosFechamento = combinacoes.map(comb => {
+      const nums = comb.indices.flatMap(i => grupos[i]).sort((a, b) => a - b);
+      return { titulo: comb.titulo, nums };
+    });
+
+    document.getElementById('jogos-fechamento-display').innerHTML = `
+      <h3 style="font-size:1rem; margin-bottom:8px;">6 Jogos Gerados (50 dezenas cada)</h3>
+      ${jogosFechamento.map(j => `
+        <div class="game-box">
+          <div class="game-header">
+            <strong>${j.titulo}</strong>
+            <button class="btn btn-secondary" style="padding:4px 8px; font-size:0.78rem;" onclick="copiarTexto('${j.nums.map(formatNum).join(' ')}')">Copiar</button>
+          </div>
+          <div class="game-numbers">${j.nums.map(n => `<span class="chip">${formatNum(n)}</span>`).join('')}</div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  // Conferidor
+  function simularSorteio() {
+    const all = Array.from({ length: 100 }, (_, i) => i);
+    shuffle(all);
+    const sorteados = all.slice(0, 20).sort((a, b) => a - b);
+    document.getElementById('input-sorteio').value = sorteados.map(formatNum).join(' ');
+    conferirJogos();
+  }
+
+  function conferirJogos() {
+    const sorteados = parseNumeros(document.getElementById('input-sorteio').value);
+    if (sorteados.length !== 20) {
+      alert(`Informe exatamente 20 números sorteados (você informou ${sorteados.length}).`);
+      return;
+    }
+    const setSorteio = new Set(sorteados);
+
+    const listaParaConferir = [];
+    if (ultimoJogoPrincipal.length === 50) {
+      listaParaConferir.push({ titulo: 'Aba 1 — Jogo Principal', nums: ultimoJogoPrincipal });
+      listaParaConferir.push({ titulo: 'Aba 1 — Aposta-Espelho', nums: ultimoJogoEspelho });
+    }
+    jogosFechamento.forEach(j => listaParaConferir.push({ titulo: 'Fechamento — ' + j.titulo, nums: j.nums }));
+
+    if (listaParaConferir.length === 0) {
+      alert('Gere primeiro um jogo na Aba 1 ou um fechamento na Aba 2.');
+      return;
+    }
+
+    const html = listaParaConferir.map(jogo => {
+      const acertos = jogo.nums.filter(n => setSorteio.has(n)).length;
+      const premiado = (acertos >= 15 || acertos === 0);
+      return `
+        <div class="game-box" style="${premiado ? 'border-color: var(--hit); background:#f0fdf4;' : ''}">
+          <div class="game-header">
+            <strong>${jogo.titulo}</strong>
+            <span style="font-weight:700; color:${premiado ? 'var(--hit)' : 'var(--text)'};">
+              ${acertos} acertos ${premiado ? '— FAIXA PREMIADA!' : ''}
+            </span>
+          </div>
+          <div class="game-numbers">
+            ${jogo.nums.map(n => `<span class="chip ${setSorteio.has(n) ? 'hit' : ''}">${formatNum(n)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('resultado-conferencia').innerHTML = html;
+  }
+
+  function parseNumeros(str) {
+    const matches = str.match(/\d+/g);
+    if (!matches) return [];
+    const set = new Set();
+    matches.forEach(m => {
+      const n = parseInt(m, 10);
+      if (n >= 0 && n <= 99) set.add(n);
+    });
+    return Array.from(set).sort((a, b) => a - b);
+  }
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  function copiarTexto(txt) {
+    navigator.clipboard.writeText(txt);
+    alert('Dezenas copiadas para a área de transferência!');
+  }
+
+  initVolante();
+</script>
+</body>
+</html>

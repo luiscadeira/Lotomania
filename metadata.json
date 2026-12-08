@@ -1,0 +1,6 @@
+{
+  "name": "Sistema Lotomania",
+  "description": "Gerador equilibrado da Lotomania com seleção visual por quadrantes (2×2, 3×3, 4×4 e 5×5), aposta-espelho, fechamento matemático de 60 dezenas em 6 jogos, conferidor de resultados e biblioteca local de apostas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

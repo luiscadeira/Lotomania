@@ -1,0 +1,292 @@
+import { useMemo, useRef, useState } from 'react';
+import { FileJson, MessageSquareText, Upload, X } from 'lucide-react';
+import type { LotomaniaBackupPayload, ParsedTextGame } from '../utils/backup';
+import { parseBackupJSON, parseGamesFromText } from '../utils/backup';
+import { formatNum } from '../utils/lotomania';
+
+type ImportMode = 'texto' | 'backup';
+
+interface ImportBackupModalProps {
+  onImportTextGames: (games: ParsedTextGame[]) => void;
+  onRestoreBackup: (payload: LotomaniaBackupPayload, replaceExisting: boolean) => void;
+  onClose: () => void;
+}
+
+export function ImportBackupModal({
+  onImportTextGames,
+  onRestoreBackup,
+  onClose,
+}: ImportBackupModalProps) {
+  const [mode, setMode] = useState<ImportMode>('texto');
+  const [rawText, setRawText] = useState('');
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const [backupPreview, setBackupPreview] = useState<LotomaniaBackupPayload | null>(null);
+  const [replaceExisting, setReplaceExisting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const detectedGames = useMemo(
+    () => (mode === 'texto' && rawText.trim() ? parseGamesFromText(rawText) : []),
+    [mode, rawText]
+  );
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBackupError(null);
+    setBackupPreview(null);
+
+    if (file.size > 2 * 1024 * 1024) {
+      setBackupError('Arquivo muito grande (limite de 2 MB).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.json')) {
+        const res = parseBackupJSON(content);
+        if (!res.ok) {
+          setBackupError(res.error);
+        } else {
+          setBackupPreview(res.data);
+        }
+      } else {
+        // .txt or .csv — switch straight to text preview
+        setRawText(content);
+        setMode('texto');
+      }
+    };
+    reader.onerror = () => {
+      setBackupError('Não foi possível ler o arquivo selecionado.');
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="import-modal-title"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+          <h2
+            id="import-modal-title"
+            className="text-base sm:text-lg font-bold text-[#141923]"
+          >
+            Importar jogos ou restaurar backup
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar importador"
+            className="p-1 text-slate-400 hover:text-[#141923] rounded-md"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="px-5 pt-4">
+          <div
+            role="tablist"
+            aria-label="Modo de importação"
+            className="grid grid-cols-2 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'texto'}
+              onClick={() => setMode('texto')}
+              className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                mode === 'texto'
+                  ? 'bg-white text-[#141923] shadow-2xs'
+                  : 'text-slate-600 hover:text-[#141923]'
+              }`}
+            >
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+              Colar do WhatsApp / texto
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'backup'}
+              onClick={() => setMode('backup')}
+              className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                mode === 'backup'
+                  ? 'bg-white text-[#141923] shadow-2xs'
+                  : 'text-slate-600 hover:text-[#141923]'
+              }`}
+            >
+              <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+              Arquivo de backup (.json)
+            </button>
+          </div>
+        </div>
+
+        <div className="p-5 overflow-y-auto flex-1 space-y-4">
+          {mode === 'texto' ? (
+            <>
+              <div>
+                <label
+                  htmlFor="import-text-area"
+                  className="block text-xs font-medium text-slate-600 mb-1.5"
+                >
+                  Cole mensagens do WhatsApp, arquivos .txt ou listas com 50 dezenas por jogo
+                </label>
+                <textarea
+                  id="import-text-area"
+                  rows={6}
+                  value={rawText}
+                  onChange={(e) => setRawText(e.target.value)}
+                  placeholder={`Exemplo:\n*1. Jogo Principal*\n00 02 04 07 09 ... (50 dezenas)\n\n*2. Aposta-Espelho*\n01 03 05 06 08 ... (50 dezenas)`}
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:bg-white focus:border-[#EA6A00] focus:outline-none resize-y"
+                />
+              </div>
+
+              {rawText.trim().length > 0 && (
+                <div className="border-t border-slate-200 pt-3 space-y-2">
+                  <div className="text-xs font-semibold text-[#141923] tabular-nums">
+                    {detectedGames.length > 0
+                      ? `${detectedGames.length} jogo${detectedGames.length === 1 ? '' : 's'} de 50 dezenas identificado${detectedGames.length === 1 ? '' : 's'}:`
+                      : 'Nenhum jogo completo de 50 dezenas únicas identificado ainda.'}
+                  </div>
+                  {detectedGames.length > 0 && (
+                    <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 border-y border-slate-100">
+                      {detectedGames.slice(0, 20).map((g, idx) => (
+                        <div key={`${g.titulo}-${idx}`} className="py-1.5 text-xs">
+                          <div className="font-semibold text-[#141923] truncate">
+                            {idx + 1}. {g.titulo}
+                          </div>
+                          <div className="font-mono text-[10.5px] text-slate-500 truncate">
+                            {g.nums.slice(0, 14).map(formatNum).join(' ')} … (50 nº)
+                          </div>
+                        </div>
+                      ))}
+                      {detectedGames.length > 20 && (
+                        <div className="py-1.5 text-[11px] text-slate-400">
+                          + {detectedGames.length - 20} jogo(s) adicionais
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="border border-dashed border-slate-300 rounded-lg p-6 text-center bg-slate-50/70">
+                <Upload className="h-6 w-6 text-slate-400 mx-auto" aria-hidden="true" />
+                <p className="text-xs sm:text-sm font-semibold text-[#141923] mt-2">
+                  Selecione um arquivo de backup (.json) ou lista (.txt / .csv)
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Restaura jogos salvos, histórico de concursos, travas e registros de bolão.
+                </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,.txt,.csv,application/json,text/plain,text/csv"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mt-3 px-4 py-2 text-xs font-semibold text-[#141923] bg-white border border-slate-300 hover:border-[#EA6A00] rounded-lg transition-colors"
+                >
+                  Escolher arquivo
+                </button>
+              </div>
+
+              {backupError && (
+                <p role="alert" className="text-xs font-medium text-red-700">
+                  {backupError}
+                </p>
+              )}
+
+              {backupPreview && (
+                <div className="border-t border-slate-200 pt-3 space-y-3 text-xs">
+                  <div className="font-bold text-[#15803D]">
+                    Backup válido carregado:
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-slate-700">
+                    <div>
+                      Jogos salvos: <strong>{backupPreview.savedGames.length}</strong>
+                    </div>
+                    <div>
+                      Bolões: <strong>{backupPreview.boloes.length}</strong>
+                    </div>
+                    <div>
+                      Concursos salvos: <strong>{backupPreview.drawHistory.length}</strong>
+                    </div>
+                    <div>
+                      Travas:{' '}
+                      <strong>
+                        {backupPreview.fixed.length}F / {backupPreview.excluded.length}E
+                      </strong>
+                    </div>
+                  </div>
+                  <label className="flex items-start gap-2 text-xs text-slate-600 select-none pt-1">
+                    <input
+                      type="checkbox"
+                      checked={replaceExisting}
+                      onChange={(e) => setReplaceExisting(e.target.checked)}
+                      className="h-4 w-4 accent-[#EA6A00] rounded mt-0.5"
+                    />
+                    <span>
+                      Substituir os dados atuais (se desmarcado, apenas mescla sem duplicar jogos)
+                    </span>
+                  </label>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-[#141923]"
+          >
+            Cancelar
+          </button>
+
+          {mode === 'texto' ? (
+            <button
+              type="button"
+              disabled={detectedGames.length === 0}
+              onClick={() => {
+                onImportTextGames(detectedGames);
+                onClose();
+              }}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-45 rounded-lg"
+            >
+              Importar {detectedGames.length > 0 ? `(${detectedGames.length})` : ''}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!backupPreview}
+              onClick={() => {
+                if (backupPreview) {
+                  onRestoreBackup(backupPreview, replaceExisting);
+                  onClose();
+                }
+              }}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-45 rounded-lg"
+            >
+              {replaceExisting ? 'Substituir e restaurar' : 'Mesclar backup'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
