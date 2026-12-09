@@ -93,7 +93,7 @@ interface AnalisadorTabProps {
   onChangeGeneratorFilters: (next: GeneratorFilters) => void;
   onLoadInVolante: (nums: number[], label: string) => void;
   onSendPoolToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
-  onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin) => void;
+  onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => void;
   onSaveManyGames: (
     games: { titulo: string; nums: number[]; origem: SavedGameOrigin; nota?: string }[]
   ) => void;
@@ -1514,6 +1514,9 @@ export function AnalisadorTab({
             onLoadInVolante={onLoadInVolante}
             onSendToFechamento={onSendPoolToFechamento}
             onCopyText={onCopyText}
+            savedGames={savedGames}
+            onSaveGame={onSaveGame}
+            onSaveManyGames={onSaveManyGames}
             onNotify={onNotify}
           />
 

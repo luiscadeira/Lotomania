@@ -358,8 +358,17 @@ export function Pontos19Tab({
     [effectiveV, gameCount, activeFixedSet.size, conditionHits]
   );
 
-  const poolOddsAll20 = useMemo(() => poolHitProbability(effectiveV, 20), [effectiveV]);
-  const poolOdds19Plus = useMemo(() => poolHitProbability(effectiveV, 19), [effectiveV]);
+  const poolOddsList = useMemo(
+    () => [
+      { label: '20/20', hits: 20, odds: poolHitProbability(effectiveV, 20) },
+      { label: '19+', hits: 19, odds: poolHitProbability(effectiveV, 19) },
+      { label: '18+', hits: 18, odds: poolHitProbability(effectiveV, 18) },
+      { label: '17+', hits: 17, odds: poolHitProbability(effectiveV, 17) },
+      { label: '16+', hits: 16, odds: poolHitProbability(effectiveV, 16) },
+      { label: '15+', hits: 15, odds: poolHitProbability(effectiveV, 15) },
+    ],
+    [effectiveV]
+  );
 
   const guideRows = useMemo(() => {
     const set = new Set<number>(BASE_GUIDE_ROWS);
@@ -1263,9 +1272,11 @@ export function Pontos19Tab({
                 { label: '90% de 19+ pts', games: activePlan.gamesFor90, kind: 'prob' as const },
               ] as const
             ).map((goal, idx) => {
-              const canApply = Number.isFinite(goal.games) && goal.games <= MAX_GAMES;
+              const canApply = Number.isFinite(goal.games) && goal.games >= 1;
+              const isCapped = goal.games > MAX_GAMES;
+              const targetGames = isCapped ? MAX_GAMES : goal.games;
               const isSelected =
-                canApply && (effectiveV === BET_SIZE ? 1 : gameCount) === goal.games;
+                canApply && (effectiveV === BET_SIZE ? 1 : gameCount) === targetGames;
               const cellBorders =
                 idx === 0
                   ? 'border-b lg:border-b-0 border-r border-slate-200 pr-3'
@@ -1285,10 +1296,15 @@ export function Pontos19Tab({
                     {canApply && !isSelected && (
                       <button
                         type="button"
-                        onClick={() => applyGameCount(goal.games)}
+                        onClick={() => applyGameCount(targetGames)}
+                        title={
+                          isCapped
+                            ? `Cálculo indica ${goal.games.toLocaleString('pt-BR')} jogos. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
+                            : `Aplicar ${goal.games} jogos`
+                        }
                         className="text-[11px] font-semibold text-[#B04A00] hover:underline whitespace-nowrap"
                       >
-                        Usar
+                        Usar{isCapped ? ` (${MAX_GAMES})` : ''}
                       </button>
                     )}
                     {isSelected && (
@@ -1309,7 +1325,7 @@ export function Pontos19Tab({
                     {Number.isFinite(goal.games)
                       ? formatCurrencyBRL(goal.games * betPrice)
                       : '—'}
-                    {!canApply && Number.isFinite(goal.games) && (
+                    {isCapped && (
                       <span className="font-sans text-slate-400"> · máx. tela: {MAX_GAMES}</span>
                     )}
                   </div>
@@ -1320,12 +1336,14 @@ export function Pontos19Tab({
             {/* 4th slot: 100% guaranteed or theoretical min */}
             {(() => {
               const isExact = activePlan.exact100Games !== null;
-              const target100 = isExact
+              const rawTarget = isExact
                 ? activePlan.exact100Games!
                 : activePlan.minTheoretical100;
-              const canApply = isExact && target100 <= MAX_GAMES;
+              const canApply = Number.isFinite(rawTarget) && rawTarget >= 1;
+              const isCapped = rawTarget > MAX_GAMES;
+              const target100 = isCapped ? MAX_GAMES : rawTarget;
               const isSelected =
-                canApply && (effectiveV === BET_SIZE ? 1 : gameCount) >= target100;
+                canApply && (effectiveV === BET_SIZE ? 1 : gameCount) === target100;
 
               return (
                 <div
@@ -1341,16 +1359,21 @@ export function Pontos19Tab({
                     >
                       {isExact ? '100% garantido (19+)' : 'Mín. teórico p/ 100%'}
                     </span>
-                    {canApply && (effectiveV === BET_SIZE ? 1 : gameCount) !== target100 && (
+                    {canApply && !isSelected && (
                       <button
                         type="button"
                         onClick={() => applyGameCount(target100)}
+                        title={
+                          isCapped
+                            ? `Mínimo de ${rawTarget.toLocaleString('pt-BR')} jogos. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
+                            : `Aplicar ${target100} jogos para 100%`
+                        }
                         className="text-[11px] font-semibold text-[#15803D] hover:underline whitespace-nowrap"
                       >
-                        Usar
+                        Usar{isCapped ? ` (${MAX_GAMES})` : ''}
                       </button>
                     )}
-                    {isSelected && (effectiveV === BET_SIZE ? 1 : gameCount) === target100 && (
+                    {isSelected && (
                       <span className="text-[10.5px] font-semibold text-[#15803D] whitespace-nowrap">
                         Ativo
                       </span>
@@ -1362,15 +1385,15 @@ export function Pontos19Tab({
                     }`}
                   >
                     {!isExact && '≥ '}
-                    {Number.isFinite(target100) ? target100.toLocaleString('pt-BR') : '—'}{' '}
+                    {Number.isFinite(rawTarget) ? rawTarget.toLocaleString('pt-BR') : '—'}{' '}
                     <span className="text-xs font-normal text-slate-500">
-                      {target100 === 1 ? 'jogo' : 'jogos'}
+                      {rawTarget === 1 ? 'jogo' : 'jogos'}
                     </span>
                   </div>
                   <div className="text-[11px] font-mono tabular-nums text-slate-500">
                     {isExact ? (
                       <>
-                        {formatCurrencyBRL(target100 * betPrice)}
+                        {formatCurrencyBRL(rawTarget * betPrice)}
                         <span className="font-sans text-[#15803D]"> · exato</span>
                       </>
                     ) : activePlan.exact100GamesNoFixed !== null && activeFixedSet.size > 0 ? (
@@ -1380,8 +1403,8 @@ export function Pontos19Tab({
                       </span>
                     ) : (
                       <>
-                        {Number.isFinite(target100)
-                          ? `≥ ${formatCurrencyBRL(target100 * betPrice)}`
+                        {Number.isFinite(rawTarget)
+                          ? `≥ ${formatCurrencyBRL(rawTarget * betPrice)}`
                           : '—'}
                         <span className="font-sans text-slate-400"> · cota mín.</span>
                       </>
@@ -1585,27 +1608,34 @@ export function Pontos19Tab({
                           ? plan.exact100Games
                           : plan.gamesFor80;
                       const renderGoalCell = (games: number, label: string) => {
-                        const canClick = Number.isFinite(games) && games <= MAX_GAMES;
-                        const active = isCurrentPool && currentGames === games;
-                        if (!canClick) {
-                          return (
-                            <span className="text-[11px] text-slate-500">
-                              {Number.isFinite(games) ? games.toLocaleString('pt-BR') : '—'}
-                            </span>
-                          );
+                        if (!Number.isFinite(games) || games < 1) {
+                          return <span className="text-[11px] text-slate-400">—</span>;
                         }
+                        const isCapped = games > MAX_GAMES;
+                        const targetGames = isCapped ? MAX_GAMES : games;
+                        const active = isCurrentPool && currentGames === targetGames;
+
                         return (
                           <button
                             type="button"
-                            onClick={() => handleSelectMatrixCell(v, games)}
-                            aria-label={`Aplicar ${v} dezenas em ${games} jogos (${label})`}
+                            onClick={() => handleSelectMatrixCell(v, targetGames)}
+                            aria-label={`Aplicar ${v} dezenas em ${targetGames} jogos (${label}${
+                              isCapped ? `, cálculo: ${games.toLocaleString('pt-BR')} jogos` : ''
+                            })`}
+                            title={
+                              isCapped
+                                ? `Cálculo indica ${games.toLocaleString('pt-BR')} jogos para ${label}. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
+                                : `Aplicar ${games} ${games === 1 ? 'jogo' : 'jogos'} (${label})`
+                            }
                             className={`px-2 py-1 rounded-[5px] text-[11px] transition-colors whitespace-nowrap ${
                               active
-                                ? 'bg-[#EA6A00] text-white font-bold'
+                                ? 'bg-[#EA6A00] text-white font-bold shadow-xs'
                                 : 'bg-slate-100 text-[#141923] hover:bg-[#FFEDD5] hover:text-[#9A3412]'
                             }`}
                           >
-                            {games} {games === 1 ? 'jogo' : 'jogos'}
+                            {isCapped
+                              ? `${games.toLocaleString('pt-BR')} (${MAX_GAMES} j.)`
+                              : `${games} ${games === 1 ? 'jogo' : 'jogos'}`}
                           </button>
                         );
                       };
@@ -1674,23 +1704,48 @@ export function Pontos19Tab({
                                   handleSelectMatrixCell(v, plan.exact100Games!)
                                 }
                                 aria-label={`Aplicar ${v} dezenas em ${plan.exact100Games} jogos (100% garantido)`}
+                                title={`Garantia matemática 100% por exclusão disjunta: ${plan.exact100Games} jogos`}
                                 className={`px-2 py-1 rounded-[5px] text-[11px] font-bold transition-colors whitespace-nowrap ${
                                   isCurrentPool && currentGames === plan.exact100Games
-                                    ? 'bg-[#15803D] text-white'
+                                    ? 'bg-[#15803D] text-white shadow-xs'
                                     : 'bg-[#DCFCE7] text-[#166534] hover:bg-[#BBF7D0]'
                                 }`}
                               >
                                 {plan.exact100Games}{' '}
                                 {plan.exact100Games === 1 ? 'jogo' : 'jogos'} · exato
                               </button>
-                            ) : (
-                              <span
-                                title="Cota teórica inferior (sem fechamento disjunto simples)"
-                                className="text-[11px] text-slate-500"
-                              >
-                                ≥ {plan.minTheoretical100.toLocaleString('pt-BR')}
-                              </span>
-                            )}
+                            ) : (() => {
+                              const theoGames = plan.minTheoretical100;
+                              if (!Number.isFinite(theoGames) || theoGames < 1) {
+                                return <span className="text-[11px] text-slate-400">—</span>;
+                              }
+                              const isTheoCapped = theoGames > MAX_GAMES;
+                              const targetTheoGames = isTheoCapped ? MAX_GAMES : theoGames;
+                              const isTheoActive = isCurrentPool && currentGames === targetTheoGames;
+
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectMatrixCell(v, targetTheoGames)}
+                                  aria-label={`Aplicar ${v} dezenas em ${targetTheoGames} jogos (mínimo teórico para 100%)`}
+                                  title={
+                                    isTheoCapped
+                                      ? `Mínimo teórico de ${theoGames.toLocaleString('pt-BR')} jogos para 100%. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
+                                      : `Mínimo teórico de ${theoGames} jogos para 100% de 19+. Clique para aplicar ${targetTheoGames} jogos.`
+                                  }
+                                  className={`px-2 py-1 rounded-[5px] text-[11px] font-bold transition-colors whitespace-nowrap ${
+                                    isTheoActive
+                                      ? 'bg-[#15803D] text-white shadow-xs'
+                                      : 'bg-[#DCFCE7]/75 text-[#166534] hover:bg-[#BBF7D0]'
+                                  }`}
+                                >
+                                  ≥ {theoGames.toLocaleString('pt-BR')}
+                                  {isTheoCapped
+                                    ? ` (${MAX_GAMES} j.)`
+                                    : ` ${theoGames === 1 ? 'jogo' : 'jogos'}`}
+                                </button>
+                              );
+                            })()}
                           </td>
                           <td className="py-1.5 pl-2 text-right text-[11px] text-slate-600 whitespace-nowrap">
                             {Number.isFinite(refGames)
@@ -1707,11 +1762,10 @@ export function Pontos19Tab({
                 </table>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Na Lotomania toda cartela oficial marca <strong>50 dezenas</strong>. Em{' '}
+                Na Lotomania toda cartela oficial marca <strong>50 dezenas</strong>. Todas as células de chances (50%, 80%, 90%) e 100% estão liberadas para clique e aplicação imediata no gerador. Em{' '}
                 <strong className="text-[#15803D]">verde (exato)</strong>, o fechamento por
                 exclusão disjunta garante 100% ≥ 19 pontos (sem dezenas fixas). Nas linhas com{' '}
-                <strong>≥</strong>, o número é o mínimo teórico impossível de reduzir; para jogos
-                independentes, use as colunas de 50%, 80% ou 90%.
+                <strong>≥</strong>, o número é a cota mínima teórica (valores acima de 100 jogos aplicam o limite prático de 100 jogos no gerador).
               </p>
             </>
           ) : (
@@ -1786,8 +1840,37 @@ export function Pontos19Tab({
                               </td>
                             );
                           })}
-                          <td className="py-1.5 pl-2 text-right text-[11px] text-slate-500 whitespace-nowrap">
-                            {rowMin.toLocaleString('pt-BR')}
+                          <td className="py-1.5 pl-2 text-right text-[11px] whitespace-nowrap">
+                            {(() => {
+                              if (!Number.isFinite(rowMin) || rowMin < 1) {
+                                return <span className="text-slate-400">—</span>;
+                              }
+                              const isRowMinCapped = rowMin > MAX_GAMES;
+                              const targetRowMin = isRowMinCapped ? MAX_GAMES : rowMin;
+                              const isRowMinActive =
+                                isCurrentRow &&
+                                (effectiveV === BET_SIZE ? 1 : gameCount) === targetRowMin;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectMatrixCell(v, targetRowMin)}
+                                  aria-label={`Aplicar ${v} dezenas em ${targetRowMin} jogos (mínimo para 100%)`}
+                                  title={
+                                    isRowMinCapped
+                                      ? `Mínimo de ${rowMin.toLocaleString('pt-BR')} jogos para 100%. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
+                                      : `Mínimo de ${rowMin} jogos para 100%. Clique para aplicar.`
+                                  }
+                                  className={`px-2 py-0.5 rounded-[5px] text-[11px] font-semibold transition-colors ${
+                                    isRowMinActive
+                                      ? 'bg-[#15803D] text-white shadow-xs'
+                                      : 'bg-[#DCFCE7]/75 text-[#166534] hover:bg-[#BBF7D0]'
+                                  }`}
+                                >
+                                  {rowMin.toLocaleString('pt-BR')}
+                                  {isRowMinCapped ? ` (${MAX_GAMES})` : ''}
+                                </button>
+                              );
+                            })()}
                           </td>
                         </tr>
                       );
@@ -2442,15 +2525,25 @@ export function Pontos19Tab({
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1 font-mono tabular-nums">
-                <p>
-                  <span className="font-sans">Chance ao acaso de 20/20 caírem nas {effectiveV}:</span>{' '}
-                  <strong className="text-[#141923]">{formatOneIn(poolOddsAll20.oneIn)}</strong>
-                </p>
-                <p>
-                  <span className="font-sans">Chance ao acaso de 19+ caírem nas {effectiveV}:</span>{' '}
-                  <strong className="text-[#141923]">{formatOneIn(poolOdds19Plus.oneIn)}</strong>
-                </p>
+              <div className="pt-2.5 border-t border-slate-100 text-[11px] font-mono tabular-nums text-slate-500 space-y-1.5">
+                <div className="font-sans font-semibold text-slate-700 text-xs">
+                  Chances ao acaso de caírem nas {effectiveV} dezenas:
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                  {poolOddsList.map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-baseline justify-between py-0.5 border-b border-slate-100 last:border-b-0 sm:last:border-b"
+                    >
+                      <span className="font-sans text-slate-600">
+                        Chance de {item.label} caírem nas {effectiveV}:
+                      </span>
+                      <strong className="text-[#141923] ml-2 whitespace-nowrap">
+                        {formatOneIn(item.odds.oneIn)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 

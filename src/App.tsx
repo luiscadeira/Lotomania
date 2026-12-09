@@ -978,7 +978,7 @@ export default function App() {
   }, [fixed, notify]);
 
   const handleSaveGame = useCallback(
-    (titulo: string, nums: number[], origem: SavedGameOrigin) => {
+    (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => {
       const sorted = Array.from(
         new Set(
           nums.filter((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 99)
@@ -989,21 +989,29 @@ export default function App() {
         return;
       }
       const signature = sorted.join(',');
-      const alreadyExists = savedGames.some((g) => g.nums.join(',') === signature);
-      if (alreadyExists) {
-        notify(
-          `Este exato conjunto de ${sorted.length} ${
-            sorted.length === 1 ? 'dezena' : 'dezenas'
-          } já está salvo em Meus Jogos.`,
-          'warning'
-        );
+      const cleanTitle = titulo.trim() || `Jogo (${sorted.length} dezenas)`;
+      const existingGame = savedGames.find((g) => g.nums.join(',') === signature);
+      if (existingGame) {
+        setSavedGames((prev) => [
+          {
+            ...existingGame,
+            id: createId(),
+            titulo: cleanTitle,
+            origem,
+            nota: nota ?? existingGame.nota,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.filter((g) => g.id !== existingGame.id),
+        ]);
+        notify(`"${cleanTitle}" atualizado no topo de Meus Jogos.`, 'success');
         return;
       }
       const next: SavedGame = {
         id: createId(),
-        titulo: titulo.trim() || `Jogo do Volante (${sorted.length} dezenas)`,
+        titulo: cleanTitle,
         origem,
         nums: sorted,
+        nota: nota || undefined,
         createdAt: new Date().toISOString(),
       };
       setSavedGames((prev) => [next, ...prev]);

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
+  BookmarkPlus,
   Check,
   ChevronDown,
   ChevronUp,
@@ -19,7 +20,7 @@ import {
   Clock,
   X,
 } from 'lucide-react';
-import type { FechamentoPresetId, FechamentoResult } from '../types/lotomania';
+import type { FechamentoPresetId, FechamentoResult, SavedGame, SavedGameOrigin } from '../types/lotomania';
 import type { AnalysisWindow, HistoricalDraw, PeriodAnalysis } from '../utils/analyzer';
 import {
   BET_SIZE,
@@ -363,12 +364,17 @@ interface CustomPoolAnalyzerSectionProps {
   volanteFixed: Set<number>;
   volanteExcluded: Set<number>;
   fechamento: FechamentoResult | null;
+  savedGames: SavedGame[];
   plottedOverlayId: string | null;
   onPlotOnGrid: (id: string, nums: number[], label: string, isCold?: boolean) => void;
   onClearPlot: () => void;
   onLoadInVolante: (nums: number[], label: string) => void;
   onSendToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
   onCopyText: (text: string, label?: string) => void;
+  onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => void;
+  onSaveManyGames: (
+    games: { titulo: string; nums: number[]; origem: SavedGameOrigin; nota?: string }[]
+  ) => void;
   onNotify: (text: string, kind?: 'success' | 'info' | 'warning') => void;
 }
 
@@ -380,12 +386,15 @@ export function CustomPoolAnalyzerSection({
   volanteFixed,
   volanteExcluded,
   fechamento,
+  savedGames,
   plottedOverlayId,
   onPlotOnGrid,
   onClearPlot,
   onLoadInVolante,
   onSendToFechamento,
   onCopyText,
+  onSaveGame,
+  onSaveManyGames,
   onNotify,
 }: CustomPoolAnalyzerSectionProps) {
   const [poolSize, setPoolSize] = useState<number>(55);
@@ -663,6 +672,38 @@ export function CustomPoolAnalyzerSection({
     );
   }
 
+  function handleSaveAllCriteria() {
+    const list: { titulo: string; nums: number[]; origem: SavedGameOrigin; nota?: string }[] = [];
+
+    for (const meta of AUTO_CRITERIA) {
+      const pool = autoPools[meta.id];
+      if (pool && pool.nums.length > 0) {
+        list.push({
+          titulo: `Análise ${meta.label} (${pool.nums.length} dezenas)`,
+          nums: pool.nums,
+          origem: 'manual',
+          nota: `Critério ${meta.label} (${pool.nums.length} dezenas) do Analisador`,
+        });
+      }
+    }
+
+    if (criterion === 'manual' && manualNums.length > 0) {
+      const manualSig = manualNums.join(',');
+      const alreadyIncluded = list.some((g) => g.nums.join(',') === manualSig);
+      if (!alreadyIncluded) {
+        list.push({
+          titulo: `${manualSourceLabel} (${manualNums.length} dezenas)`,
+          nums: manualNums,
+          origem: 'manual',
+          nota: `Seleção manual (${manualNums.length} dezenas) do Analisador`,
+        });
+      }
+    }
+
+    if (list.length === 0) return;
+    onSaveManyGames(list);
+  }
+
   // Histogram rows: from maxHits down to minHits (plus 0 if 0 happened)
   const histogramRows = useMemo(() => {
     if (activeEval.drawCount === 0) return [];
@@ -827,9 +868,20 @@ export function CustomPoolAnalyzerSection({
         {/* Criterion bar */}
         <div className="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Critério das {activeNums.length} dezenas
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Critério das {activeNums.length} dezenas
+              </span>
+              <button
+                type="button"
+                onClick={handleSaveAllCriteria}
+                title={`Salvar todos os ${AUTO_CRITERIA.length} critérios (${poolSize} dezenas cada) em Meus Jogos`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md transition-colors shadow-2xs whitespace-nowrap shrink-0"
+              >
+                <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Salvar todos os critérios
+              </button>
+            </div>
             {hasLocks && (
               <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
                 <input
@@ -881,6 +933,16 @@ export function CustomPoolAnalyzerSection({
               {criterion === 'manual'
                 ? `${manualSourceLabel} (${activeNums.length})`
                 : 'Editar / colar'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveAllCriteria}
+              title={`Salvar todos os ${AUTO_CRITERIA.length} critérios de ${poolSize} dezenas em Meus Jogos`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] transition-colors whitespace-nowrap shrink-0"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Salvar todos
             </button>
           </div>
 
@@ -1239,6 +1301,32 @@ export function CustomPoolAnalyzerSection({
               Copiar {activeNums.length} nº
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                const gameTitle =
+                  criterion === 'manual'
+                    ? `${manualSourceLabel} (${activeNums.length} dezenas)`
+                    : `Análise ${activeCriterionMeta?.label ?? 'Grupo'} (${activeNums.length} dezenas)`;
+                onSaveGame(gameTitle, activeNums, 'manual', `Criado no Analisador por total de dezenas (${poolDisplayLabel})`);
+                onNotify(`Jogo "${gameTitle}" salvo em Meus Jogos.`, 'success');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Salvar jogo ({activeNums.length} nº)
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveAllCriteria}
+              title={`Salvar todos os ${AUTO_CRITERIA.length} critérios (${poolSize} dezenas cada) em Meus Jogos`}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Salvar todos ({AUTO_CRITERIA.length} critérios)
+            </button>
+
             {activeNums.length === BET_SIZE && (
               <button
                 type="button"
@@ -1466,9 +1554,19 @@ export function CustomPoolAnalyzerSection({
           {/* Comparison table across all 5 criteria for current poolSize */}
           <div className="pt-4 border-t border-slate-200 space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
-                Comparativo rápido para {poolSize} dezenas
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Comparativo rápido para {poolSize} dezenas
+                </h3>
+                <button
+                  type="button"
+                  onClick={handleSaveAllCriteria}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] rounded-md transition-colors whitespace-nowrap shrink-0"
+                >
+                  <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
+                  Salvar todos
+                </button>
+              </div>
               <span className="text-[11px] text-slate-400">
                 Toque em uma linha para selecionar
               </span>

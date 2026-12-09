@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global catch-all denial
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidSavedGame(data) {
+      return data.keys().hasAll(['id', 'userId', 'titulo', 'nums', 'origem', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'titulo', 'nums', 'origem', 'nota', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() <= 120 &&
+        data.nums is list && data.nums.size() >= 1 && data.nums.size() <= 100 &&
+        data.origem in ['principal', 'espelho', 'fechamento', 'manual'] &&
+        (!('nota' in data) || (data.nota is string && data.nota.size() <= 250)) &&
+        data.createdAt is string;
+    }
+
+    function isValidBolao(data) {
+      return data.keys().hasAll(['id', 'userId', 'titulo', 'cotas', 'criadoEm']) &&
+        data.keys().hasOnly(['id', 'userId', 'titulo', 'cotas', 'custoTotal', 'criadoEm', 'participantes']) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() <= 120 &&
+        data.cotas is number && data.cotas >= 1 && data.cotas <= 500 &&
+        (!('custoTotal' in data) || (data.custoTotal is number && data.custoTotal >= 0)) &&
+        data.criadoEm is string &&
+        (!('participantes' in data) || (data.participantes is list && data.participantes.size() <= 200));
+    }
+
+    function isValidDrawRecord(data) {
+      return data.keys().hasAll(['id', 'userId', 'label', 'dezenas', 'origem']) &&
+        data.keys().hasOnly(['id', 'userId', 'concurso', 'label', 'data', 'dezenas', 'acumulado', 'origem']) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.label is string && data.label.size() <= 80 &&
+        data.dezenas is list && data.dezenas.size() <= 30 &&
+        data.origem in ['oficial', 'manual'] &&
+        (!('concurso' in data) || (data.concurso is number && data.concurso >= 1)) &&
+        (!('data' in data) || (data.data is string && data.data.size() <= 40)) &&
+        (!('acumulado' in data) || (data.acumulado is bool));
+    }
+
+    match /users/{userId}/savedGames/{gameId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(gameId) && isValidSavedGame(request.resource.data) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && isValidId(gameId) && isValidSavedGame(request.resource.data) && request.resource.data.userId == userId && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/boloes/{bolaoId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(bolaoId) && isValidBolao(request.resource.data) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && isValidId(bolaoId) && isValidBolao(request.resource.data) && request.resource.data.userId == userId && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/drawHistory/{drawId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(drawId) && isValidDrawRecord(request.resource.data) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && isValidId(drawId) && isValidDrawRecord(request.resource.data) && request.resource.data.userId == userId && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId);
+    }
+  }
+}

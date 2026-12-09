@@ -441,6 +441,14 @@ export function SalvosTab({
     onCopyText(text, `${filteredGames.length} jogo(s) copiado(s).`);
   }
 
+  function handleCopySystem() {
+    if (filteredGames.length === 0) return;
+    const text = filteredGames
+      .map((g) => formatGameList(g.nums))
+      .join('\n\n');
+    onCopyText(text, 'Jogos copiados no padrão Jogo Sistema (sem textos).');
+  }
+
   function handleCopyWhatsApp() {
     if (filteredGames.length === 0) return;
     const text = buildBolaoWhatsAppText({
@@ -917,6 +925,16 @@ export function SalvosTab({
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               Copiar
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySystem}
+              disabled={filteredGames.length === 0}
+              title="Gerar e copiar jogos no formato de leitura do sistema (apenas números, sem títulos ou textos)"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#EA6A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FDBA74] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+            >
+              <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+              Jogo Sistema
             </button>
             <button
               type="button"

@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "SavedGame": {
+      "title": "Saved Game",
+      "description": "User saved Lotomania game with numbers and origin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "titulo": { "type": "string", "maxLength": 120 },
+        "nums": { "type": "array" },
+        "origem": { "type": "string", "enum": ["principal", "espelho", "fechamento", "manual"] },
+        "nota": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "titulo", "nums", "origem", "createdAt"]
+    },
+    "Bolao": {
+      "title": "Bolao Record",
+      "description": "User bolao record with participants and share info",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "titulo": { "type": "string", "maxLength": 120 },
+        "cotas": { "type": "number" },
+        "custoTotal": { "type": "number" },
+        "criadoEm": { "type": "string" },
+        "participantes": { "type": "array" }
+      },
+      "required": ["id", "userId", "titulo", "cotas", "criadoEm"]
+    },
+    "DrawRecord": {
+      "title": "Draw Record",
+      "description": "Saved official or manual draw record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "concurso": { "type": "number" },
+        "label": { "type": "string", "maxLength": 80 },
+        "data": { "type": "string", "maxLength": 40 },
+        "dezenas": { "type": "array" },
+        "acumulado": { "type": "boolean" },
+        "origem": { "type": "string", "enum": ["oficial", "manual"] }
+      },
+      "required": ["id", "userId", "label", "dezenas", "origem"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/savedGames/{gameId}": {
+      "schema": "SavedGame",
+      "description": "User saved lottery games collection"
+    },
+    "/users/{userId}/boloes/{bolaoId}": {
+      "schema": "Bolao",
+      "description": "User bolao records collection"
+    },
+    "/users/{userId}/drawHistory/{drawId}": {
+      "schema": "DrawRecord",
+      "description": "User saved draw history collection"
+    }
+  }
+}
