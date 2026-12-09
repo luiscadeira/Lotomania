@@ -2,6 +2,8 @@
 
 Aplicativo web completo e progressivo (PWA) desenvolvido em **React**, **TypeScript**, **Tailwind CSS** e **Node.js (Express)** para gestão, análise estatística, fechamentos matemáticos, conferência de resultados e simulação de apostas da **Lotomania**.
 
+![Captura de Tela do Sistema Lotomania](src/assets/images/lotomania_app_screenshot_1796820552879.jpg)
+
 ---
 
 ## 🚀 Principais Recursos
