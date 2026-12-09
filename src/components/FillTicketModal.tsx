@@ -127,12 +127,18 @@ export function FillTicketModal({
                   </span>
                 )}
               </div>
-              <h2
-                id="fill-ticket-title"
-                className={`text-base sm:text-lg font-bold truncate mt-0.5 ${accentText}`}
-              >
-                {current.titulo}
-              </h2>
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 mt-0.5">
+                <h2
+                  id="fill-ticket-title"
+                  className={`text-base sm:text-lg font-bold truncate ${accentText}`}
+                >
+                  {current.titulo}
+                </h2>
+                <span className="font-mono tabular-nums text-xs font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                  {current.nums.length}{' '}
+                  {current.nums.length === 1 ? 'dezena' : 'dezenas'}
+                </span>
+              </div>
               {current.subtitulo && (
                 <p className="text-xs text-slate-500 truncate">{current.subtitulo}</p>
               )}
@@ -382,7 +388,7 @@ export function FillTicketModal({
                     {idx + 1}. {item.titulo}
                   </div>
                   <div className="text-[10px] font-mono shrink-0">
-                    {item.isMirror ? 'ESPELHO' : '50 nº'}
+                    {item.isMirror ? `ESPELHO · ${item.nums.length} nº` : `${item.nums.length} nº`}
                   </div>
                 </div>
                 <div className="grid grid-cols-10 gap-[2px] font-mono text-[9.5px]">

@@ -1441,13 +1441,18 @@ export function AnalisadorTab({
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-xs">
-                            <span
-                              className={`font-bold truncate ${
-                                g.isMirror ? 'text-[#1D4ED8]' : 'text-[#141923]'
-                              }`}
-                            >
-                              {g.titulo}
-                            </span>
+                            <div className="flex items-baseline gap-1.5 min-w-0">
+                              <span
+                                className={`font-bold truncate ${
+                                  g.isMirror ? 'text-[#1D4ED8]' : 'text-[#141923]'
+                                }`}
+                              >
+                                {g.titulo}
+                              </span>
+                              <span className="font-mono tabular-nums text-[11px] font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                                {g.nums.length} nº
+                              </span>
+                            </div>
                             <span className="text-[11px] text-slate-400 shrink-0">
                               {active ? 'Na grade' : g.origemLabel}
                             </span>

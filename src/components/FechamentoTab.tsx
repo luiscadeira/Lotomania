@@ -770,13 +770,16 @@ export function FechamentoTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-[#141923] truncate">
-                        {jogo.titulo}
-                      </h4>
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <h4 className="text-sm font-bold text-[#141923] truncate">
+                          {jogo.titulo}
+                        </h4>
+                        <span className="font-mono tabular-nums text-xs font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                          {jogo.nums.length} dezenas
+                        </span>
+                      </div>
                       <p className="text-xs text-slate-500">
                         Exclui grupo(s): {jogo.grupoExcluido}
-                        <span aria-hidden="true"> · </span>
-                        50 dezenas
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0 no-print">

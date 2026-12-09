@@ -196,6 +196,11 @@ export function HistoricalSimulatorSection({
     [filteredGames, activeDraws]
   );
 
+  const gameCountById = useMemo(
+    () => new Map(games.map((g) => [g.id, g.nums.length])),
+    [games]
+  );
+
   const totals = useMemo(() => {
     const t = {
       premiados: 0,
@@ -550,8 +555,15 @@ export function HistoricalSimulatorSection({
               <tbody className="divide-y divide-slate-100 tabular-nums font-mono">
                 {rows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 pr-3 font-sans font-medium text-[#141923] max-w-[220px] truncate">
-                      {row.titulo}
+                    <td className="py-2.5 pr-3 font-sans font-medium text-[#141923] max-w-[240px]">
+                      <div className="flex items-baseline gap-1.5 min-w-0">
+                        <span className="truncate">{row.titulo}</span>
+                        {gameCountById.has(row.id) && (
+                          <span className="font-mono text-[11px] font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                            {gameCountById.get(row.id)} nº
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td
                       className={`py-2.5 px-2 text-right font-bold ${

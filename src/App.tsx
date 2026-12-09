@@ -1104,9 +1104,15 @@ export default function App() {
       const newItems: SavedGame[] = [];
 
       for (const g of games) {
-        const sorted = [...g.nums].sort((a, b) => a - b);
+        const sorted = Array.from(
+          new Set(
+            g.nums.filter(
+              (n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 99
+            )
+          )
+        ).sort((a, b) => a - b);
         const sig = sorted.join(',');
-        if (sorted.length === BET_SIZE && !existingSigs.has(sig)) {
+        if (sorted.length >= 1 && sorted.length <= TOTAL_NUMBERS && !existingSigs.has(sig)) {
           existingSigs.add(sig);
           newItems.push({
             id: createId(),

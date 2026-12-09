@@ -1288,7 +1288,9 @@ export function VolanteTab({
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="text-xs sm:text-sm font-semibold text-[#141923]">
                     Jogo 1 · Principal{' '}
-                    <span className="font-normal text-slate-500">(50 dezenas)</span>
+                    <span className="font-mono tabular-nums font-bold text-[#15803D]">
+                      {principal.length} dezenas
+                    </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
@@ -1329,7 +1331,9 @@ export function VolanteTab({
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="text-xs sm:text-sm font-semibold text-[#1D4ED8]">
                     Jogo 2 · Aposta-Espelho{' '}
-                    <span className="font-normal text-slate-500">(50 dezenas)</span>
+                    <span className="font-mono tabular-nums font-bold text-[#15803D]">
+                      {espelho.length} dezenas
+                    </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
@@ -1372,8 +1376,8 @@ export function VolanteTab({
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-[#141923] tabular-nums">
                     Seleção atual{' '}
-                    <span className="font-normal text-slate-500">
-                      ({selected.size} {selected.size === 1 ? 'dezena' : 'dezenas'})
+                    <span className="font-mono font-bold text-[#15803D]">
+                      {selected.size} {selected.size === 1 ? 'dezena' : 'dezenas'}
                     </span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">

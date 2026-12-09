@@ -2656,7 +2656,7 @@ export function Pontos19Tab({
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-sm">
                         <strong className="font-bold text-[#141923]">{game.titulo}</strong>
-                        <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                        <span className="text-xs font-mono font-bold tabular-nums text-[#15803D] whitespace-nowrap shrink-0">
                           {game.nums.length} dezenas
                         </span>
                         {backtest.summary.drawCount > 0 && (
@@ -2714,7 +2714,7 @@ export function Pontos19Tab({
                         onClick={() =>
                           onCopyText(
                             formatGameList(game.nums),
-                            `${game.titulo} (50 dezenas) copiado.`
+                            `${game.titulo} (${game.nums.length} dezenas) copiado.`
                           )
                         }
                         className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap"

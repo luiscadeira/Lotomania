@@ -137,14 +137,14 @@ export function ImportBackupModal({
                   htmlFor="import-text-area"
                   className="block text-xs font-medium text-slate-600 mb-1.5"
                 >
-                  Cole mensagens do WhatsApp, arquivos .txt ou listas com 50 dezenas por jogo
+                  Cole mensagens do WhatsApp, arquivos .txt/.csv ou listas (5 a 100 dezenas por jogo)
                 </label>
                 <textarea
                   id="import-text-area"
                   rows={6}
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
-                  placeholder={`Exemplo:\n*1. Jogo Principal*\n00 02 04 07 09 ... (50 dezenas)\n\n*2. Aposta-Espelho*\n01 03 05 06 08 ... (50 dezenas)`}
+                  placeholder={`Exemplo:\n*1. Jogo Principal*\n00 02 04 07 09 ... (50, 60, 70 ou até 100 dezenas)\n\n*2. Grupo 65 nº*\n01,03,05,06,08,...`}
                   className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:bg-white focus:border-[#EA6A00] focus:outline-none resize-y"
                 />
               </div>
@@ -152,20 +152,48 @@ export function ImportBackupModal({
               {rawText.trim().length > 0 && (
                 <div className="border-t border-slate-200 pt-3 space-y-2">
                   <div className="text-xs font-semibold text-[#141923] tabular-nums">
-                    {detectedGames.length > 0
-                      ? `${detectedGames.length} jogo${detectedGames.length === 1 ? '' : 's'} de 50 dezenas identificado${detectedGames.length === 1 ? '' : 's'}:`
-                      : 'Nenhum jogo completo de 50 dezenas únicas identificado ainda.'}
+                    {detectedGames.length > 0 ? (
+                      <>
+                        {detectedGames.length} jogo{detectedGames.length === 1 ? '' : 's'}{' '}
+                        identificado{detectedGames.length === 1 ? '' : 's'}
+                        {detectedGames.length === 1 && (
+                          <span className="font-mono font-bold text-[#15803D]">
+                            {' '}
+                            · {detectedGames[0].nums.length}{' '}
+                            {detectedGames[0].nums.length === 1 ? 'dezena' : 'dezenas'}
+                          </span>
+                        )}
+                        :
+                      </>
+                    ) : (
+                      'Nenhum jogo válido identificado ainda (informe ao menos 5 dezenas de 00 a 99 por jogo).'
+                    )}
                   </div>
                   {detectedGames.length > 0 && (
-                    <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 border-y border-slate-100">
+                    <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 border-y border-slate-100">
                       {detectedGames.slice(0, 20).map((g, idx) => (
                         <div key={`${g.titulo}-${idx}`} className="py-1.5 text-xs">
-                          <div className="font-semibold text-[#141923] truncate">
-                            {idx + 1}. {g.titulo}
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-semibold text-[#141923] truncate">
+                              {idx + 1}. {g.titulo}
+                            </span>
+                            <span className="font-mono font-bold text-[#15803D] whitespace-nowrap shrink-0 tabular-nums">
+                              {g.nums.length}{' '}
+                              {g.nums.length === 1 ? 'dezena' : 'dezenas'}
+                            </span>
                           </div>
-                          <div className="font-mono text-[10.5px] text-slate-500 truncate">
-                            {g.nums.slice(0, 14).map(formatNum).join(' ')} … (50 nº)
+                          <div className="font-mono text-[10.5px] text-slate-500 truncate tabular-nums">
+                            {g.nums.slice(0, 14).map(formatNum).join(' ')}
+                            {g.nums.length > 14 ? ' …' : ''}
                           </div>
+                          {g.duplicatesRemoved && g.duplicatesRemoved > 0 && (
+                            <div className="text-[10.5px] font-medium text-[#B45309] mt-0.5 tabular-nums">
+                              {g.duplicatesRemoved}{' '}
+                              {g.duplicatesRemoved === 1
+                                ? 'dezena repetida ignorada'
+                                : 'dezenas repetidas ignoradas'}
+                            </div>
+                          )}
                         </div>
                       ))}
                       {detectedGames.length > 20 && (

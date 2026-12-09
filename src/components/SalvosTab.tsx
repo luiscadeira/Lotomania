@@ -1355,6 +1355,10 @@ export function SalvosTab({
                           >
                             {game.titulo}
                           </h3>
+                          <span className="font-mono tabular-nums text-xs font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                            {game.nums.length}{' '}
+                            {game.nums.length === 1 ? 'dezena' : 'dezenas'}
+                          </span>
                           {hitCount !== null && hitTier && (
                             <span
                               className={`font-mono tabular-nums text-xs font-bold whitespace-nowrap ${
@@ -1364,13 +1368,13 @@ export function SalvosTab({
                                   : 'text-[#141923]'
                               }`}
                             >
-                              {hitCount}{' '}
+                              · {hitCount}{' '}
                               {hitCount === 1 ? 'acerto' : 'acertos'}
                               <span className="font-normal text-slate-400"> / 20</span>
                               {game.nums.length === BET_SIZE && hitTier.premiado && (
                                 <span className="font-sans text-[#15803D]">
                                   {' '}
-                                  · {hitTier.curto}
+                                  ({hitTier.curto})
                                 </span>
                               )}
                             </span>
@@ -1379,23 +1383,18 @@ export function SalvosTab({
                         <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                           <span>{ORIGIN_LABELS[game.origem]}</span>
                           <span aria-hidden="true"> · </span>
-                          <span
-                            className={
-                              game.nums.length !== BET_SIZE
-                                ? 'font-semibold text-[#141923]'
-                                : undefined
-                            }
-                          >
-                            {game.nums.length} nº
-                          </span>
-                          <span aria-hidden="true"> · </span>
                           <span>
                             P/I {stats.pares}/{stats.impares}
                           </span>
                           <span aria-hidden="true"> · </span>
                           <span>Mold. {stats.moldura}</span>
                           <span aria-hidden="true"> · </span>
-                          <span>{formatDateTimeBR(game.createdAt)}</span>
+                          <span>
+                            {/importad|backup/i.test(game.nota ?? '')
+                              ? 'Importado em'
+                              : 'Salvo em'}{' '}
+                            {formatDateTimeBR(game.createdAt)}
+                          </span>
                         </p>
                         {game.nota && (
                           <p className="text-xs text-slate-600 mt-0.5">{game.nota}</p>

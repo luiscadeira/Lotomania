@@ -101,23 +101,28 @@ export function ConferidorTab({
       nums: number[];
     }[] = [];
 
-    if (volanteSelected.size === BET_SIZE) {
+    if (volanteSelected.size > 0) {
       const principal = Array.from(volanteSelected).sort((a, b) => a - b);
-      const espelho = getEspelho(volanteSelected);
       list.push({
         id: 'active-principal',
-        titulo: 'Volante atual — Jogo Principal',
+        titulo:
+          volanteSelected.size === BET_SIZE
+            ? 'Volante atual — Jogo Principal'
+            : `Volante atual (${volanteSelected.size} ${volanteSelected.size === 1 ? 'dezena' : 'dezenas'})`,
         categoria: 'volante',
         categoriaLabel: 'Volante ativo',
         nums: principal,
       });
-      list.push({
-        id: 'active-espelho',
-        titulo: 'Volante atual — Aposta-Espelho',
-        categoria: 'volante',
-        categoriaLabel: 'Volante ativo',
-        nums: espelho,
-      });
+      if (volanteSelected.size === BET_SIZE) {
+        const espelho = getEspelho(volanteSelected);
+        list.push({
+          id: 'active-espelho',
+          titulo: 'Volante atual — Aposta-Espelho',
+          categoria: 'volante',
+          categoriaLabel: 'Volante ativo',
+          nums: espelho,
+        });
+      }
     }
 
     if (fechamento) {
@@ -154,10 +159,22 @@ export function ConferidorTab({
     if (!checkedSet) return [];
     return allCandidateGames.map((g) => {
       const acertos = g.nums.filter((n) => checkedSet.has(n)).length;
+      const baseTier = getFaixaPremio(acertos);
+      const tier =
+        g.nums.length === BET_SIZE
+          ? baseTier
+          : {
+              ...baseTier,
+              premiado: false,
+              label:
+                acertos === 0
+                  ? '0 acertos'
+                  : `${acertos} de 20 sorteados`,
+            };
       return {
         ...g,
         acertos,
-        tier: getFaixaPremio(acertos),
+        tier,
       };
     });
   }, [allCandidateGames, checkedSet]);
@@ -179,6 +196,11 @@ export function ConferidorTab({
       min: Math.min(...counts),
     };
   }, [results]);
+
+  const candidateCountById = useMemo(
+    () => new Map(allCandidateGames.map((g) => [g.id, g.nums.length])),
+    [allCandidateGames]
+  );
 
   const backtestRows = useMemo(() => {
     if (!showBacktest || drawHistory.length === 0 || allCandidateGames.length === 0) {
@@ -659,7 +681,7 @@ export function ConferidorTab({
             Nenhum jogo disponível para conferir
           </h2>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-            Complete 50 dezenas no Volante ou gere um Fechamento para conferir os resultados aqui.
+            Marque dezenas no Volante, gere um Fechamento ou salve jogos em Meus Jogos para conferir os resultados aqui.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
@@ -815,8 +837,16 @@ export function ConferidorTab({
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <div>
-                      <h3 className="text-sm font-bold text-[#141923]">{jogo.titulo}</h3>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <h3 className="text-sm font-bold text-[#141923] truncate">
+                          {jogo.titulo}
+                        </h3>
+                        <span className="font-mono tabular-nums text-xs font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                          {jogo.nums.length}{' '}
+                          {jogo.nums.length === 1 ? 'dezena' : 'dezenas'}
+                        </span>
+                      </div>
                       <p className="text-xs text-slate-500">
                         {jogo.categoriaLabel}
                         <span aria-hidden="true"> · </span>
@@ -981,8 +1011,15 @@ export function ConferidorTab({
                     const p18plus = row.faixas.p18 + row.faixas.p19 + row.faixas.p20;
                     return (
                       <tr key={row.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 pr-4 font-sans font-medium text-[#141923] max-w-[240px] truncate">
-                          {row.titulo}
+                        <td className="py-2.5 pr-4 font-sans font-medium text-[#141923] max-w-[260px]">
+                          <div className="flex items-baseline gap-1.5 min-w-0">
+                            <span className="truncate">{row.titulo}</span>
+                            {candidateCountById.has(row.id) && (
+                              <span className="font-mono text-[11px] font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                                {candidateCountById.get(row.id)} nº
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td
                           className={`py-2.5 px-2 text-right font-bold ${
