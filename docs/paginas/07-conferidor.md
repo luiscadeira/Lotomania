@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela Conferidor — Sistema Lotomania](../imagens/07-conferidor.png)
+
 A página **Conferidor** centraliza a apuração de resultados oficiais ou simulados para todos os jogos ativos no **Volante**, no **Fechamento** e em **Meus Jogos**, além de oferecer backtest histórico completo.
 
 ---

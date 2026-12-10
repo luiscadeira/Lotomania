@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela 19 pontos — Sistema Lotomania](../imagens/05-19-pontos.png)
+
 A página **19 pontos** é um planejador combinatório e estatístico dedicado a conjuntos de **50 a 85 dezenas** e carteiras de **1 a 100 jogos**, medindo garantias matemáticas exatas e probabilidades de atingir **19+ acertos** na Lotomania.
 
 ---

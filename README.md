@@ -2,24 +2,24 @@
 
 Aplicativo web completo e progressivo (PWA) desenvolvido em **React 19**, **TypeScript**, **Tailwind CSS v4**, **Node.js (Express)** e **Firebase (Auth + Cloud Firestore)** para geração, análise estatística, fechamentos matemáticos, conferência oficial, modalidade Alternativa, estudo de 0 Pontos, carteiras de bolões e sincronização em nuvem entre navegador online, aplicativo instalado (PWA) e desktop.
 
-![Captura de Tela do Sistema Lotomania](src/assets/images/lotomania_app_screenshot_1796820552879.jpg)
+![Tela Principal — Volante do Sistema Lotomania](docs/imagens/01-volante.png)
 
 ---
 
-## Páginas do Sistema (Documentação Detalhada)
+## Páginas do Sistema (Documentação e Telas)
 
-Cada página principal do aplicativo possui seu próprio README detalhado com regras, funcionalidades, indicadores e integrações:
+Cada página principal do aplicativo possui seu próprio README detalhado com captura de tela real, regras, funcionalidades, indicadores e integrações:
 
-| # | Página | Componente Principal | Documentação |
-| --- | --- | --- | --- |
-| 1 | **Volante** | `src/components/VolanteTab.tsx` | [README da página Volante](docs/paginas/01-volante.md) |
-| 2 | **Fechamento** | `src/components/FechamentoTab.tsx` | [README da página Fechamento](docs/paginas/02-fechamento.md) |
-| 3 | **Analisador** | `src/components/AnalisadorTab.tsx` | [README da página Analisador](docs/paginas/03-analisador.md) |
-| 4 | **Alternativa** | `src/components/AlternativaTab.tsx` | [README da página Alternativa](docs/paginas/04-alternativa.md) |
-| 5 | **19 pontos** | `src/components/Pontos19Tab.tsx` | [README da página 19 pontos](docs/paginas/05-19-pontos.md) |
-| 6 | **0 Pontos** | `src/components/ZeroPontosTab.tsx` | [README da página 0 Pontos](docs/paginas/06-0-pontos.md) |
-| 7 | **Conferidor** | `src/components/ConferidorTab.tsx` | [README da página Conferidor](docs/paginas/07-conferidor.md) |
-| 8 | **Meus Jogos** | `src/components/SalvosTab.tsx` | [README da página Meus Jogos](docs/paginas/08-meus-jogos.md) |
+| # | Página | Tela | Componente Principal | Documentação |
+| --- | --- | --- | --- | --- |
+| 1 | **Volante** | ![Volante](docs/imagens/01-volante.png) | `src/components/VolanteTab.tsx` | [README da página Volante](docs/paginas/01-volante.md) |
+| 2 | **Fechamento** | ![Fechamento](docs/imagens/02-fechamento.png) | `src/components/FechamentoTab.tsx` | [README da página Fechamento](docs/paginas/02-fechamento.md) |
+| 3 | **Analisador** | ![Analisador](docs/imagens/03-analisador.png) | `src/components/AnalisadorTab.tsx` | [README da página Analisador](docs/paginas/03-analisador.md) |
+| 4 | **Alternativa** | ![Alternativa](docs/imagens/04-alternativa.png) | `src/components/AlternativaTab.tsx` | [README da página Alternativa](docs/paginas/04-alternativa.md) |
+| 5 | **19 pontos** | ![19 pontos](docs/imagens/05-19-pontos.png) | `src/components/Pontos19Tab.tsx` | [README da página 19 pontos](docs/paginas/05-19-pontos.md) |
+| 6 | **0 Pontos** | ![0 Pontos](docs/imagens/06-0-pontos.png) | `src/components/ZeroPontosTab.tsx` | [README da página 0 Pontos](docs/paginas/06-0-pontos.md) |
+| 7 | **Conferidor** | ![Conferidor](docs/imagens/07-conferidor.png) | `src/components/ConferidorTab.tsx` | [README da página Conferidor](docs/paginas/07-conferidor.md) |
+| 8 | **Meus Jogos** | ![Meus Jogos](docs/imagens/08-meus-jogos.png) | `src/components/SalvosTab.tsx` | [README da página Meus Jogos](docs/paginas/08-meus-jogos.md) |
 
 ---
 

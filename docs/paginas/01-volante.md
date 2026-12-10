@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela Volante — Sistema Lotomania](../imagens/01-volante.png)
+
 A página **Volante** é a cartela interativa principal do **Sistema Lotomania**, permitindo montar jogos de 1 a 100 dezenas (padrão oficial de 50 dezenas) com análise estatística em tempo real e travas avançadas.
 
 ---

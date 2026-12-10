@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela Fechamento — Sistema Lotomania](../imagens/02-fechamento.png)
+
 A página **Fechamento** realiza reduções combinatórias de grupos maiores de dezenas para apostas oficiais de **50 dezenas**, com garantias matemáticas definidas por matriz e controle financeiro completo.
 
 ---

@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela Meus Jogos — Sistema Lotomania](../imagens/08-meus-jogos.png)
+
 A página **Meus Jogos** armazena e organiza todas as apostas salvas do sistema, com **sincronização em tempo real na nuvem** (para exibir os mesmos jogos no navegador online, aplicativo PWA e desktop), conferência rápida por concurso, análise de cobertura e gestão de bolões.
 
 ---

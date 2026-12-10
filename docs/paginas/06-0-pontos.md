@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela 0 Pontos — Sistema Lotomania](../imagens/06-0-pontos.png)
+
 A página **0 Pontos** é um módulo especializado na faixa oficial de **zero acertos** da Lotomania, utilizando lógica de **conjuntos complementares**, estatísticas históricas de baixa incidência e filtros específicos para evitar dezenas repetidas dos concursos recentes.
 
 ---

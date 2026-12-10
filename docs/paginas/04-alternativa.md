@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela Alternativa — Sistema Lotomania](../imagens/04-alternativa.png)
+
 A página **Alternativa** é um módulo independente que mantém a experiência visual e ferramentas do analisador principal, porém configurado com as regras de **grade variável**, **apostas de 50 a 90 dezenas**, **custo fixo de R$ 1,00 por jogo** e **tabela exclusiva de premiação da modalidade Alternativa**.
 
 ---

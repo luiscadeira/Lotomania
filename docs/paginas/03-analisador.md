@@ -2,6 +2,8 @@
 
 [← Voltar ao README principal](../../README.md)
 
+![Tela Analisador — Sistema Lotomania](../imagens/03-analisador.png)
+
 A página **Analisador** estuda o histórico oficial de concursos da Lotomania para identificar tendências estatísticas, atrasos, ciclos e padrões estruturais, além de gerar apostas baseadas nesses indicadores.
 
 ---
