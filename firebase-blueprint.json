@@ -11,7 +11,7 @@
         "nums": { "type": "array" },
         "origem": { "type": "string", "enum": ["principal", "espelho", "fechamento", "manual"] },
         "nota": { "type": "string", "maxLength": 250 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
       },
       "required": ["id", "userId", "titulo", "nums", "origem", "createdAt"]
     },
@@ -23,16 +23,21 @@
         "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "maxLength": 128 },
         "titulo": { "type": "string", "maxLength": 120 },
-        "cotas": { "type": "number" },
-        "custoTotal": { "type": "number" },
-        "criadoEm": { "type": "string" },
-        "participantes": { "type": "array" }
+        "concurso": { "type": "string", "maxLength": 40 },
+        "data": { "type": "string", "maxLength": 40 },
+        "jogosCount": { "type": "number" },
+        "incluirEspelho": { "type": "boolean" },
+        "valorAposta": { "type": "number" },
+        "premioRecebido": { "type": "number" },
+        "participantes": { "type": "array" },
+        "nota": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
       },
-      "required": ["id", "userId", "titulo", "cotas", "criadoEm"]
+      "required": ["id", "userId", "titulo", "concurso", "data", "jogosCount", "incluirEspelho", "valorAposta", "premioRecebido", "participantes", "createdAt"]
     },
     "DrawRecord": {
       "title": "Draw Record",
-      "description": "Saved official or manual draw record",
+      "description": "Saved official, manual, or simulated draw record",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -42,9 +47,13 @@
         "data": { "type": "string", "maxLength": 40 },
         "dezenas": { "type": "array" },
         "acumulado": { "type": "boolean" },
-        "origem": { "type": "string", "enum": ["oficial", "manual"] }
+        "valorEstimadoProximo": { "type": "number" },
+        "proximoConcurso": { "type": "number" },
+        "origem": { "type": "string", "enum": ["oficial", "manual", "simulado"] },
+        "fonte": { "type": "string", "maxLength": 120 },
+        "savedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
       },
-      "required": ["id", "userId", "label", "dezenas", "origem"]
+      "required": ["id", "userId", "label", "data", "dezenas", "origem", "savedAt"]
     }
   },
   "firestore": {

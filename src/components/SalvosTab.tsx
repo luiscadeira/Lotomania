@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   ArrowDownWideNarrow,
   ArrowUpRight,
@@ -7,11 +8,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Cloud,
+  CloudOff,
   Copy,
   Download,
   FileJson,
   History,
   Loader2,
+  LogOut,
   MessageCircle,
   Pencil,
   Printer,
@@ -73,6 +77,12 @@ interface SalvosTabProps {
   betPrice: number;
   latestDraw: DrawRecord | null;
   drawHistory: DrawRecord[];
+  cloudUser: User | null;
+  isCloudSyncing: boolean;
+  isAuthLoading: boolean;
+  onSignInCloud: () => void;
+  onSignOutCloud: () => void;
+  onForceSyncCloud: () => void;
   onDeleteGame: (id: string) => void;
   onClearAll: () => void;
   onUpdateGame: (id: string, titulo: string, nota: string) => void;
@@ -97,6 +107,12 @@ export function SalvosTab({
   betPrice,
   latestDraw,
   drawHistory,
+  cloudUser,
+  isCloudSyncing,
+  isAuthLoading,
+  onSignInCloud,
+  onSignOutCloud,
+  onForceSyncCloud,
   onDeleteGame,
   onClearAll,
   onUpdateGame,
@@ -578,9 +594,98 @@ export function SalvosTab({
     </div>
   );
 
+  const cloudSyncBanner = (
+    <section
+      aria-label="Sincronização entre dispositivos"
+      className={`no-print border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+        cloudUser
+          ? 'bg-[#F0FDF4]/80 border-[#86EFAC]'
+          : 'bg-white border-slate-200'
+      }`}
+    >
+      <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+        {cloudUser ? (
+          <Cloud className="h-4 w-4 text-[#15803D] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+        ) : (
+          <CloudOff className="h-4 w-4 text-[#EA6A00] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+        )}
+        <div className="min-w-0 text-xs">
+          {cloudUser ? (
+            <>
+              <div className="font-semibold text-[#141923] flex flex-wrap items-center gap-x-2">
+                <span>Sincronizado em todos os acessos (Online · App · Desktop)</span>
+                {isCloudSyncing && (
+                  <span className="inline-flex items-center gap-1 text-[#15803D] font-medium">
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    Atualizando…
+                  </span>
+                )}
+              </div>
+              <p className="text-slate-600 truncate">
+                Conta conectada: <strong className="font-medium text-[#141923]">{cloudUser.email ?? cloudUser.displayName ?? 'Google'}</strong> · cache offline ativo no dispositivo
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="font-semibold text-[#141923]">
+                Sincronizar jogos entre navegador online, app instalado e desktop
+              </div>
+              <p className="text-slate-500">
+                Conecte sua conta Google para ver os mesmos jogos salvos em qualquer computador, celular ou aplicativo.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {cloudUser ? (
+          <>
+            <button
+              type="button"
+              onClick={onForceSyncCloud}
+              disabled={isCloudSyncing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#15803D] bg-white border border-[#86EFAC] hover:bg-[#DCFCE7] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              Sincronizar
+            </button>
+            <button
+              type="button"
+              onClick={onSignOutCloud}
+              disabled={isAuthLoading}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:text-[#141923] hover:bg-slate-50 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Sair
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={onSignInCloud}
+            disabled={isAuthLoading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            {isAuthLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            Conectar Google
+          </button>
+        )}
+      </div>
+    </section>
+  );
+
   if (subTab === 'boloes') {
     return (
       <div className="space-y-5">
+        {cloudSyncBanner}
         {subNavBar}
         <BolaoWalletSection
           boloes={boloes}
@@ -606,39 +711,56 @@ export function SalvosTab({
   if (savedGames.length === 0) {
     return (
       <div className="space-y-5">
+        {cloudSyncBanner}
         {subNavBar}
-        <section className="bg-white border border-slate-200 rounded-xl p-10 sm:p-14 text-center">
-          <h1 className="text-lg font-bold text-[#141923]">
-            Nenhum jogo salvo neste dispositivo
-          </h1>
-          <p className="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
-            Salve apostas do Volante, Fechamento ou Analisador — ou importe jogos colando do WhatsApp ou de um backup anterior.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => onGoToTab('volante')}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              Montar jogo no Volante
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowImportModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              Importar jogos / backup
-            </button>
-            <button
-              type="button"
-              onClick={() => onGoToTab('fechamento')}
-              className="px-4 py-2 text-xs sm:text-sm font-medium text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              Gerar Fechamento
-            </button>
-          </div>
-        </section>
+        {cloudUser && isCloudSyncing ? (
+          <section className="bg-white border border-slate-200 rounded-xl p-10 sm:p-14 text-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#EA6A00] mx-auto" aria-hidden="true" />
+            <h1 className="text-base font-bold text-[#141923] mt-3">
+              Carregando jogos sincronizados…
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Buscando apostas salvas na sua conta Google ({cloudUser.email ?? 'nuvem'}).
+            </p>
+          </section>
+        ) : (
+          <section className="bg-white border border-slate-200 rounded-xl p-10 sm:p-14 text-center">
+            <h1 className="text-lg font-bold text-[#141923]">
+              {cloudUser
+                ? 'Nenhum jogo salvo na sua conta ainda'
+                : 'Nenhum jogo salvo neste dispositivo'}
+            </h1>
+            <p className="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
+              {cloudUser
+                ? 'Salve apostas do Volante, Fechamento, Analisador, Alternativa ou 0 Pontos para vê-las automaticamente no navegador online, app e desktop.'
+                : 'Salve apostas do Volante, Fechamento ou Analisador — ou conecte sua conta Google acima para acessar jogos salvos em outros dispositivos.'}
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => onGoToTab('volante')}
+                className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Montar jogo no Volante
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Importar jogos / backup
+              </button>
+              <button
+                type="button"
+                onClick={() => onGoToTab('fechamento')}
+                className="px-4 py-2 text-xs sm:text-sm font-medium text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Gerar Fechamento
+              </button>
+            </div>
+          </section>
+        )}
         {showImportModal && (
           <ImportBackupModal
             onImportTextGames={onImportTextGames}
@@ -652,6 +774,7 @@ export function SalvosTab({
 
   return (
     <div className="space-y-5">
+      {cloudSyncBanner}
       {subNavBar}
       {/* COVERAGE MAP PANEL */}
       {filteredGames.length > 0 && (
@@ -879,7 +1002,8 @@ export function SalvosTab({
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
               {savedGames.length}{' '}
-              {savedGames.length === 1 ? 'aposta salva' : 'apostas salvas'} localmente · disponível offline
+              {savedGames.length === 1 ? 'aposta salva' : 'apostas salvas'} ·{' '}
+              {cloudUser ? 'sincronizado (online, app e desktop) + offline' : 'localmente · disponível offline'}
             </p>
           </div>
 
@@ -1270,6 +1394,7 @@ export function SalvosTab({
                 ['principal', 'Principal'],
                 ['espelho', 'Espelho'],
                 ['fechamento', 'Fechamento'],
+                ['manual', 'Manual'],
               ] as [OriginFilter, string][]
             ).map(([key, label]) => {
               const active = originFilter === key;
@@ -1362,7 +1487,7 @@ export function SalvosTab({
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-start justify-between gap-2 mb-2.5">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                           <h3
                             className={`text-sm font-bold truncate ${

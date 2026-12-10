@@ -1,0 +1,1736 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowUpRight,
+  BookmarkPlus,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  Dices,
+  Eye,
+  Flame,
+  History,
+  Loader2,
+  Minus,
+  Plus,
+  RefreshCw,
+  Snowflake,
+  Target,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import type {
+  DrawRecord,
+  FechamentoPresetId,
+  FechamentoResult,
+  GeneratorFilters,
+  GradeMode,
+  SavedGame,
+  SavedGameOrigin,
+  TicketFillItem,
+} from '../types/lotomania';
+import type { AnalysisWindow, HistoricalDraw } from '../utils/analyzer';
+import { ANALYSIS_WINDOWS, analyzeDraws } from '../utils/analyzer';
+import type { CachedOfficialHistory } from '../utils/historyCache';
+import {
+  isCachedHistoryStale,
+  mergeOfficialWithLocalDraws,
+  readCachedOfficialHistory,
+  writeCachedOfficialHistory,
+} from '../utils/historyCache';
+import {
+  BET_SIZE,
+  GRADE_OPTIONS,
+  TOTAL_NUMBERS,
+  formatCurrencyBRL,
+  formatGameList,
+  formatNum,
+  getBorderEnds,
+  getQuadrantePadrao,
+  isMoldura,
+  isPrimo,
+} from '../utils/lotomania';
+import { NumberMatrix } from './NumberMatrix';
+
+interface AlternativaPrize {
+  [hits: number]: number;
+}
+
+const ALTERNATIVA_PRIZES: Record<number, AlternativaPrize> = {
+  50: { 20: 50000, 19: 3000, 18: 300, 17: 60 },
+  55: { 20: 15500, 19: 3500, 18: 300, 17: 50 },
+  60: { 20: 10050, 19: 650, 18: 60, 17: 15 },
+  65: { 20: 2210, 19: 100, 18: 15, 17: 5 },
+  70: { 20: 605, 19: 50, 18: 10 },
+  75: { 20: 321, 19: 3, 18: 1 },
+  80: { 20: 86 },
+  85: { 20: 19 },
+  90: { 20: 5 },
+};
+
+const QUICK_GAME_SIZES = [50, 55, 60, 65, 70, 75, 80, 85, 90] as const;
+
+type GridViewMode = 'freq' | 'atraso' | 'zero';
+type AlternativaInputMode = 'estrategia' | 'surpresinha' | 'importar';
+
+function getAlternativaPrize(gameSize: number, hits: number): number {
+  const availableSizes = Object.keys(ALTERNATIVA_PRIZES)
+    .map(Number)
+    .sort((a, b) => a - b);
+  let matchedSize = availableSizes[0];
+  for (const sz of availableSizes) {
+    if (sz <= gameSize) {
+      matchedSize = sz;
+    } else {
+      break;
+    }
+  }
+  const prizeTable = ALTERNATIVA_PRIZES[matchedSize] || {};
+  return prizeTable[hits] || 0;
+}
+
+function clampInt(val: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(val)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(val)));
+}
+
+function parseLinesToGames(raw: string): number[][] {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const parsed: number[][] = [];
+  for (const line of lines) {
+    const matches = line.match(/\d{1,3}/g);
+    if (!matches) continue;
+    const set = new Set<number>();
+    for (const token of matches) {
+      const n = Number.parseInt(token, 10);
+      if (n >= 0 && n <= 99) set.add(n);
+    }
+    if (set.size >= 50) {
+      parsed.push(Array.from(set).slice(0, 90).sort((a, b) => a - b));
+    }
+  }
+  return parsed;
+}
+
+interface AlternativaGameItem {
+  id: string;
+  titulo: string;
+  nums: number[];
+}
+
+interface AlternativaTabProps {
+  volanteSelected: Set<number>;
+  volanteFixed: Set<number>;
+  volanteExcluded: Set<number>;
+  fechamento: FechamentoResult | null;
+  savedGames: SavedGame[];
+  latestDraw?: DrawRecord | null;
+  localDrawHistory: DrawRecord[];
+  generatorFilters: GeneratorFilters;
+  onChangeGeneratorFilters: (next: GeneratorFilters) => void;
+  onLoadInVolante: (nums: number[], label: string) => void;
+  onSendPoolToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
+  onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => void;
+  onSaveManyGames: (
+    games: { titulo: string; nums: number[]; origem: SavedGameOrigin; nota?: string }[]
+  ) => void;
+  onCopyText: (text: string, label?: string) => void;
+  onNotify: (text: string, kind?: 'success' | 'info' | 'warning') => void;
+  onSendDrawToConferidor: (draw: HistoricalDraw) => void;
+  onOpenTicketGuide: (items: TicketFillItem[], initialIndex?: number) => void;
+}
+
+export function AlternativaTab({
+  volanteSelected,
+  volanteFixed,
+  volanteExcluded,
+  fechamento,
+  latestDraw: appLatestDraw = null,
+  localDrawHistory,
+  onLoadInVolante,
+  onSaveGame,
+  onSaveManyGames,
+  onCopyText,
+  onNotify,
+  onSendDrawToConferidor,
+  onOpenTicketGuide,
+}: AlternativaTabProps) {
+  const isOnline = useOnlineStatus();
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
+  const [cachedInit] = useState<CachedOfficialHistory | null>(() =>
+    readCachedOfficialHistory()
+  );
+  const [allOfficialDraws, setAllOfficialDraws] = useState<HistoricalDraw[]>(
+    () => cachedInit?.draws ?? []
+  );
+  const [sourceLabel, setSourceLabel] = useState<string>(
+    () => cachedInit?.fonte ?? ''
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [windowSize, setWindowSize] = useState<AnalysisWindow>(100);
+  const [gridView, setGridView] = useState<GridViewMode>('freq');
+  const [gradeMode, setGradeMode] = useState<GradeMode>(2);
+  const [showLatestDraw, setShowLatestDraw] = useState<boolean>(false);
+  const [inspectedNum, setInspectedNum] = useState<number | null>(null);
+
+  // Alternativa specific configuration
+  const [gradePoolSize, setGradePoolSize] = useState<number>(85);
+  const [gameDezenasSize, setGameDezenasSize] = useState<number>(65);
+  const [gameCount, setGameCount] = useState<number>(10);
+  const [inputMode, setInputMode] = useState<AlternativaInputMode>('estrategia');
+  const [isCustomPool, setIsCustomPool] = useState<boolean>(false);
+  const [customPool, setCustomPool] = useState<number[]>([]);
+  const [importText, setImportText] = useState<string>('');
+  const [importedGames, setImportedGames] = useState<AlternativaGameItem[] | null>(null);
+  const [plottedGame, setPlottedGame] = useState<AlternativaGameItem | null>(null);
+  const [generationSeed, setGenerationSeed] = useState<number>(0);
+
+  const didAutoRefreshRef = useRef<boolean>(false);
+
+  const fetchHistory = useCallback(
+    async (forceToast = false) => {
+      if (!isOnline) {
+        if (forceToast) {
+          onNotify('Você está offline. Exibindo dados em cache local.', 'warning');
+        }
+        return;
+      }
+      setIsLoading(true);
+      setLoadError(null);
+      try {
+        const url = forceToast
+          ? `/api/lotomania/historico?limit=all&refresh=1&_t=${Date.now()}`
+          : '/api/lotomania/historico?limit=all';
+        const res = await fetch(url, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json || !Array.isArray(json.concursos)) {
+          const msg =
+            (json && typeof json.error === 'string' && json.error) ||
+            'Não foi possível carregar o histórico oficial agora.';
+          setLoadError(msg);
+          if (forceToast) onNotify(msg, 'warning');
+          return;
+        }
+        const draws: HistoricalDraw[] = json.concursos;
+        const fonte =
+          typeof json.fonte === 'string' ? json.fonte : 'Histórico oficial Caixa';
+        const atualizadoEm =
+          typeof json.atualizadoEm === 'string'
+            ? json.atualizadoEm
+            : new Date().toISOString();
+
+        const prevLatest = allOfficialDraws[0]?.concurso ?? 0;
+        const nextLatest = draws[0];
+
+        setAllOfficialDraws(draws);
+        setSourceLabel(fonte);
+        writeCachedOfficialHistory(draws, fonte, atualizadoEm);
+
+        if (forceToast) {
+          if (nextLatest && prevLatest > 0 && nextLatest.concurso > prevLatest) {
+            const added = nextLatest.concurso - prevLatest;
+            onNotify(
+              `Base atualizada (+${added} ${added === 1 ? 'novo' : 'novos'}): até o conc. ${nextLatest.concurso}${nextLatest.data ? ` (${nextLatest.data})` : ''}.`,
+              'success'
+            );
+          } else if (nextLatest) {
+            onNotify(
+              `Base já está atualizada: ${draws.length.toLocaleString('pt-BR')} concursos (último: ${nextLatest.concurso}${nextLatest.data ? ` em ${nextLatest.data}` : ''}).`,
+              'success'
+            );
+          }
+        }
+      } catch {
+        const msg = 'Falha de conexão ao buscar histórico oficial.';
+        setLoadError(msg);
+        if (forceToast) onNotify(msg, 'warning');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isOnline, onNotify, allOfficialDraws]
+  );
+
+  useEffect(() => {
+    if (!isOnline || didAutoRefreshRef.current) return;
+    if (allOfficialDraws.length === 0 || isCachedHistoryStale(cachedInit)) {
+      didAutoRefreshRef.current = true;
+      void fetchHistory(false);
+    }
+  }, [allOfficialDraws.length, cachedInit, isOnline, fetchHistory]);
+
+  const effectiveAllDraws = useMemo<HistoricalDraw[]>(() => {
+    const extraLocal =
+      appLatestDraw && appLatestDraw.origem !== 'simulado' && appLatestDraw.dezenas.length === 20
+        ? [appLatestDraw, ...localDrawHistory]
+        : localDrawHistory;
+    return mergeOfficialWithLocalDraws(allOfficialDraws, extraLocal);
+  }, [allOfficialDraws, localDrawHistory, appLatestDraw]);
+
+  const activeDraws = useMemo<HistoricalDraw[]>(() => {
+    if (windowSize === 'all') return effectiveAllDraws;
+    return effectiveAllDraws.slice(0, windowSize);
+  }, [effectiveAllDraws, windowSize]);
+
+  const analysis = useMemo(() => analyzeDraws(activeDraws), [activeDraws]);
+  const borderEnds = useMemo(() => getBorderEnds(gradeMode), [gradeMode]);
+
+  const latestDraw = effectiveAllDraws.length > 0 ? effectiveAllDraws[0] : null;
+  const latestDrawSet = useMemo(
+    () => new Set<number>(latestDraw ? latestDraw.dezenas : []),
+    [latestDraw]
+  );
+
+  // Active pool of numbers (50..100) for Alternativa
+  const autoGradePool = useMemo(() => {
+    const ranked =
+      gridView === 'atraso'
+        ? analysis.mostOverdue
+        : gridView === 'zero'
+          ? analysis.bestForZero
+          : analysis.hottest;
+    const locked = Array.from(volanteFixed).filter((n) => !volanteExcluded.has(n));
+    const chosen = new Set<number>(locked.slice(0, gradePoolSize));
+    for (const item of ranked) {
+      if (chosen.size >= gradePoolSize) break;
+      if (volanteExcluded.has(item.num)) continue;
+      chosen.add(item.num);
+    }
+    if (chosen.size < gradePoolSize) {
+      for (const item of ranked) {
+        if (chosen.size >= gradePoolSize) break;
+        chosen.add(item.num);
+      }
+    }
+    return Array.from(chosen).sort((a, b) => a - b);
+  }, [analysis, gridView, gradePoolSize, volanteFixed, volanteExcluded]);
+
+  const activeGradePool = isCustomPool ? customPool : autoGradePool;
+  const activeGradeSet = useMemo(() => new Set<number>(activeGradePool), [activeGradePool]);
+
+  const effectiveGameSize = Math.min(gameDezenasSize, Math.max(50, activeGradePool.length || 50));
+
+  const generatedAlternativaGames = useMemo<AlternativaGameItem[]>(() => {
+    if (inputMode === 'importar' && importedGames && importedGames.length > 0) {
+      return importedGames;
+    }
+
+    const pool =
+      inputMode === 'surpresinha'
+        ? Array.from({ length: TOTAL_NUMBERS }, (_, i) => i)
+        : activeGradePool.length >= effectiveGameSize
+          ? activeGradePool
+          : autoGradePool;
+
+    const games: AlternativaGameItem[] = [];
+    for (let i = 0; i < gameCount; i++) {
+      // Deterministic-feeling seeded shuffle based on generationSeed + index
+      const copy = [...pool];
+      let s = (generationSeed + 1) * 2654435761 + (i + 1) * 1597334677;
+      for (let j = copy.length - 1; j > 0; j--) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const k = s % (j + 1);
+        const tmp = copy[j];
+        copy[j] = copy[k];
+        copy[k] = tmp;
+      }
+      const nums = copy.slice(0, effectiveGameSize).sort((a, b) => a - b);
+      games.push({
+        id: `alt-${generationSeed}-${i + 1}`,
+        titulo: `${inputMode === 'surpresinha' ? 'Surpresinha' : 'Alternativa'} #${i + 1} (${nums.length} nº)`,
+        nums,
+      });
+    }
+    return games;
+  }, [
+    inputMode,
+    importedGames,
+    activeGradePool,
+    autoGradePool,
+    effectiveGameSize,
+    gameCount,
+    generationSeed,
+  ]);
+
+  const simulationResults = useMemo(() => {
+    const totalInvestment =
+      generatedAlternativaGames.length * activeDraws.length * 1.0;
+    let totalPrizesPaid = 0;
+    const hitStats: Record<number, number> = { 20: 0, 19: 0, 18: 0, 17: 0 };
+
+    const perGameStats = new Map<
+      string,
+      { avgHits: number; minHits: number; maxHits: number; totalPrize: number; premiados: number }
+    >();
+
+    for (const game of generatedAlternativaGames) {
+      perGameStats.set(game.id, {
+        avgHits: 0,
+        minHits: activeDraws.length > 0 ? 20 : 0,
+        maxHits: 0,
+        totalPrize: 0,
+        premiados: 0,
+      });
+    }
+
+    const drawSets = activeDraws.map((d) => new Set(d.dezenas));
+
+    for (const game of generatedAlternativaGames) {
+      let sumHits = 0;
+      let minH = activeDraws.length > 0 ? 20 : 0;
+      let maxH = 0;
+      let gamePrize = 0;
+      let premiados = 0;
+
+      for (const drawSet of drawSets) {
+        let hits = 0;
+        for (let k = 0; k < game.nums.length; k++) {
+          if (drawSet.has(game.nums[k])) hits++;
+        }
+        sumHits += hits;
+        if (hits < minH) minH = hits;
+        if (hits > maxH) maxH = hits;
+        if (hits >= 17) {
+          hitStats[hits] = (hitStats[hits] || 0) + 1;
+          const prize = getAlternativaPrize(game.nums.length, hits);
+          if (prize > 0) {
+            totalPrizesPaid += prize;
+            gamePrize += prize;
+            premiados++;
+          }
+        }
+      }
+
+      perGameStats.set(game.id, {
+        avgHits: activeDraws.length > 0 ? sumHits / activeDraws.length : 0,
+        minHits: minH,
+        maxHits: maxH,
+        totalPrize: gamePrize,
+        premiados,
+      });
+    }
+
+    const netProfit = totalPrizesPaid - totalInvestment;
+    const roi = totalInvestment > 0 ? (totalPrizesPaid / totalInvestment) * 100 : 0;
+
+    return {
+      totalDraws: activeDraws.length,
+      totalInvestment,
+      totalPrizesPaid,
+      netProfit,
+      roi,
+      hitStats,
+      perGameStats,
+    };
+  }, [activeDraws, generatedAlternativaGames]);
+
+  const plottedGameSet = useMemo(
+    () => (plottedGame ? new Set<number>(plottedGame.nums) : null),
+    [plottedGame]
+  );
+
+  function handleToggleCellInGrade(n: number) {
+    setInspectedNum(n);
+    const base = isCustomPool ? customPool : autoGradePool;
+    const nextSet = new Set(base);
+    if (nextSet.has(n)) {
+      if (nextSet.size <= effectiveGameSize) {
+        onNotify(
+          `A grade precisa manter pelo menos ${effectiveGameSize} dezenas (tamanho atual do jogo).`,
+          'warning'
+        );
+        return;
+      }
+      nextSet.delete(n);
+    } else {
+      nextSet.add(n);
+    }
+    const nextArr = Array.from(nextSet).sort((a, b) => a - b);
+    setIsCustomPool(true);
+    setCustomPool(nextArr);
+    setGradePoolSize(nextArr.length);
+  }
+
+  function handleApplyImportGames() {
+    const parsed = parseLinesToGames(importText);
+    if (parsed.length === 0) {
+      onNotify(
+        'Cole ao menos 1 jogo com 50 a 90 dezenas válidas (00 a 99) por linha.',
+        'warning'
+      );
+      return;
+    }
+    const items: AlternativaGameItem[] = parsed.map((nums, idx) => ({
+      id: `alt-imp-${Date.now()}-${idx}`,
+      titulo: `Importado #${idx + 1} (${nums.length} nº)`,
+      nums,
+    }));
+    setImportedGames(items);
+    setGameDezenasSize(clampInt(items[0].nums.length, 50, 90, 65));
+    setPlottedGame(items[0]);
+    onNotify(`${items.length} jogo(s) carregado(s) para análise na Alternativa.`, 'success');
+  }
+
+  function handleSaveAllAlternativaGames() {
+    if (generatedAlternativaGames.length === 0) return;
+    const toSave = generatedAlternativaGames.map((g) => ({
+      titulo: g.titulo,
+      nums: g.nums,
+      origem: 'manual' as SavedGameOrigin,
+      nota: `Alternativa (${g.nums.length} dezenas/jogo · grade ${activeGradePool.length} nº)`,
+    }));
+    onSaveManyGames(toSave);
+    onNotify(`${toSave.length} jogos da Alternativa salvos em Meus Jogos.`, 'success');
+  }
+
+  function getHeatmapClass(n: number): string {
+    const stat = analysis.numberStats[n];
+    if (gridView === 'freq') {
+      const range = Math.max(1, analysis.maxFreq - analysis.minFreq);
+      const ratio = (stat.freq - analysis.minFreq) / range;
+      if (ratio >= 0.78) return 'bg-[#EA6A00] text-white border-[#C95800]';
+      if (ratio >= 0.56) return 'bg-[#FDBA74] text-[#431407] border-[#FB923C]';
+      if (ratio >= 0.34) return 'bg-[#FFF4EB] text-[#7C2D00] border-[#FED7AA]';
+      if (ratio >= 0.16) return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]';
+      return 'bg-[#1D4ED8] text-white border-[#1E40AF]';
+    }
+    if (gridView === 'atraso') {
+      const maxA = Math.max(1, analysis.maxAtrasoAtual);
+      const ratio = stat.atraso / maxA;
+      if (stat.atraso === 0) return 'bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]';
+      if (ratio >= 0.7) return 'bg-[#9A3412] text-white border-[#7C2D12]';
+      if (ratio >= 0.42) return 'bg-[#FDBA74] text-[#431407] border-[#FB923C]';
+      return 'bg-white text-slate-700 border-slate-200';
+    }
+    if (stat.zeroScore >= 75) return 'bg-[#1D4ED8] text-white border-[#1E40AF]';
+    if (stat.zeroScore >= 56) return 'bg-[#93C5FD] text-[#1E3A8A] border-[#60A5FA]';
+    if (stat.zeroScore >= 38) return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]';
+    return 'bg-slate-50 text-slate-400 border-slate-200';
+  }
+
+  function getCellVisual(n: number): { bg: string; sub: string } {
+    const stat = analysis.numberStats[n];
+    const sub =
+      gridView === 'freq'
+        ? `${stat.freq}×`
+        : gridView === 'atraso'
+          ? stat.atraso === 0
+            ? 'últ.'
+            : `${stat.atraso}a`
+          : `${stat.zeroScore}`;
+
+    const inLatest = showLatestDraw && latestDrawSet.has(n);
+    const inPlotted = plottedGameSet ? plottedGameSet.has(n) : activeGradeSet.has(n);
+
+    if (showLatestDraw && latestDrawSet.size > 0) {
+      if (inLatest && inPlotted) {
+        return {
+          bg: 'bg-[#15803D] text-white border-[#166534] ring-1 ring-inset ring-emerald-200 font-extrabold',
+          sub,
+        };
+      }
+      if (inLatest) {
+        return {
+          bg: 'bg-[#DCFCE7] text-[#14532D] border-[#22C55E]',
+          sub,
+        };
+      }
+      if (inPlotted) {
+        return {
+          bg: 'bg-[#EA6A00] text-white border-[#C95800]',
+          sub,
+        };
+      }
+      return { bg: 'bg-slate-50 text-slate-400 border-slate-200/80', sub };
+    }
+
+    if (plottedGameSet) {
+      return inPlotted
+        ? { bg: 'bg-[#EA6A00] text-white border-[#C95800]', sub }
+        : { bg: 'bg-slate-50 text-slate-400 border-slate-200/80', sub };
+    }
+
+    if (isCustomPool) {
+      return activeGradeSet.has(n)
+        ? { bg: 'bg-[#EA6A00] text-white border-[#C95800]', sub }
+        : { bg: 'bg-slate-50 text-slate-400 border-slate-200/80', sub };
+    }
+
+    return {
+      bg: activeGradeSet.has(n)
+        ? getHeatmapClass(n)
+        : 'bg-slate-50 text-slate-400 border-slate-200/80',
+      sub,
+    };
+  }
+
+  const inspectedStat = inspectedNum !== null ? analysis.numberStats[inspectedNum] : null;
+  const activeCostPerDraw = generatedAlternativaGames.length * 1.0;
+
+  return (
+    <div className="space-y-6">
+      {/* TOP CONTROL BAR + WINDOW KPI STRIP */}
+      <section
+        aria-labelledby="alternativa-heading"
+        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <h1
+              id="alternativa-heading"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+            >
+              Loterias Alternativa
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+              {effectiveAllDraws.length > 0 ? (
+                <>
+                  Analisando{' '}
+                  <strong className="text-[#141923]">
+                    {analysis.drawCount.toLocaleString('pt-BR')}
+                  </strong>{' '}
+                  de {effectiveAllDraws.length.toLocaleString('pt-BR')} concursos
+                  {analysis.firstConcurso !== null && analysis.lastConcurso !== null && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      Conc. {analysis.firstConcurso} ({analysis.firstDate}) até{' '}
+                      {analysis.lastConcurso} ({analysis.lastDate})
+                    </>
+                  )}
+                  <span aria-hidden="true"> · </span>
+                  Jogos de 50 a 90 dezenas (R$ 1,00/aposta)
+                </>
+              ) : isLoading ? (
+                'Carregando histórico oficial da Lotomania…'
+              ) : (
+                'Monte grades de até 100 dezenas e simule jogos de 50 a 90 dezenas com premiação Alternativa.'
+              )}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={isLoading || !isOnline}
+            onClick={() => void fetchHistory(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            {isLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {allOfficialDraws.length > 0 ? 'Atualizar base' : 'Carregar histórico oficial'}
+          </button>
+        </div>
+
+        {/* Window Selector */}
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-slate-200">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-slate-600">
+              Últimos concursos:
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Quantidade de concursos para análise"
+              className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+            >
+              {ANALYSIS_WINDOWS.map((opt) => {
+                const active = windowSize === opt.value;
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setWindowSize(opt.value)}
+                    className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                      active
+                        ? 'bg-[#EA6A00] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-[#141923]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {!isOnline ? (
+            <span className="inline-flex items-center gap-1 text-xs text-[#92400E]">
+              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              Modo offline
+            </span>
+          ) : (
+            sourceLabel && (
+              <span className="text-[11px] text-slate-400 hidden md:inline">
+                Fonte: {sourceLabel}
+              </span>
+            )
+          )}
+        </div>
+
+        {loadError && (
+          <p role="alert" className="mt-3 text-xs font-medium text-[#B45309]">
+            {loadError}
+          </p>
+        )}
+
+        {/* 4-column KPI strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 pt-1">
+          <div className="py-3 pr-3 sm:pr-4 border-b lg:border-b-0 border-r border-slate-200 min-w-0">
+            <div className="text-[11px] sm:text-xs text-slate-500">
+              Grade / Dezenas por jogo
+            </div>
+            <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              {activeGradePool.length} <span className="text-slate-300 font-normal">/</span>{' '}
+              {effectiveGameSize}
+            </div>
+            <div className="text-[11px] text-slate-400">50–100 grade · 50–90 jogo</div>
+          </div>
+
+          <div className="py-3 pl-3 sm:pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
+            <div className="text-[11px] sm:text-xs text-slate-500">
+              Custo por concurso
+            </div>
+            <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              {formatCurrencyBRL(activeCostPerDraw)}
+            </div>
+            <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+              {generatedAlternativaGames.length} jogos × R$ 1,00
+            </div>
+          </div>
+
+          <div className="py-3 pr-3 sm:pr-4 lg:px-4 border-r border-slate-200 min-w-0">
+            <div className="text-[11px] sm:text-xs text-slate-500">
+              Prêmios acumulados ({simulationResults.totalDraws} conc.)
+            </div>
+            <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#15803D]">
+              {formatCurrencyBRL(simulationResults.totalPrizesPaid)}
+            </div>
+            <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+              20 pts: {simulationResults.hitStats[20] || 0}× · 19 pts:{' '}
+              {simulationResults.hitStats[19] || 0}×
+            </div>
+          </div>
+
+          <div className="py-3 pl-3 sm:pl-4 min-w-0">
+            <div className="text-[11px] sm:text-xs text-slate-500">
+              Retorno financeiro (ROI)
+            </div>
+            <div
+              className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold ${
+                simulationResults.netProfit >= 0 ? 'text-[#15803D]' : 'text-[#141923]'
+              }`}
+            >
+              {simulationResults.roi.toFixed(1).replace('.', ',')}%
+            </div>
+            <div
+              className={`text-[11px] font-mono tabular-nums ${
+                simulationResults.netProfit >= 0 ? 'text-[#15803D]' : 'text-slate-400'
+              }`}
+            >
+              Líq.: {formatCurrencyBRL(simulationResults.netProfit)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* LOADING / EMPTY GUARD */}
+      {isLoading && effectiveAllDraws.length === 0 ? (
+        <section className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+          <Loader2
+            className="h-6 w-6 animate-spin text-[#EA6A00] mx-auto"
+            aria-hidden="true"
+          />
+          <p className="mt-3 text-sm font-semibold text-[#141923]">
+            Carregando histórico oficial para simulação da Alternativa…
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Os dados ficam salvos em cache no navegador para uso rápido e offline.
+          </p>
+        </section>
+      ) : effectiveAllDraws.length === 0 ? (
+        <section className="bg-white border border-slate-200 rounded-xl p-10 text-center">
+          <h2 className="text-base font-bold text-[#141923]">
+            Nenhum concurso carregado ainda
+          </h2>
+          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            Conecte-se à internet e clique em &ldquo;Carregar histórico oficial&rdquo; para analisar e simular seus jogos da Alternativa.
+          </p>
+          <button
+            type="button"
+            disabled={!isOnline}
+            onClick={() => void fetchHistory(true)}
+            className="mt-4 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-45 rounded-lg"
+          >
+            Carregar histórico oficial
+          </button>
+        </section>
+      ) : (
+        <>
+          {/* MAIN 2-COLUMN SPLIT: 10×10 INTERACTIVE GRID + ALTERNATIVA CONFIGURATION */}
+          <div
+            ref={gridRef}
+            className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 items-start"
+          >
+            {/* LEFT: 10×10 INTERACTIVE GRADE */}
+            <section
+              aria-labelledby="alt-grade-heading"
+              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <h2
+                  id="alt-grade-heading"
+                  className="text-base sm:text-lg font-bold text-[#141923]"
+                >
+                  Grade das dezenas (00–99)
+                </h2>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    role="radiogroup"
+                    aria-label="Critério de ordenação da grade"
+                    className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={gridView === 'freq'}
+                      onClick={() => setGridView('freq')}
+                      className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        gridView === 'freq'
+                          ? 'bg-[#EA6A00] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-[#B04A00]'
+                      }`}
+                    >
+                      <Flame className="h-3 w-3" aria-hidden="true" />
+                      Frequência
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={gridView === 'atraso'}
+                      onClick={() => setGridView('atraso')}
+                      className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        gridView === 'atraso'
+                          ? 'bg-[#9A3412] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-[#9A3412]'
+                      }`}
+                    >
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      Atraso
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={gridView === 'zero'}
+                      onClick={() => setGridView('zero')}
+                      className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        gridView === 'zero'
+                          ? 'bg-[#1D4ED8] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-[#1D4ED8]'
+                      }`}
+                    >
+                      <Target className="h-3 w-3" aria-hidden="true" />
+                      Frias
+                    </button>
+                  </div>
+
+                  {/* Latest contest quick toggle */}
+                  <button
+                    type="button"
+                    aria-pressed={showLatestDraw}
+                    disabled={!latestDraw && isLoading}
+                    onClick={() => {
+                      if (!latestDraw) {
+                        void fetchHistory(true);
+                        return;
+                      }
+                      setShowLatestDraw((v) => !v);
+                    }}
+                    title={
+                      latestDraw
+                        ? `Destacar em verde as 20 dezenas do concurso ${latestDraw.concurso} (${latestDraw.data})`
+                        : 'Carregar e destacar o último concurso oficial'
+                    }
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-55 ${
+                      showLatestDraw
+                        ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs hover:bg-[#166534]'
+                        : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                    }`}
+                  >
+                    {!latestDraw && isLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <History className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    Último concurso
+                  </button>
+
+                  {/* Quadrant dividers */}
+                  <div
+                    role="radiogroup"
+                    aria-label="Divisão de quadrantes na grade"
+                    className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+                  >
+                    {GRADE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        role="radio"
+                        aria-checked={gradeMode === opt.mode}
+                        onClick={() => setGradeMode(opt.mode)}
+                        className={`px-1.5 py-1 text-[11px] font-mono font-semibold rounded-md ${
+                          gradeMode === opt.mode
+                            ? 'bg-white text-[#141923] shadow-2xs'
+                            : 'text-slate-500 hover:text-[#141923]'
+                        }`}
+                      >
+                        {opt.mode}×{opt.mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {(plottedGame || (showLatestDraw && latestDraw) || isCustomPool) && (
+                <div className="mt-3 p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1 text-xs">
+                  {showLatestDraw && latestDraw && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[#14532D] font-semibold">
+                        Concurso {latestDraw.concurso} ({latestDraw.data}) · 20 dezenas
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onSendDrawToConferidor(latestDraw)}
+                          className="text-slate-600 hover:text-[#141923] underline underline-offset-2"
+                        >
+                          Conferir
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowLatestDraw(false)}
+                          aria-label="Remover destaque do último concurso"
+                          className="p-0.5 text-slate-400 hover:text-[#141923]"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {plottedGame && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#B04A00] truncate">
+                        Visualizando: {plottedGame.titulo} ({plottedGame.nums.length} dezenas)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPlottedGame(null)}
+                        className="text-slate-500 hover:text-[#141923] underline underline-offset-2 shrink-0"
+                      >
+                        Voltar para grade ({activeGradePool.length})
+                      </button>
+                    </div>
+                  )}
+                  {isCustomPool && !plottedGame && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#141923]">
+                        Grade personalizada manualmente ({customPool.length} dezenas)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomPool(false);
+                          setGradePoolSize(85);
+                        }}
+                        className="text-[#B04A00] hover:underline underline-offset-2 shrink-0"
+                      >
+                        Restaurar automática
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 10×10 GRID */}
+              <div className="mt-3 grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 rounded-lg border border-slate-300">
+                {Array.from({ length: TOTAL_NUMBERS }, (_, n) => {
+                  const r = Math.floor(n / 10);
+                  const c = n % 10;
+                  const divR = borderEnds.has(c)
+                    ? 'border-r-[2.5px] border-r-slate-700'
+                    : '';
+                  const divB = borderEnds.has(r)
+                    ? 'border-b-[2.5px] border-b-slate-700'
+                    : '';
+                  const { bg, sub } = getCellVisual(n);
+                  const isInspected = inspectedNum === n;
+
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onMouseEnter={() => setInspectedNum(n)}
+                      onClick={() => handleToggleCellInGrade(n)}
+                      aria-label={`Dezena ${formatNum(n)}, saiu ${analysis.numberStats[n].freq} vezes, atraso ${analysis.numberStats[n].atraso}`}
+                      className={`rounded-[4px] border py-1 sm:py-1.5 min-h-[34px] sm:min-h-[44px] flex flex-col items-center justify-center font-mono tabular-nums leading-none transition-colors select-none ${bg} ${divR} ${divB} ${
+                        isInspected ? 'ring-2 ring-[#141923] z-10' : ''
+                      }`}
+                    >
+                      <span className="text-[11px] sm:text-[13px] font-bold">
+                        {formatNum(n)}
+                      </span>
+                      <span className="text-[8.5px] sm:text-[10px] mt-0.5 opacity-85 font-medium">
+                        {sub}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Quiet legend */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
+                  {plottedGame ? `No jogo (${plottedGame.nums.length})` : `Na grade (${activeGradePool.length})`}
+                </span>
+                {showLatestDraw && latestDraw && (
+                  <span className="inline-flex items-center gap-1 font-medium text-[#15803D]">
+                    <span className="h-2.5 w-2.5 rounded-[2px] bg-[#15803D]" />
+                    Conc. {latestDraw.concurso} (20 nº)
+                  </span>
+                )}
+                <span>Toque na dezena para incluir ou remover da grade</span>
+              </div>
+
+              {/* Inspected number detail bar */}
+              <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600 tabular-nums min-h-[20px]">
+                {inspectedStat ? (
+                  <span>
+                    <strong className="font-mono text-[#141923]">
+                      Dezena {formatNum(inspectedStat.num)}
+                    </strong>
+                    <span aria-hidden="true"> · </span>
+                    Saiu <strong>{inspectedStat.freq}×</strong> (
+                    {inspectedStat.pct.toFixed(1).replace('.', ',')}%)
+                    <span aria-hidden="true"> · </span>
+                    Atraso atual:{' '}
+                    <strong>
+                      {inspectedStat.atraso === 0
+                        ? 'saiu no último'
+                        : `${inspectedStat.atraso} conc.`}
+                    </strong>
+                    <span aria-hidden="true"> · </span>Q
+                    {getQuadrantePadrao(inspectedStat.num) + 1}
+                    {isMoldura(inspectedStat.num) ? ' · Moldura' : ' · Miolo'}
+                    {isPrimo(inspectedStat.num) ? ' · Primo' : ''}
+                  </span>
+                ) : (
+                  <span className="text-slate-400">
+                    Toque ou passe o mouse em qualquer dezena para ver frequência, atraso e posição.
+                  </span>
+                )}
+              </div>
+
+              {/* Top 15 Hot vs Cold quick strip */}
+              <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-2">
+                <div className="pr-3 sm:pr-4 border-r border-slate-200 min-w-0">
+                  <div className="flex items-center justify-between gap-1 mb-2">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#B04A00] inline-flex items-center gap-1">
+                      <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Top 15 quentes
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-2 gap-y-1 font-mono tabular-nums text-[11px] sm:text-xs">
+                    {analysis.hottest.slice(0, 15).map((s) => (
+                      <button
+                        key={s.num}
+                        type="button"
+                        onClick={() => setInspectedNum(s.num)}
+                        className="text-[#141923] hover:text-[#EA6A00]"
+                      >
+                        <strong className="font-bold">{formatNum(s.num)}</strong>
+                        <span className="text-slate-400 text-[10px]">({s.freq})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pl-3 sm:pl-4 min-w-0">
+                  <div className="flex items-center justify-between gap-1 mb-2">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#1D4ED8] inline-flex items-center gap-1">
+                      <Snowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Top 15 frias
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-2 gap-y-1 font-mono tabular-nums text-[11px] sm:text-xs">
+                    {analysis.coldest.slice(0, 15).map((s) => (
+                      <button
+                        key={s.num}
+                        type="button"
+                        onClick={() => setInspectedNum(s.num)}
+                        className="text-[#141923] hover:text-[#1D4ED8]"
+                      >
+                        <strong className="font-bold">{formatNum(s.num)}</strong>
+                        <span className="text-slate-400 text-[10px]">({s.freq})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* RIGHT: ALTERNATIVA CONFIGURATION */}
+            <section
+              aria-labelledby="alt-config-heading"
+              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+            >
+              <div className="pb-3 border-b border-slate-200">
+                <h2
+                  id="alt-config-heading"
+                  className="text-base sm:text-lg font-bold text-[#141923]"
+                >
+                  Configuração da Alternativa
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Escolha a grade base (50–100), dezenas por jogo (50–90) ou importe jogos prontos.
+                </p>
+              </div>
+
+              {/* Input mode tabs */}
+              <div
+                role="tablist"
+                aria-label="Modo de criação de jogos Alternativa"
+                className="grid grid-cols-3 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inputMode === 'estrategia'}
+                  onClick={() => {
+                    setInputMode('estrategia');
+                    setImportedGames(null);
+                  }}
+                  className={`py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    inputMode === 'estrategia'
+                      ? 'bg-white text-[#141923] shadow-2xs'
+                      : 'text-slate-600 hover:text-[#141923]'
+                  }`}
+                >
+                  Da grade
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inputMode === 'surpresinha'}
+                  onClick={() => {
+                    setInputMode('surpresinha');
+                    setImportedGames(null);
+                  }}
+                  className={`py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    inputMode === 'surpresinha'
+                      ? 'bg-white text-[#141923] shadow-2xs'
+                      : 'text-slate-600 hover:text-[#141923]'
+                  }`}
+                >
+                  Surpresinha
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inputMode === 'importar'}
+                  onClick={() => setInputMode('importar')}
+                  className={`py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    inputMode === 'importar'
+                      ? 'bg-white text-[#141923] shadow-2xs'
+                      : 'text-slate-600 hover:text-[#141923]'
+                  }`}
+                >
+                  Importar / Digitar
+                </button>
+              </div>
+
+              {inputMode !== 'importar' ? (
+                <div className="space-y-4">
+                  {/* Dezenas na grade */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="alt-grade-input"
+                        className="text-xs font-semibold text-[#141923]"
+                      >
+                        Dezenas na grade (50–100)
+                      </label>
+                      <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.max(50, Math.max(gameDezenasSize, gradePoolSize - 1));
+                            setIsCustomPool(false);
+                            setGradePoolSize(next);
+                          }}
+                          disabled={gradePoolSize <= Math.max(50, gameDezenasSize)}
+                          aria-label="Diminuir dezenas na grade"
+                          className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                        >
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <input
+                          id="alt-grade-input"
+                          type="number"
+                          min={50}
+                          max={100}
+                          value={activeGradePool.length}
+                          onChange={(e) => {
+                            const v = clampInt(Number(e.target.value), 50, 100, 85);
+                            setIsCustomPool(false);
+                            setGradePoolSize(Math.max(v, gameDezenasSize));
+                          }}
+                          className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.min(100, gradePoolSize + 1);
+                            setIsCustomPool(false);
+                            setGradePoolSize(next);
+                          }}
+                          disabled={gradePoolSize >= 100}
+                          aria-label="Aumentar dezenas na grade"
+                          className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={50}
+                      max={100}
+                      value={activeGradePool.length}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setIsCustomPool(false);
+                        setGradePoolSize(Math.max(val, gameDezenasSize));
+                      }}
+                      className="w-full accent-[#EA6A00]"
+                    />
+                  </div>
+
+                  {/* Dezenas por jogo */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="alt-size-input"
+                        className="text-xs font-semibold text-[#141923]"
+                      >
+                        Dezenas por jogo (50–90)
+                      </label>
+                      <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+                        <button
+                          type="button"
+                          onClick={() => setGameDezenasSize((v) => Math.max(50, v - 1))}
+                          disabled={gameDezenasSize <= 50}
+                          aria-label="Diminuir dezenas por jogo"
+                          className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                        >
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <input
+                          id="alt-size-input"
+                          type="number"
+                          min={50}
+                          max={90}
+                          value={gameDezenasSize}
+                          onChange={(e) => {
+                            const v = clampInt(Number(e.target.value), 50, 90, 65);
+                            setGameDezenasSize(v);
+                            if (v > gradePoolSize) {
+                              setIsCustomPool(false);
+                              setGradePoolSize(v);
+                            }
+                          }}
+                          className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.min(90, gameDezenasSize + 1);
+                            setGameDezenasSize(next);
+                            if (next > gradePoolSize) {
+                              setIsCustomPool(false);
+                              setGradePoolSize(next);
+                            }
+                          }}
+                          disabled={gameDezenasSize >= 90}
+                          aria-label="Aumentar dezenas por jogo"
+                          className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_GAME_SIZES.map((sz) => {
+                        const active = gameDezenasSize === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => {
+                              setGameDezenasSize(sz);
+                              if (sz > gradePoolSize) {
+                                setIsCustomPool(false);
+                                setGradePoolSize(sz);
+                              }
+                            }}
+                            className={`px-2 py-1 rounded-md text-xs font-mono font-semibold tabular-nums border transition-colors ${
+                              active
+                                ? 'bg-[#EA6A00] text-white border-[#EA6A00]'
+                                : 'bg-white text-[#141923] border-slate-200 hover:border-slate-400'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Quantidade de jogos */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#141923]">
+                        Quantidade de jogos
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#141923] tabular-nums">
+                        {gameCount} {gameCount === 1 ? 'jogo' : 'jogos'} ({formatCurrencyBRL(gameCount)})
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[1, 5, 10, 15, 20, 30, 50].map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setGameCount(cnt)}
+                          className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold tabular-nums border transition-colors ${
+                            gameCount === cnt
+                              ? 'bg-[#141923] text-white border-[#141923]'
+                              : 'bg-white text-[#141923] border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          {cnt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Quick helpers */}
+                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500 pt-1">
+                    {volanteSelected.size >= 50 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const arr = Array.from(volanteSelected).sort((a, b) => a - b);
+                          setIsCustomPool(true);
+                          setCustomPool(arr);
+                          setGradePoolSize(arr.length);
+                          setGameDezenasSize(Math.min(gameDezenasSize, arr.length));
+                        }}
+                        className="hover:text-[#141923] underline underline-offset-2"
+                      >
+                        Usar do volante ({volanteSelected.size})
+                      </button>
+                    )}
+                    {fechamento && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const arr = [...fechamento.dezenasEscolhidas].sort((a, b) => a - b);
+                          if (arr.length >= 50) {
+                            setIsCustomPool(true);
+                            setCustomPool(arr);
+                            setGradePoolSize(arr.length);
+                          }
+                        }}
+                        className="hover:text-[#141923] underline underline-offset-2"
+                      >
+                        Usar do fechamento ({fechamento.dezenasEscolhidas.length})
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGenerationSeed((s) => s + 1);
+                      onNotify(
+                        `${gameCount} jogo(s) de ${effectiveGameSize} dezenas gerado(s) para a Alternativa.`,
+                        'success'
+                      );
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-lg transition-colors"
+                  >
+                    <Dices className="h-4 w-4" aria-hidden="true" />
+                    Gerar nova combinação ({gameCount} × {effectiveGameSize} nº)
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <label
+                    htmlFor="alt-import-textarea"
+                    className="block text-xs font-semibold text-[#141923]"
+                  >
+                    Cole ou digite seus jogos (1 jogo por linha, 50 a 90 dezenas de 00 a 99)
+                  </label>
+                  <textarea
+                    id="alt-import-textarea"
+                    rows={6}
+                    value={importText}
+                    onChange={(e) => setImportText(e.target.value)}
+                    placeholder="Ex: 00 01 02 03 ... (50 a 90 dezenas por linha)"
+                    className="w-full p-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-[#141923] focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleApplyImportGames}
+                      disabled={!importText.trim()}
+                      className="flex-1 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-45 rounded-lg transition-colors"
+                    >
+                      Analisar jogos colados
+                    </button>
+                    {importedGames && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImportedGames(null);
+                          setInputMode('estrategia');
+                        }}
+                        className="px-3 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                      >
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* SIMULATION & PRIZE TABLE SECTION */}
+          <section
+            aria-labelledby="alt-sim-heading"
+            className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+              <div>
+                <h2
+                  id="alt-sim-heading"
+                  className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+                >
+                  Simulação histórica e tabela de premiações
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                  Desempenho dos {generatedAlternativaGames.length} jogos nos últimos{' '}
+                  {simulationResults.totalDraws.toLocaleString('pt-BR')} concursos · aposta fixa R$ 1,00.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveAllAlternativaGames}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg whitespace-nowrap shrink-0"
+              >
+                <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Salvar {generatedAlternativaGames.length} em Meus Jogos
+              </button>
+            </div>
+
+            {/* 4-column hairline hit breakdown */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-slate-200 pb-4">
+              {([20, 19, 18, 17] as const).map((hits, idx) => {
+                const count = simulationResults.hitStats[hits] || 0;
+                const unitPrize = getAlternativaPrize(effectiveGameSize, hits);
+                const borderCls =
+                  idx < 2
+                    ? 'border-b lg:border-b-0 border-r border-slate-200'
+                    : idx === 2
+                      ? 'border-r border-slate-200'
+                      : '';
+                const padCls =
+                  idx === 0
+                    ? 'pr-3 sm:pr-4'
+                    : idx === 1
+                      ? 'pl-3 sm:pl-4 lg:px-4'
+                      : idx === 2
+                        ? 'pr-3 sm:pr-4 lg:px-4'
+                        : 'pl-3 sm:pl-4';
+                return (
+                  <div key={hits} className={`py-2 min-w-0 ${borderCls} ${padCls}`}>
+                    <div className="text-[11px] sm:text-xs text-slate-500">
+                      {hits} acertos
+                    </div>
+                    <div
+                      className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold ${
+                        count > 0 && unitPrize > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                      }`}
+                    >
+                      {count}×
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+                      {unitPrize > 0 ? `${formatCurrencyBRL(unitPrize)} / bilhete` : 'Sem prêmio nesta faixa'}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Prize table */}
+            <div>
+              <h3 className="text-xs font-semibold text-[#141923] mb-2">
+                Tabela oficial — Loterias Alternativa (clique na linha para aplicar)
+              </h3>
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <table className="w-full text-xs border-collapse font-mono tabular-nums">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                      <th className="py-2 pr-3 text-left font-medium">Dezenas / jogo</th>
+                      <th className="py-2 px-3 text-right font-medium">20 acertos</th>
+                      <th className="py-2 px-3 text-right font-medium">19 acertos</th>
+                      <th className="py-2 px-3 text-right font-medium">18 acertos</th>
+                      <th className="py-2 pl-3 text-right font-medium">17 acertos</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {Object.entries(ALTERNATIVA_PRIZES).map(([szStr, prizes]) => {
+                      const sz = Number(szStr);
+                      const isActive = effectiveGameSize === sz;
+                      return (
+                        <tr
+                          key={sz}
+                          onClick={() => {
+                            setGameDezenasSize(sz);
+                            if (sz > gradePoolSize) {
+                              setIsCustomPool(false);
+                              setGradePoolSize(sz);
+                            }
+                          }}
+                          className={`cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-[#FFF4EB]/80 font-bold text-[#141923]'
+                              : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <td className="py-2 pr-3 font-sans">
+                            <span className="font-mono font-bold">{sz}</span> dezenas
+                            {isActive && (
+                              <span className="ml-1.5 text-[11px] font-semibold text-[#EA6A00]">
+                                (Ativo)
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-right text-[#15803D]">
+                            {prizes[20] ? formatCurrencyBRL(prizes[20]) : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-right">
+                            {prizes[19] ? formatCurrencyBRL(prizes[19]) : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-right">
+                            {prizes[18] ? formatCurrencyBRL(prizes[18]) : '—'}
+                          </td>
+                          <td className="py-2 pl-3 text-right">
+                            {prizes[17] ? formatCurrencyBRL(prizes[17]) : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          {/* GENERATED GAMES LIST */}
+          <section
+            aria-labelledby="alt-jogos-heading"
+            className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+              <div>
+                <h2
+                  id="alt-jogos-heading"
+                  className="text-base sm:text-lg font-bold tracking-tight text-[#141923] tabular-nums"
+                >
+                  Jogos da Alternativa ({generatedAlternativaGames.length})
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Toque em &ldquo;Grade&rdquo; para plotar no painel 00–99 acima ou copie para preencher.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onCopyText(
+                    generatedAlternativaGames.map((g) => formatGameList(g.nums)).join('\n\n'),
+                    `${generatedAlternativaGames.length} jogos copiados.`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                Copiar todos
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-6">
+              {generatedAlternativaGames.map((g, idx) => {
+                const stat = simulationResults.perGameStats.get(g.id);
+                const isPlotted = plottedGame?.id === g.id;
+                return (
+                  <article
+                    key={g.id}
+                    className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-[#141923] truncate">
+                          {g.titulo}
+                        </h3>
+                        {stat && (
+                          <p className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
+                            Méd. {stat.avgHits.toFixed(1).replace('.', ',')} pts
+                            <span aria-hidden="true"> · </span>
+                            Mín. {stat.minHits}
+                            <span aria-hidden="true"> · </span>
+                            Máx.{' '}
+                            <strong
+                              className={
+                                stat.maxHits >= 17 ? 'text-[#15803D]' : 'text-[#141923]'
+                              }
+                            >
+                              {stat.maxHits}
+                            </strong>
+                            {stat.totalPrize > 0 && (
+                              <>
+                                <span aria-hidden="true"> · </span>
+                                <span className="text-[#15803D] font-semibold">
+                                  {formatCurrencyBRL(stat.totalPrize)} ({stat.premiados}×)
+                                </span>
+                              </>
+                            )}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isPlotted) {
+                              setPlottedGame(null);
+                            } else {
+                              setPlottedGame(g);
+                              gridRef.current?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start',
+                              });
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                            isPlotted
+                              ? 'bg-[#141923] text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          <Eye className="h-3 w-3" aria-hidden="true" />
+                          {isPlotted ? 'Na grade' : 'Grade'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenTicketGuide(
+                              generatedAlternativaGames.map((item) => ({
+                                id: item.id,
+                                titulo: item.titulo,
+                                subtitulo: `Alternativa (${item.nums.length} nº)`,
+                                nums: item.nums,
+                              })),
+                              idx
+                            )
+                          }
+                          title="Guia linha por linha para preencher"
+                          aria-label={`Guia de preenchimento de ${g.titulo}`}
+                          className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        {g.nums.length === BET_SIZE && (
+                          <button
+                            type="button"
+                            onClick={() => onLoadInVolante(g.nums, g.titulo)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
+                          >
+                            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                            Volante
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onCopyText(formatGameList(g.nums), `${g.titulo} copiado.`)
+                          }
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          Copiar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSaveGame(
+                              g.titulo,
+                              g.nums,
+                              'manual',
+                              `Alternativa (${g.nums.length} nº)`
+                            )
+                          }
+                          aria-label={`Salvar ${g.titulo}`}
+                          className="p-1.5 text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] rounded-md"
+                        >
+                          <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <NumberMatrix
+                      nums={g.nums}
+                      highlights={showLatestDraw ? latestDrawSet : undefined}
+                      dense
+                    />
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Quiet disclaimer matching other tabs */}
+          <p className="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl px-4 py-3 leading-relaxed">
+            Os resultados exibidos são simulações históricas com base nos concursos oficiais da Lotomania e na tabela fixa informada para a modalidade Alternativa (R$ 1,00 por aposta). Desempenho passado não garante premiações futuras.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}

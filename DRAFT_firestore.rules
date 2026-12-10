@@ -1,14 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Global catch-all denial
+
     match /{document=**} {
       allow read, write: if false;
     }
 
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function isSignedIn() {
@@ -19,65 +26,110 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
     function isValidSavedGame(data) {
       return data.keys().hasAll(['id', 'userId', 'titulo', 'nums', 'origem', 'createdAt']) &&
         data.keys().hasOnly(['id', 'userId', 'titulo', 'nums', 'origem', 'nota', 'createdAt']) &&
         isValidId(data.id) &&
-        data.userId is string && data.userId == request.auth.uid &&
-        data.titulo is string && data.titulo.size() <= 120 &&
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 120 &&
         data.nums is list && data.nums.size() >= 1 && data.nums.size() <= 100 &&
+        data.nums[0] is int &&
         data.origem in ['principal', 'espelho', 'fechamento', 'manual'] &&
         (!('nota' in data) || (data.nota is string && data.nota.size() <= 250)) &&
-        data.createdAt is string;
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
     }
 
     function isValidBolao(data) {
-      return data.keys().hasAll(['id', 'userId', 'titulo', 'cotas', 'criadoEm']) &&
-        data.keys().hasOnly(['id', 'userId', 'titulo', 'cotas', 'custoTotal', 'criadoEm', 'participantes']) &&
+      return data.keys().hasAll(['id', 'userId', 'titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'nota', 'createdAt']) &&
         isValidId(data.id) &&
-        data.userId is string && data.userId == request.auth.uid &&
-        data.titulo is string && data.titulo.size() <= 120 &&
-        data.cotas is number && data.cotas >= 1 && data.cotas <= 500 &&
-        (!('custoTotal' in data) || (data.custoTotal is number && data.custoTotal >= 0)) &&
-        data.criadoEm is string &&
-        (!('participantes' in data) || (data.participantes is list && data.participantes.size() <= 200));
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 120 &&
+        data.concurso is string && data.concurso.size() <= 40 &&
+        data.data is string && data.data.size() <= 40 &&
+        data.jogosCount is number && data.jogosCount >= 1 && data.jogosCount <= 500 &&
+        data.incluirEspelho is bool &&
+        data.valorAposta is number && data.valorAposta >= 0 && data.valorAposta <= 100000 &&
+        data.premioRecebido is number && data.premioRecebido >= 0 &&
+        data.participantes is list && data.participantes.size() <= 100 &&
+        (data.participantes.size() == 0 || data.participantes[0] is map) &&
+        (!('nota' in data) || (data.nota is string && data.nota.size() <= 250)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
     }
 
     function isValidDrawRecord(data) {
-      return data.keys().hasAll(['id', 'userId', 'label', 'dezenas', 'origem']) &&
-        data.keys().hasOnly(['id', 'userId', 'concurso', 'label', 'data', 'dezenas', 'acumulado', 'origem']) &&
+      return data.keys().hasAll(['id', 'userId', 'label', 'data', 'dezenas', 'origem', 'savedAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'concurso', 'label', 'data', 'dezenas', 'acumulado', 'valorEstimadoProximo', 'proximoConcurso', 'origem', 'fonte', 'savedAt']) &&
         isValidId(data.id) &&
-        data.userId is string && data.userId == request.auth.uid &&
-        data.label is string && data.label.size() <= 80 &&
-        data.dezenas is list && data.dezenas.size() <= 30 &&
-        data.origem in ['oficial', 'manual'] &&
-        (!('concurso' in data) || (data.concurso is number && data.concurso >= 1)) &&
-        (!('data' in data) || (data.data is string && data.data.size() <= 40)) &&
-        (!('acumulado' in data) || (data.acumulado is bool));
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        data.data is string && data.data.size() <= 40 &&
+        data.dezenas is list && data.dezenas.size() >= 1 && data.dezenas.size() <= 30 &&
+        data.dezenas[0] is int &&
+        data.origem in ['oficial', 'manual', 'simulado'] &&
+        (!('concurso' in data) || data.concurso == null || (data.concurso is number && data.concurso >= 1 && data.concurso <= 999999)) &&
+        (!('acumulado' in data) || (data.acumulado is bool)) &&
+        (!('valorEstimadoProximo' in data) || data.valorEstimadoProximo == null || (data.valorEstimadoProximo is number && data.valorEstimadoProximo >= 0)) &&
+        (!('proximoConcurso' in data) || data.proximoConcurso == null || (data.proximoConcurso is number && data.proximoConcurso >= 1 && data.proximoConcurso <= 999999)) &&
+        (!('fonte' in data) || (data.fonte is string && data.fonte.size() <= 120)) &&
+        data.savedAt is string && data.savedAt.size() >= 10 && data.savedAt.size() <= 40;
     }
 
     match /users/{userId}/savedGames/{gameId} {
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
       allow get: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidId(gameId) && isValidSavedGame(request.resource.data) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && isValidId(gameId) && isValidSavedGame(request.resource.data) && request.resource.data.userId == userId && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(gameId) &&
+        isValidSavedGame(incoming()) &&
+        incoming().id == gameId &&
+        incoming().userId == userId;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(gameId) &&
+        isValidSavedGame(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'origem', 'nota', 'nums']);
+      allow delete: if isVerifiedOwner(userId);
     }
 
     match /users/{userId}/boloes/{bolaoId} {
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
       allow get: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidId(bolaoId) && isValidBolao(request.resource.data) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && isValidId(bolaoId) && isValidBolao(request.resource.data) && request.resource.data.userId == userId && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(bolaoId) &&
+        isValidBolao(incoming()) &&
+        incoming().id == bolaoId &&
+        incoming().userId == userId;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(bolaoId) &&
+        isValidBolao(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'nota']);
+      allow delete: if isVerifiedOwner(userId);
     }
 
     match /users/{userId}/drawHistory/{drawId} {
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
       allow get: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidId(drawId) && isValidDrawRecord(request.resource.data) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && isValidId(drawId) && isValidDrawRecord(request.resource.data) && request.resource.data.userId == userId && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(drawId) &&
+        isValidDrawRecord(incoming()) &&
+        incoming().id == drawId &&
+        incoming().userId == userId;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(drawId) &&
+        isValidDrawRecord(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['concurso', 'label', 'data', 'dezenas', 'acumulado', 'valorEstimadoProximo', 'proximoConcurso', 'origem', 'fonte', 'savedAt']);
+      allow delete: if isVerifiedOwner(userId);
     }
   }
 }

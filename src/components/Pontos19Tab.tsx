@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Copy,
   Dices,
+  History,
   Loader2,
   Lock,
   Minus,
@@ -118,6 +119,7 @@ interface Pontos19TabProps {
   volanteSelected: Set<number>;
   volanteFixed: Set<number>;
   fechamento: FechamentoResult | null;
+  latestDraw?: DrawRecord | null;
   localDrawHistory: DrawRecord[];
   betPrice: number;
   onChangeBetPrice: (price: number) => void;
@@ -135,6 +137,7 @@ export function Pontos19Tab({
   volanteSelected,
   volanteFixed,
   fechamento,
+  latestDraw: appLatestDraw = null,
   localDrawHistory,
   betPrice,
   onChangeBetPrice,
@@ -273,10 +276,13 @@ export function Pontos19Tab({
     }
   }, [allOfficialDraws.length, cachedInit, isOnline, fetchHistory]);
 
-  const effectiveAllDraws = useMemo<HistoricalDraw[]>(
-    () => mergeOfficialWithLocalDraws(allOfficialDraws, localDrawHistory),
-    [allOfficialDraws, localDrawHistory]
-  );
+  const effectiveAllDraws = useMemo<HistoricalDraw[]>(() => {
+    const extraLocal =
+      appLatestDraw && appLatestDraw.origem !== 'simulado' && appLatestDraw.dezenas.length === 20
+        ? [appLatestDraw, ...localDrawHistory]
+        : localDrawHistory;
+    return mergeOfficialWithLocalDraws(allOfficialDraws, extraLocal);
+  }, [allOfficialDraws, localDrawHistory, appLatestDraw]);
 
   const activeDraws = useMemo<HistoricalDraw[]>(() => {
     if (windowSize === 'all') return effectiveAllDraws;
@@ -2007,20 +2013,35 @@ export function Pontos19Tab({
                   ))}
                 </div>
 
-                {latestDraw && (
-                  <button
-                    type="button"
-                    onClick={() => setShowLatestDraw((v) => !v)}
-                    aria-pressed={showLatestDraw}
-                    className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                      showLatestDraw
-                        ? 'bg-[#15803D] text-white border-[#166534]'
-                        : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] hover:bg-[#BBF7D0]'
-                    }`}
-                  >
-                    Último concurso
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!latestDraw) {
+                      void fetchHistory(true);
+                      return;
+                    }
+                    setShowLatestDraw((v) => !v);
+                  }}
+                  disabled={!latestDraw && isLoading}
+                  aria-pressed={showLatestDraw}
+                  title={
+                    latestDraw
+                      ? `Destacar em verde as dezenas do concurso ${latestDraw.concurso}${latestDraw.data ? ` (${latestDraw.data})` : ''}`
+                      : 'Carregar e destacar o último concurso oficial'
+                  }
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-55 ${
+                    showLatestDraw
+                      ? 'bg-[#15803D] text-white border-[#166534]'
+                      : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] hover:bg-[#BBF7D0]'
+                  }`}
+                >
+                  {!latestDraw && isLoading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <History className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  Último concurso
+                </button>
               </div>
             </div>
 

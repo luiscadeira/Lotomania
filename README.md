@@ -1,51 +1,80 @@
 # Sistema Lotomania
 
-Aplicativo web completo e progressivo (PWA) desenvolvido em **React**, **TypeScript**, **Tailwind CSS** e **Node.js (Express)** para gestão, análise estatística, fechamentos matemáticos, conferência de resultados e simulação de apostas da **Lotomania**.
+Aplicativo web completo e progressivo (PWA) desenvolvido em **React 19**, **TypeScript**, **Tailwind CSS v4**, **Node.js (Express)** e **Firebase (Auth + Cloud Firestore)** para geração, análise estatística, fechamentos matemáticos, conferência oficial, modalidade Alternativa, estudo de 0 Pontos, carteiras de bolões e sincronização em nuvem entre navegador online, aplicativo instalado (PWA) e desktop.
 
 ![Captura de Tela do Sistema Lotomania](src/assets/images/lotomania_app_screenshot_1796820552879.jpg)
 
 ---
 
-## 🚀 Principais Recursos
+## Páginas do Sistema (Documentação Detalhada)
 
-1. **Volante Interativo (1 a 100 dezenas)**:
-   - Seleção flexível de dezenas com análise estatística em tempo real (pares/ímpares, baixas/altas, quadrantes 2×2 a 5×5 e moldura).
-   - Travas de dezenas **Fixas** e **Excluídas**.
-   - Geração automática de jogos equilibrados e cálculo do complemento (aposta-espelho).
-   - Botão para salvar o jogo atual diretamente em **Meus Jogos** com contagem exata e salvamento por tamanho personalizado.
+Cada página principal do aplicativo possui seu próprio README detalhado com regras, funcionalidades, indicadores e integrações:
 
-2. **Fechamentos Matemáticos**:
-   - Reduções de 55, 60, 65, 70 ou 75 dezenas em apostas de 50 dezenas com garantia matemática comprovada de 15+ acertos (incluindo exclusão de grupos e exportação).
-
-3. **Analisador de Dezenas & Padrões**:
-   - Estatísticas de atraso, ciclos da Lotomania, repetidas do concurso anterior e análise de dezenas quentes/frias.
-
-4. **Gerador para 19 Pontos (Padrão 60/70 dezenas)**:
-   - Filtros avançados para montar desdobramentos focados em premiar nas faixas superiores.
-
-5. **Conferidor Offline & API Oficial**:
-   - Consulta automática do último concurso oficial da Caixa Econômica Federal (com fallback para APIs públicas e Sorte Online).
-   - Conferência instantânea de centenas de jogos salvos contra o resultado sorteado.
-   - Simulador histórico completo de alto desempenho para testar qualquer cartela contra milhares de sorteios anteriores.
-
-6. **Meus Jogos & Bolões**:
-   - Armazenamento local persistente e exportação/importação por arquivo de backup (`.json`) ou **texto/WhatsApp** (suportando listas e jogos de 1 a 100 dezenas com detecção e remoção inteligente de duplicadas).
-   - Carteira de bolões e divisão de cotas.
-
-7. **PWA (Progressive Web App)**:
-   - Suporte completo para instalação na tela inicial de celulares (Android e iOS) e funcionamento offline.
+| # | Página | Componente Principal | Documentação |
+| --- | --- | --- | --- |
+| 1 | **Volante** | `src/components/VolanteTab.tsx` | [README da página Volante](docs/paginas/01-volante.md) |
+| 2 | **Fechamento** | `src/components/FechamentoTab.tsx` | [README da página Fechamento](docs/paginas/02-fechamento.md) |
+| 3 | **Analisador** | `src/components/AnalisadorTab.tsx` | [README da página Analisador](docs/paginas/03-analisador.md) |
+| 4 | **Alternativa** | `src/components/AlternativaTab.tsx` | [README da página Alternativa](docs/paginas/04-alternativa.md) |
+| 5 | **19 pontos** | `src/components/Pontos19Tab.tsx` | [README da página 19 pontos](docs/paginas/05-19-pontos.md) |
+| 6 | **0 Pontos** | `src/components/ZeroPontosTab.tsx` | [README da página 0 Pontos](docs/paginas/06-0-pontos.md) |
+| 7 | **Conferidor** | `src/components/ConferidorTab.tsx` | [README da página Conferidor](docs/paginas/07-conferidor.md) |
+| 8 | **Meus Jogos** | `src/components/SalvosTab.tsx` | [README da página Meus Jogos](docs/paginas/08-meus-jogos.md) |
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## Principais Recursos
 
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Vite.
-- **Backend / API Proxy**: Node.js, Express 4.21, TSX.
-- **Testes e Qualidade**: Vitest / TypeScript strict mode.
+- **Volante Interativo (00 a 99)**: seleção manual ou por blocos (2×2, 3×3, 4×4 e 5×5), travas de dezenas **Fixas** e **Excluídas**, filtros avançados de geração, aposta-espelho e modo preencher volantes linha a linha.
+- **Fechamentos Matemáticos**: 6 matrizes combinatórias (`55-11`, `60-6`, `65-13`, `70-7`, `70-21`, `75-30`) com garantias matemáticas detalhadas, controle de espelho, orçamento, divisão de cotas e exportação.
+- **Analisador Histórico**: estatísticas de frequência, atraso, ciclos completos, mapa de quadrantes, repetições consecutivas, gerador por estratégias e analisador de dezenas por tamanho personalizado.
+- **Modalidade Alternativa**: grades independentes de `01` a `100` dezenas, apostas configuráveis de `50` a `90` dezenas, valor fixo de `R$ 1,00` por jogo e tabela exclusiva de premiação por quantidade de dezenas e acertos.
+- **Gerador 19 Pontos**: otimização combinatória de conjuntos (`50` a `85` dezenas) com cálculo probabilístico, verificação de garantia exata de 19 acertos, ranqueamento estatístico e backtest histórico.
+- **Módulo 0 Pontos**: lógica de conjuntos complementares (50 marcadas × 50 excluídas), exclusão automática do último concurso (**Não último concurso** / **Não últimos 2**), balanceamento por quadrantes (`12–13` por bloco) e avaliação histórica de zero acertos.
+- **Conferidor & Simulador Histórico**: busca oficial via proxy (`/api/lotomania/resultado` e `/api/lotomania/historico`), conferência simultânea do volante, fechamento e jogos salvos, além de backtest completo em milhares de concursos.
+- **Meus Jogos, Bolões & Nuvem**: sincronização em tempo real via **Firebase Auth (Google)** + **Cloud Firestore** com cache offline persistente (`localStorage` + IndexedDB) para exibir os mesmos jogos no navegador online, app PWA e desktop, importação/exportação (`.json`, `.txt`, `.csv`, WhatsApp e `Jogo Sistema`) e gestão de bolões.
 
 ---
 
-## 📦 Como Executar o Projeto Localmente
+## Tecnologias Utilizadas
+
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide React, Vite 8.
+- **PWA**: `vite-plugin-pwa` (Workbox com suporte offline e instalação em Android, iOS e Desktop).
+- **Backend / Proxy de Resultados**: Node.js, Express 4.21, TSX (`server.ts`).
+- **Autenticação & Banco em Nuvem**: Firebase (`firebase/auth` + `firebase/firestore`) com `firestore.rules` e `firebase-blueprint.json`.
+
+---
+
+## Estrutura do Projeto
+
+```text
+├── docs/
+│   └── paginas/               # README individual de cada página do sistema
+├── public/                    # Ícones e manifestos PWA
+├── src/
+│   ├── components/            # Páginas (VolanteTab, FechamentoTab, etc.) e modais
+│   ├── hooks/                 # Hooks de rede (useOnlineStatus) e instalação PWA
+│   ├── types/                 # Tipagens TypeScript (lotomania.ts)
+│   ├── utils/                 # Motores matemáticos, analisador, cloudSync, backup e cache
+│   ├── App.tsx                # Navegação principal, estado compartilhado e sync em nuvem
+│   ├── firebase.ts            # Inicialização Firebase Auth + Firestore com cache offline
+│   └── main.tsx               # Ponto de entrada com ErrorBoundary e registro PWA
+├── server.ts                  # Servidor Express + endpoints /api/lotomania/*
+├── firebase-blueprint.json    # Schema das coleções Firestore
+├── firestore.rules            # Regras de segurança do Firestore
+└── vite.config.ts             # Configuração Vite + Tailwind + Workbox PWA
+```
+
+---
+
+## Endpoints da API (`server.ts`)
+
+- `GET /api/lotomania/resultado`: consulta o último sorteio oficial da Lotomania (ou `?concurso=XXXX` / `?refresh=1`) com fallback automático entre fontes oficiais e espelhos públicos.
+- `GET /api/lotomania/historico`: retorna o histórico completo de concursos (`?limit=all` ou numérico, com opção `?refresh=1`) para análise estatística e backtest offline em cache.
+
+---
+
+## Como Executar Localmente
 
 1. **Clone o repositório**:
    ```bash
@@ -58,19 +87,24 @@ Aplicativo web completo e progressivo (PWA) desenvolvido em **React**, **TypeScr
    npm install
    ```
 
-3. **Inicie o servidor de desenvolvimento**:
+3. **Configure o Firebase (opcional para sincronização em nuvem)**:
+   - O arquivo `firebase-applet-config.json` contém a configuração web do projeto Firebase.
+   - As regras de acesso às coleções `/users/{userId}/savedGames`, `/users/{userId}/boloes` e `/users/{userId}/drawHistory` estão definidas em `firestore.rules` (validáveis com `npx eslint firestore.rules`).
+
+4. **Inicie o servidor de desenvolvimento**:
    ```bash
    npm run dev
    ```
-   O aplicativo estará rodando em `http://localhost:3000`.
+   O aplicativo estará disponível em `http://localhost:3000`.
 
-4. **Gerar build de produção**:
+5. **Verificação de tipos e build de produção**:
    ```bash
+   npm run lint
    npm run build
    ```
 
 ---
 
-## 📄 Licença
+## Aviso Matemático
 
-Este projeto é de uso pessoal e educacional. Sinta-se à vontade para contribuir, sugerir melhorias ou adaptar para suas estratégias.
+Todas as combinações de 50 dezenas na Lotomania possuem a mesma probabilidade matemática por concurso (1 em 11.372.635 para 20 ou 0 acertos). Este software tem caráter organizacional e estatístico para estruturar fechamentos, filtrar padrões e conferir apostas dentro do orçamento definido pelo usuário.

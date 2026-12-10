@@ -1,13 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   BarChart3,
   Bookmark,
   CheckSquare,
+  Cloud,
+  CloudOff,
   Grid2x2,
   Layers,
+  ShieldAlert,
+  Sparkles,
   Trophy,
 } from 'lucide-react';
+import { auth, signInWithGooglePopup, signOutFromCloud } from './firebase';
+import {
+  cloudClearAllSavedGames,
+  cloudClearDraws,
+  cloudDeleteBolao,
+  cloudDeleteDraw,
+  cloudDeleteSavedGame,
+  cloudReplaceAllData,
+  cloudSaveBolao,
+  cloudSaveDraw,
+  cloudSaveGames,
+  cloudUpdateSavedGame,
+  mergeLocalDataToCloud,
+  subscribeUserCloudData,
+} from './utils/cloudSync';
 import { AnalisadorTab } from './components/AnalisadorTab';
+import { AlternativaTab } from './components/AlternativaTab';
+import { ZeroPontosTab } from './components/ZeroPontosTab';
 import { ConferidorTab } from './components/ConferidorTab';
 import { FechamentoTab } from './components/FechamentoTab';
 import { FillTicketModal } from './components/FillTicketModal';
@@ -397,10 +419,21 @@ export default function App() {
   const [checkedDraw, setCheckedDraw] = useState<number[] | null>(null);
   const [activeDrawMeta, setActiveDrawMeta] = useState<DrawRecord | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [isCloudSyncing, setIsCloudSyncing] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
 
   const toastTimerRef = useRef<number | null>(null);
   const latestOfficialRef = useRef<DrawRecord | null>(latestOfficialDraw);
   latestOfficialRef.current = latestOfficialDraw;
+  const savedGamesRef = useRef<SavedGame[]>(savedGames);
+  savedGamesRef.current = savedGames;
+  const boloesRef = useRef<BolaoRecord[]>(boloes);
+  boloesRef.current = boloes;
+  const drawHistoryRef = useRef<DrawRecord[]>(drawHistory);
+  drawHistoryRef.current = drawHistory;
+  const mergedUidRef = useRef<string | null>(null);
 
   const notify = useCallback((text: string, kind: ToastKind = 'info') => {
     if (toastTimerRef.current !== null) {
@@ -418,6 +451,147 @@ export default function App() {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setCloudUser(user);
+      setAuthReady(true);
+      if (!user) {
+        mergedUidRef.current = null;
+        setIsCloudSyncing(false);
+      }
+    });
+    return unsub;
+  }, []);
+
+  const cloudUid = cloudUser?.uid ?? null;
+
+  useEffect(() => {
+    if (!authReady || !cloudUid) return;
+    let active = true;
+    setIsCloudSyncing(true);
+
+    const runInitialMerge = async () => {
+      if (mergedUidRef.current !== cloudUid) {
+        mergedUidRef.current = cloudUid;
+        try {
+          const res = await mergeLocalDataToCloud(
+            cloudUid,
+            savedGamesRef.current,
+            boloesRef.current,
+            drawHistoryRef.current
+          );
+          if (active && res.uploadedGames > 0) {
+            notify(
+              `${res.uploadedGames} jogo(s) deste dispositivo enviado(s) para a nuvem.`,
+              'success'
+            );
+          }
+        } catch (err) {
+          console.error('Erro ao mesclar dados locais com a nuvem:', err);
+        }
+      }
+    };
+
+    void runInitialMerge();
+
+    let firstGamesSnapshot = true;
+    const unsubCloud = subscribeUserCloudData(cloudUid, {
+      onSavedGames: (games) => {
+        if (!active) return;
+        setSavedGames(games);
+        if (firstGamesSnapshot) {
+          firstGamesSnapshot = false;
+          setIsCloudSyncing(false);
+        }
+      },
+      onBoloes: (cloudBoloes) => {
+        if (!active) return;
+        setBoloes(cloudBoloes);
+      },
+      onDrawHistory: (cloudDraws) => {
+        if (!active) return;
+        setDrawHistory(cloudDraws);
+      },
+      onError: (err) => {
+        if (!active) return;
+        setIsCloudSyncing(false);
+        console.error('Erro na sincronização em tempo real:', err);
+      },
+    });
+
+    return () => {
+      active = false;
+      unsubCloud();
+    };
+  }, [authReady, cloudUid, notify]);
+
+  const handleSignInCloud = useCallback(async () => {
+    setIsAuthLoading(true);
+    try {
+      const user = await signInWithGooglePopup();
+      notify(
+        `Conectado como ${user.email ?? user.displayName ?? 'usuário'}. Seus jogos agora sincronizam entre navegador, app e desktop.`,
+        'success'
+      );
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        notify('Login cancelado.', 'info');
+      } else if (code === 'auth/popup-blocked') {
+        notify(
+          'O navegador bloqueou a janela de login. Permita pop-ups para conectar sua conta.',
+          'warning'
+        );
+      } else {
+        notify('Não foi possível conectar sua conta agora. Tente novamente.', 'warning');
+      }
+    } finally {
+      setIsAuthLoading(false);
+    }
+  }, [notify]);
+
+  const handleSignOutCloud = useCallback(async () => {
+    setIsAuthLoading(true);
+    try {
+      await signOutFromCloud();
+      notify('Conta desconectada. Seus jogos continuam salvos localmente offline.', 'info');
+    } catch {
+      notify('Não foi possível desconectar agora.', 'warning');
+    } finally {
+      setIsAuthLoading(false);
+    }
+  }, [notify]);
+
+  const handleForceSyncCloud = useCallback(async () => {
+    if (!cloudUid) return;
+    if (!isOnline) {
+      notify('Você está offline. A sincronização ocorrerá automaticamente ao reconectar.', 'warning');
+      return;
+    }
+    setIsCloudSyncing(true);
+    try {
+      const res = await mergeLocalDataToCloud(
+        cloudUid,
+        savedGamesRef.current,
+        boloesRef.current,
+        drawHistoryRef.current
+      );
+      notify(
+        res.uploadedGames > 0
+          ? `Sincronizado! +${res.uploadedGames} jogo(s) enviado(s) para a nuvem.`
+          : 'Tudo sincronizado entre navegador online, app e desktop.',
+        'success'
+      );
+    } catch {
+      notify('Não foi possível verificar a sincronização agora.', 'warning');
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  }, [cloudUid, isOnline, notify]);
 
   const handleRefreshLatestDraw = useCallback(
     async (showToast = true) => {
@@ -992,17 +1166,24 @@ export default function App() {
       const cleanTitle = titulo.trim() || `Jogo (${sorted.length} dezenas)`;
       const existingGame = savedGames.find((g) => g.nums.join(',') === signature);
       if (existingGame) {
+        const updatedItem: SavedGame = {
+          ...existingGame,
+          id: createId(),
+          titulo: cleanTitle,
+          origem,
+          nota: nota ?? existingGame.nota,
+          createdAt: new Date().toISOString(),
+        };
         setSavedGames((prev) => [
-          {
-            ...existingGame,
-            id: createId(),
-            titulo: cleanTitle,
-            origem,
-            nota: nota ?? existingGame.nota,
-            createdAt: new Date().toISOString(),
-          },
+          updatedItem,
           ...prev.filter((g) => g.id !== existingGame.id),
         ]);
+        if (cloudUid) {
+          void cloudDeleteSavedGame(cloudUid, existingGame.id).catch(() => {});
+          void cloudSaveGames(cloudUid, [updatedItem]).catch(() =>
+            notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
+          );
+        }
         notify(`"${cleanTitle}" atualizado no topo de Meus Jogos.`, 'success');
         return;
       }
@@ -1015,9 +1196,14 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
       setSavedGames((prev) => [next, ...prev]);
+      if (cloudUid) {
+        void cloudSaveGames(cloudUid, [next]).catch(() =>
+          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
+        );
+      }
       notify(`"${next.titulo}" salvo em Meus Jogos.`, 'success');
     },
-    [savedGames, notify]
+    [savedGames, cloudUid, notify]
   );
 
   const isVolanteSaved = useMemo(() => {
@@ -1060,6 +1246,11 @@ export default function App() {
         return;
       }
       setSavedGames((prev) => [...toAdd, ...prev]);
+      if (cloudUid) {
+        void cloudSaveGames(cloudUid, toAdd).catch(() =>
+          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
+        );
+      }
       notify(
         toAdd.length === 2
           ? 'Par Principal + Espelho salvo em Meus Jogos.'
@@ -1067,7 +1258,7 @@ export default function App() {
         'success'
       );
     },
-    [savedGames, notify]
+    [savedGames, cloudUid, notify]
   );
 
   const handleSaveAllFechamento = useCallback(
@@ -1097,12 +1288,17 @@ export default function App() {
         return;
       }
       setSavedGames((prev) => [...newItems, ...prev]);
+      if (cloudUid) {
+        void cloudSaveGames(cloudUid, newItems).catch(() =>
+          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
+        );
+      }
       notify(
         `${newItems.length} jogo(s) do fechamento salvo(s) em Meus Jogos.`,
         'success'
       );
     },
-    [savedGames, notify]
+    [savedGames, cloudUid, notify]
   );
 
   const handleSaveManyGames = useCallback(
@@ -1138,6 +1334,11 @@ export default function App() {
         return;
       }
       setSavedGames((prev) => [...newItems, ...prev]);
+      if (cloudUid) {
+        void cloudSaveGames(cloudUid, newItems).catch(() =>
+          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
+        );
+      }
       notify(
         `${newItems.length} jogo${newItems.length === 1 ? '' : 's'} salvo${
           newItems.length === 1 ? '' : 's'
@@ -1145,21 +1346,28 @@ export default function App() {
         'success'
       );
     },
-    [savedGames, notify]
+    [savedGames, cloudUid, notify]
   );
 
   const handleDeleteSavedGame = useCallback(
     (id: string) => {
       setSavedGames((prev) => prev.filter((g) => g.id !== id));
+      if (cloudUid) {
+        void cloudDeleteSavedGame(cloudUid, id).catch(() => {});
+      }
       notify('Jogo removido de Meus Jogos.', 'info');
     },
-    [notify]
+    [cloudUid, notify]
   );
 
   const handleClearAllSaved = useCallback(() => {
+    const idsToDelete = savedGamesRef.current.map((g) => g.id);
     setSavedGames([]);
+    if (cloudUid && idsToDelete.length > 0) {
+      void cloudClearAllSavedGames(cloudUid, idsToDelete).catch(() => {});
+    }
     notify('Todos os jogos salvos foram removidos.', 'info');
-  }, [notify]);
+  }, [cloudUid, notify]);
 
   const handleUpdateSavedGame = useCallback(
     (id: string, titulo: string, nota: string) => {
@@ -1168,9 +1376,12 @@ export default function App() {
           g.id === id ? { ...g, titulo, nota: nota || undefined } : g
         )
       );
+      if (cloudUid) {
+        void cloudUpdateSavedGame(cloudUid, id, titulo, nota).catch(() => {});
+      }
       notify('Jogo atualizado.', 'success');
     },
-    [notify]
+    [cloudUid, notify]
   );
 
   const handleLoadInVolante = useCallback(
@@ -1244,6 +1455,9 @@ export default function App() {
             return b.savedAt.localeCompare(a.savedAt);
           });
         });
+        if (cloudUid) {
+          void cloudSaveDraw(cloudUid, updated).catch(() => {});
+        }
         return updated;
       }
 
@@ -1260,23 +1474,33 @@ export default function App() {
           return b.savedAt.localeCompare(a.savedAt);
         });
       });
+      if (cloudUid) {
+        void cloudSaveDraw(cloudUid, created).catch(() => {});
+      }
       return created;
     },
-    [drawHistory]
+    [drawHistory, cloudUid]
   );
 
   const handleDeleteDrawFromHistory = useCallback(
     (id: string) => {
       setDrawHistory((prev) => prev.filter((item) => item.id !== id));
+      if (cloudUid) {
+        void cloudDeleteDraw(cloudUid, id).catch(() => {});
+      }
       notify('Concurso removido do histórico.', 'info');
     },
-    [notify]
+    [cloudUid, notify]
   );
 
   const handleClearDrawHistory = useCallback(() => {
+    const idsToDelete = drawHistoryRef.current.map((d) => d.id);
     setDrawHistory([]);
+    if (cloudUid && idsToDelete.length > 0) {
+      void cloudClearDraws(cloudUid, idsToDelete).catch(() => {});
+    }
     notify('Histórico de concursos limpo.', 'info');
-  }, [notify]);
+  }, [cloudUid, notify]);
 
   const handleSetCheckedDraw = useCallback(
     (nums: number[] | null, meta: DrawRecord | null = null) => {
@@ -1352,12 +1576,26 @@ export default function App() {
   const handleRestoreBackup = useCallback(
     (payload: LotomaniaBackupPayload, replaceExisting: boolean) => {
       if (replaceExisting) {
+        const oldGameIds = savedGamesRef.current.map((g) => g.id);
+        const oldBolaoIds = boloesRef.current.map((b) => b.id);
+        const oldDrawIds = drawHistoryRef.current.map((d) => d.id);
         setSavedGames(payload.savedGames);
         setDrawHistory(payload.drawHistory);
         setBoloes(payload.boloes);
         setFixed(new Set(payload.fixed));
         setExcluded(new Set(payload.excluded));
         setBetPrice(payload.betPrice);
+        if (cloudUid) {
+          void cloudReplaceAllData(
+            cloudUid,
+            oldGameIds,
+            oldBolaoIds,
+            oldDrawIds,
+            payload.savedGames,
+            payload.boloes,
+            payload.drawHistory
+          ).catch(() => {});
+        }
         notify(
           `Backup restaurado: ${payload.savedGames.length} jogos, ${payload.drawHistory.length} concursos e ${payload.boloes.length} bolões.`,
           'success'
@@ -1377,6 +1615,9 @@ export default function App() {
       }
       if (incomingGames.length > 0) {
         setSavedGames([...incomingGames, ...savedGames]);
+        if (cloudUid) {
+          void cloudSaveGames(cloudUid, incomingGames).catch(() => {});
+        }
       }
 
       const existingDrawKeys = new Set(
@@ -1403,6 +1644,11 @@ export default function App() {
               return b.savedAt.localeCompare(a.savedAt);
             })
         );
+        if (cloudUid) {
+          for (const d of incomingDraws) {
+            void cloudSaveDraw(cloudUid, d).catch(() => {});
+          }
+        }
       }
 
       const existingBolaoIds = new Set(boloes.map((b) => b.id));
@@ -1415,6 +1661,11 @@ export default function App() {
       }
       if (incomingBoloes.length > 0) {
         setBoloes([...incomingBoloes, ...boloes]);
+        if (cloudUid) {
+          for (const b of incomingBoloes) {
+            void cloudSaveBolao(cloudUid, b).catch(() => {});
+          }
+        }
       }
 
       notify(
@@ -1422,7 +1673,7 @@ export default function App() {
         'success'
       );
     },
-    [savedGames, drawHistory, boloes, notify]
+    [savedGames, drawHistory, boloes, cloudUid, notify]
   );
 
   const handleAddBolao = useCallback(
@@ -1433,21 +1684,33 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
       setBoloes((prev) => [created, ...prev]);
+      if (cloudUid) {
+        void cloudSaveBolao(cloudUid, created).catch(() => {});
+      }
       notify(`"${created.titulo}" registrado no controle de saldo.`, 'success');
     },
-    [notify]
+    [cloudUid, notify]
   );
 
-  const handleUpdateBolao = useCallback((record: BolaoRecord) => {
-    setBoloes((prev) => prev.map((b) => (b.id === record.id ? record : b)));
-  }, []);
+  const handleUpdateBolao = useCallback(
+    (record: BolaoRecord) => {
+      setBoloes((prev) => prev.map((b) => (b.id === record.id ? record : b)));
+      if (cloudUid) {
+        void cloudSaveBolao(cloudUid, record).catch(() => {});
+      }
+    },
+    [cloudUid]
+  );
 
   const handleDeleteBolao = useCallback(
     (id: string) => {
       setBoloes((prev) => prev.filter((b) => b.id !== id));
+      if (cloudUid) {
+        void cloudDeleteBolao(cloudUid, id).catch(() => {});
+      }
       notify('Registro removido do controle de bolões.', 'info');
     },
-    [notify]
+    [cloudUid, notify]
   );
 
   const handleRegisterBolaoFromFechamento = useCallback(
@@ -1484,12 +1747,15 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
       setBoloes((prev) => [created, ...prev]);
+      if (cloudUid) {
+        void cloudSaveBolao(cloudUid, created).catch(() => {});
+      }
       notify(
         `"${created.titulo}" registrado em Meus Jogos → Bolões e saldo.`,
         'success'
       );
     },
-    [notify]
+    [cloudUid, notify]
   );
 
   const navItems: {
@@ -1501,7 +1767,9 @@ export default function App() {
     { id: 'volante', label: 'Volante', mobileLabel: 'Volante', icon: Grid2x2 },
     { id: 'fechamento', label: 'Fechamento', mobileLabel: 'Fechar', icon: Layers },
     { id: 'analisador', label: 'Analisador', mobileLabel: 'Analisar', icon: BarChart3 },
+    { id: 'alternativa', label: 'Alternativa', mobileLabel: 'Altern.', icon: Sparkles },
     { id: 'pontos19', label: '19 pontos', mobileLabel: '19 pts', icon: Trophy },
+    { id: 'zeropontos', label: '0 Pontos', mobileLabel: '0 Pts', icon: ShieldAlert },
     { id: 'conferidor', label: 'Conferidor', mobileLabel: 'Conferir', icon: CheckSquare },
     {
       id: 'salvos',
@@ -1555,7 +1823,35 @@ export default function App() {
             })}
           </nav>
 
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('salvos')}
+              title={
+                cloudUser
+                  ? `Sincronizado na nuvem (${cloudUser.email ?? 'Google'})`
+                  : 'Conectar conta Google para sincronizar Meus Jogos'
+              }
+              aria-label={
+                cloudUser
+                  ? 'Sincronizado na nuvem'
+                  : 'Sincronizar jogos na nuvem'
+              }
+              className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                cloudUser
+                  ? 'text-[#15803D] bg-[#F0FDF4] border-[#86EFAC] hover:bg-[#DCFCE7]'
+                  : 'text-slate-600 bg-white border-slate-200 hover:border-[#EA6A00] hover:text-[#141923]'
+              }`}
+            >
+              {cloudUser ? (
+                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden xl:inline">
+                {cloudUser ? 'Nuvem' : 'Sincronizar'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={handleQuickNewGame}
@@ -1640,6 +1936,51 @@ export default function App() {
             volanteExcluded={excluded}
             fechamento={fechamento}
             savedGames={savedGames}
+            latestDraw={latestDraw}
+            localDrawHistory={drawHistory}
+            generatorFilters={generatorFilters}
+            onChangeGeneratorFilters={setGeneratorFilters}
+            onLoadInVolante={handleLoadInVolante}
+            onSendPoolToFechamento={handleSendPoolToFechamento}
+            onSaveGame={handleSaveGame}
+            onSaveManyGames={handleSaveManyGames}
+            onCopyText={handleCopyText}
+            onNotify={notify}
+            onSendDrawToConferidor={handleSendDrawToConferidor}
+            onOpenTicketGuide={handleOpenTicketGuide}
+          />
+        )}
+
+        {activeTab === 'alternativa' && (
+          <AlternativaTab
+            volanteSelected={selected}
+            volanteFixed={fixed}
+            volanteExcluded={excluded}
+            fechamento={fechamento}
+            savedGames={savedGames}
+            latestDraw={latestDraw}
+            localDrawHistory={drawHistory}
+            generatorFilters={generatorFilters}
+            onChangeGeneratorFilters={setGeneratorFilters}
+            onLoadInVolante={handleLoadInVolante}
+            onSendPoolToFechamento={handleSendPoolToFechamento}
+            onSaveGame={handleSaveGame}
+            onSaveManyGames={handleSaveManyGames}
+            onCopyText={handleCopyText}
+            onNotify={notify}
+            onSendDrawToConferidor={handleSendDrawToConferidor}
+            onOpenTicketGuide={handleOpenTicketGuide}
+          />
+        )}
+
+        {activeTab === 'zeropontos' && (
+          <ZeroPontosTab
+            volanteSelected={selected}
+            volanteFixed={fixed}
+            volanteExcluded={excluded}
+            fechamento={fechamento}
+            savedGames={savedGames}
+            latestDraw={latestDraw}
             localDrawHistory={drawHistory}
             generatorFilters={generatorFilters}
             onChangeGeneratorFilters={setGeneratorFilters}
@@ -1659,6 +2000,7 @@ export default function App() {
             volanteSelected={selected}
             volanteFixed={fixed}
             fechamento={fechamento}
+            latestDraw={latestDraw}
             localDrawHistory={drawHistory}
             betPrice={betPrice}
             onChangeBetPrice={setBetPrice}
@@ -1699,6 +2041,12 @@ export default function App() {
             betPrice={betPrice}
             latestDraw={latestDraw}
             drawHistory={drawHistory}
+            cloudUser={cloudUser}
+            isCloudSyncing={isCloudSyncing}
+            isAuthLoading={isAuthLoading}
+            onSignInCloud={() => void handleSignInCloud()}
+            onSignOutCloud={() => void handleSignOutCloud()}
+            onForceSyncCloud={() => void handleForceSyncCloud()}
             onDeleteGame={handleDeleteSavedGame}
             onClearAll={handleClearAllSaved}
             onUpdateGame={handleUpdateSavedGame}
@@ -1743,7 +2091,7 @@ export default function App() {
       {/* MOBILE BOTTOM NAVIGATION (56px, well under 15% viewport sticky cap) */}
       <nav
         aria-label="Navegação móvel"
-        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white border-t border-slate-200 grid grid-cols-6"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white border-t border-slate-200 flex items-stretch overflow-x-auto"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -1754,12 +2102,12 @@ export default function App() {
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums px-0.5 ${
+              className={`min-w-[44px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[9px] font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums px-0.5 ${
                 active ? 'text-[#EA6A00] font-semibold' : 'text-slate-500'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              <span className="truncate max-w-[60px]">{item.mobileLabel}</span>
+              <span className="truncate max-w-[54px]">{item.mobileLabel}</span>
             </button>
           );
         })}

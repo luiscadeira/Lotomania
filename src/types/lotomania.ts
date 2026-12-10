@@ -6,7 +6,9 @@ export type TabId =
   | 'analisador'
   | 'pontos19'
   | 'conferidor'
-  | 'salvos';
+  | 'salvos'
+  | 'alternativa'
+  | 'zeropontos';
 
 export type VolanteBrushMode = 'normal' | 'fixar' | 'excluir';
 

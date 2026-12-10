@@ -88,6 +88,7 @@ interface AnalisadorTabProps {
   volanteExcluded: Set<number>;
   fechamento: FechamentoResult | null;
   savedGames: SavedGame[];
+  latestDraw?: DrawRecord | null;
   localDrawHistory: DrawRecord[];
   generatorFilters: GeneratorFilters;
   onChangeGeneratorFilters: (next: GeneratorFilters) => void;
@@ -109,6 +110,7 @@ export function AnalisadorTab({
   volanteExcluded,
   fechamento,
   savedGames,
+  latestDraw: appLatestDraw = null,
   localDrawHistory,
   generatorFilters,
   onChangeGeneratorFilters,
@@ -241,11 +243,14 @@ export function AnalisadorTab({
     }
   }, [allOfficialDraws.length, cachedInit, isOnline, fetchHistory]);
 
-  // Merge non-simulated local Conferidor draws so newly checked contests appear immediately
-  const effectiveAllDraws = useMemo<HistoricalDraw[]>(
-    () => mergeOfficialWithLocalDraws(allOfficialDraws, localDrawHistory),
-    [allOfficialDraws, localDrawHistory]
-  );
+  // Merge non-simulated local Conferidor draws and latest official draw so newly checked contests appear immediately
+  const effectiveAllDraws = useMemo<HistoricalDraw[]>(() => {
+    const extraLocal =
+      appLatestDraw && appLatestDraw.origem !== 'simulado' && appLatestDraw.dezenas.length === 20
+        ? [appLatestDraw, ...localDrawHistory]
+        : localDrawHistory;
+    return mergeOfficialWithLocalDraws(allOfficialDraws, extraLocal);
+  }, [allOfficialDraws, localDrawHistory, appLatestDraw]);
 
   const activeDraws = useMemo<HistoricalDraw[]>(() => {
     if (windowSize === 'all') return effectiveAllDraws;
@@ -889,26 +894,37 @@ export function AnalisadorTab({
                   </div>
 
                   {/* Latest contest quick toggle (green) */}
-                  {latestDraw && (
-                    <button
-                      type="button"
-                      aria-pressed={isLatestDrawSelected}
-                      onClick={() =>
-                        setSelectedDraw((curr) =>
-                          curr && curr.concurso === latestDraw.concurso ? null : latestDraw
-                        )
+                  <button
+                    type="button"
+                    aria-pressed={isLatestDrawSelected}
+                    disabled={!latestDraw && isLoading}
+                    onClick={() => {
+                      if (!latestDraw) {
+                        void fetchHistory(true);
+                        return;
                       }
-                      title={`Destacar em verde as 20 dezenas do concurso ${latestDraw.concurso} (${latestDraw.data})`}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-2 focus-visible:outline-[#15803D] ${
-                        isLatestDrawSelected
-                          ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs hover:bg-[#166534]'
-                          : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
-                      }`}
-                    >
+                      setSelectedDraw((curr) =>
+                        curr && curr.concurso === latestDraw.concurso ? null : latestDraw
+                      );
+                    }}
+                    title={
+                      latestDraw
+                        ? `Destacar em verde as 20 dezenas do concurso ${latestDraw.concurso} (${latestDraw.data})`
+                        : 'Carregar e destacar o último concurso oficial'
+                    }
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-[#15803D] ${
+                      isLatestDrawSelected
+                        ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs hover:bg-[#166534]'
+                        : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                    }`}
+                  >
+                    {!latestDraw && isLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : (
                       <History className="h-3 w-3" aria-hidden="true" />
-                      Último concurso
-                    </button>
-                  )}
+                    )}
+                    Último concurso
+                  </button>
 
                   {/* Compact grade divider selector */}
                   <div
