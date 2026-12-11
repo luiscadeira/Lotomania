@@ -21,6 +21,7 @@ import {
   Printer,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
   Trophy,
   Upload,
@@ -57,13 +58,16 @@ import {
   formatNum,
   getFaixaPremio,
 } from '../utils/lotomania';
+import { getAlternativaPrize } from '../utils/alternativaSimulator';
 import { BolaoWalletSection } from './BolaoWalletSection';
 import { ImportBackupModal } from './ImportBackupModal';
 import { NumberMatrix } from './NumberMatrix';
 
 type SalvosSubTab = 'jogos' | 'boloes';
 
-type OriginFilter = 'todos' | SavedGameOrigin;
+type OriginFilter = 'todos' | SavedGameOrigin | 'alternativa';
+
+const PRIZE_TIER_ORDER = [20, 19, 18, 17, 16, 15, 0] as const;
 
 const ORIGIN_LABELS: Record<SavedGameOrigin, string> = {
   principal: 'Principal',
@@ -71,6 +75,22 @@ const ORIGIN_LABELS: Record<SavedGameOrigin, string> = {
   fechamento: 'Fechamento',
   manual: 'Manual',
 };
+
+function isAlternativaGame(game: SavedGame): boolean {
+  return (
+    /\balternativa\b/i.test(game.titulo) ||
+    /\balternativa\b/i.test(game.nota ?? '')
+  );
+}
+
+function isAlternativaGrade(game: SavedGame): boolean {
+  if (!isAlternativaGame(game)) return false;
+  return (
+    /\bgrade\b/i.test(game.titulo) ||
+    /\bgrade\b/i.test(game.nota ?? '') ||
+    game.nums.length > 90
+  );
+}
 
 interface SalvosTabProps {
   savedGames: SavedGame[];
@@ -88,9 +108,10 @@ interface SalvosTabProps {
   onClearAll: () => void;
   onUpdateGame: (id: string, titulo: string, nota: string) => void;
   onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
+  onSendToAlternativa?: (nums: number[]) => void;
   onCopyText: (text: string, label?: string) => void;
   onNotify: (text: string, kind?: 'success' | 'info' | 'warning') => void;
-  onGoToTab: (tab: 'volante' | 'fechamento' | 'conferidor') => void;
+  onGoToTab: (tab: 'volante' | 'fechamento' | 'alternativa' | 'conferidor') => void;
   onSaveDrawToHistory: (record: Omit<DrawRecord, 'id' | 'savedAt'>) => DrawRecord;
   onOpenDrawInConferidor: (draw: DrawRecord) => void;
   onExportBackup: () => void;
@@ -118,6 +139,7 @@ export function SalvosTab({
   onClearAll,
   onUpdateGame,
   onLoadInVolante,
+  onSendToAlternativa,
   onCopyText,
   onNotify,
   onGoToTab,
@@ -151,6 +173,14 @@ export function SalvosTab({
   const [contestError, setContestError] = useState<string | null>(null);
   const [sortByHits, setSortByHits] = useState(false);
   const [onlyWinners, setOnlyWinners] = useState(false);
+  const [savedSelectedPrizeTier, setSavedSelectedPrizeTier] = useState<number | null>(null);
+  const [printAlternativaOnly, setPrintAlternativaOnly] = useState(false);
+
+  useEffect(() => {
+    const handleAfterPrint = () => setPrintAlternativaOnly(false);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => window.removeEventListener('afterprint', handleAfterPrint);
+  }, []);
 
   // Sync automatically if latestDraw finishes loading while checker is open with no contest yet
   useEffect(() => {
@@ -311,6 +341,7 @@ export function SalvosTab({
       setContestError(null);
       setOnlyWinners(false);
       setSortByHits(false);
+      setSavedSelectedPrizeTier(null);
       return;
     }
     setShowContestChecker(true);
@@ -358,7 +389,13 @@ export function SalvosTab({
   const filteredGames = useMemo(() => {
     const q = query.trim().toLowerCase();
     return savedGames.filter((g) => {
-      if (originFilter !== 'todos' && g.origem !== originFilter) return false;
+      if (originFilter === 'alternativa') {
+        if (!isAlternativaGame(g)) return false;
+      } else if (originFilter === 'manual') {
+        if (g.origem !== 'manual' || isAlternativaGame(g)) return false;
+      } else if (originFilter !== 'todos' && g.origem !== originFilter) {
+        return false;
+      }
       if (!q) return true;
       if (g.titulo.toLowerCase().includes(q)) return true;
       if (g.nota && g.nota.toLowerCase().includes(q)) return true;
@@ -369,6 +406,16 @@ export function SalvosTab({
       return false;
     });
   }, [savedGames, query, originFilter]);
+
+  function isGameWinner(g: SavedGame, hits: number): boolean {
+    if (isAlternativaGame(g)) {
+      if (isAlternativaGrade(g)) return false;
+      return g.nums.length >= BET_SIZE && g.nums.length <= 90
+        ? getAlternativaPrize(g.nums.length, hits) > 0
+        : false;
+    }
+    return g.nums.length === BET_SIZE && getFaixaPremio(hits).premiado;
+  }
 
   const contestSummary = useMemo(() => {
     if (!activeContestSet || filteredGames.length === 0) return null;
@@ -382,7 +429,7 @@ export function SalvosTab({
       const matched = g.nums.filter((n) => activeContestSet.has(n));
       hitsById.set(g.id, matched);
       const count = matched.length;
-      if (g.nums.length === BET_SIZE && getFaixaPremio(count).premiado) {
+      if (isGameWinner(g, count)) {
         premiados += 1;
       }
       if (count > max) max = count;
@@ -402,24 +449,46 @@ export function SalvosTab({
 
   const displayedGames = useMemo(() => {
     if (!contestSummary) return filteredGames;
-    const base = onlyWinners
+    let base = onlyWinners
       ? filteredGames.filter((g) => {
-          if (g.nums.length !== BET_SIZE) return false;
           const hits = contestSummary.hitsById.get(g.id)?.length ?? 0;
-          return getFaixaPremio(hits).premiado;
+          return isGameWinner(g, hits);
         })
       : filteredGames;
+
+    if (savedSelectedPrizeTier !== null) {
+      base = base.filter((g) => {
+        const hits = contestSummary.hitsById.get(g.id)?.length ?? 0;
+        return hits === savedSelectedPrizeTier && isGameWinner(g, hits);
+      });
+    }
 
     if (!sortByHits) return base;
     return [...base].sort((a, b) => {
       const ha = contestSummary.hitsById.get(a.id)?.length ?? 0;
       const hb = contestSummary.hitsById.get(b.id)?.length ?? 0;
-      const pa = a.nums.length === BET_SIZE && getFaixaPremio(ha).premiado ? 1 : 0;
-      const pb = b.nums.length === BET_SIZE && getFaixaPremio(hb).premiado ? 1 : 0;
+      const pa = isGameWinner(a, ha) ? 1 : 0;
+      const pb = isGameWinner(b, hb) ? 1 : 0;
       if (pa !== pb) return pb - pa;
       return hb - ha;
     });
-  }, [filteredGames, contestSummary, onlyWinners, sortByHits]);
+  }, [filteredGames, contestSummary, onlyWinners, sortByHits, savedSelectedPrizeTier]);
+
+  const savedAwardedTierCards = useMemo(() => {
+    if (!contestSummary || filteredGames.length === 0) return [];
+    const counts = new Map<number, number>();
+    for (const g of filteredGames) {
+      const hits = contestSummary.hitsById.get(g.id)?.length ?? 0;
+      if (isGameWinner(g, hits)) {
+        counts.set(hits, (counts.get(hits) ?? 0) + 1);
+      }
+    }
+    return PRIZE_TIER_ORDER.map((hits) => ({
+      hits,
+      count: counts.get(hits) ?? 0,
+      label: hits === 0 ? '0 acertos' : `${hits} acertos`,
+    })).filter((item) => item.count > 0);
+  }, [contestSummary, filteredGames]);
 
   const coverage = useMemo(
     () => calcularCobertura(filteredGames),
@@ -495,6 +564,61 @@ export function SalvosTab({
     onNotify('Planilha meus-jogos-lotomania.csv baixada.', 'success');
   }
 
+  function handleCopyAltWhatsApp() {
+    if (displayedAlternativaGames.length === 0) return;
+    const text = buildBolaoWhatsAppText({
+      titulo: 'Loterias Alternativa — Meus Jogos',
+      jogos: displayedAlternativaGames.map((g) => ({ titulo: g.titulo, nums: g.nums })),
+      incluirEspelho: false,
+      valorAposta: 1.0,
+      cotas: 1,
+    });
+    onCopyText(text, 'Jogos da Alternativa formatados para WhatsApp copiados.');
+  }
+
+  function handleCopyAltAll() {
+    if (displayedAlternativaGames.length === 0) return;
+    const text = displayedAlternativaGames
+      .map(
+        (g, idx) =>
+          `${idx + 1}. ${g.titulo}${g.nota ? ` (${g.nota})` : ''}\n${formatGameList(g.nums)}`
+      )
+      .join('\n\n');
+    onCopyText(text, `${displayedAlternativaGames.length} item(ns) da Alternativa copiado(s).`);
+  }
+
+  function handleCopyAltSystem() {
+    if (displayedAlternativaGames.length === 0) return;
+    const text = displayedAlternativaGames
+      .map((g) => formatGameList(g.nums))
+      .join('\n\n');
+    onCopyText(text, 'Jogos da Alternativa copiados no padrão Jogo Sistema (sem textos).');
+  }
+
+  function handleExportAltTxt() {
+    if (displayedAlternativaGames.length === 0) return;
+    const content = buildGamesExportText(
+      'SISTEMA LOTOMANIA — LOTERIAS ALTERNATIVA',
+      displayedAlternativaGames
+    );
+    downloadTextFile('meus-jogos-alternativa.txt', content);
+    onNotify('Arquivo meus-jogos-alternativa.txt baixado.', 'success');
+  }
+
+  function handleExportAltCsv() {
+    if (displayedAlternativaGames.length === 0) return;
+    const csv = buildGamesCSV(displayedAlternativaGames);
+    downloadFile('meus-jogos-alternativa.csv', csv, 'text/csv;charset=utf-8');
+    onNotify('Planilha meus-jogos-alternativa.csv baixada.', 'success');
+  }
+
+  function handlePrintAlternativaOnly() {
+    setPrintAlternativaOnly(true);
+    window.requestAnimationFrame(() => {
+      window.print();
+    });
+  }
+
   function openGuideForFiltered(startIndex: number) {
     if (filteredGames.length === 0) return;
     onOpenTicketGuide(
@@ -541,7 +665,30 @@ export function SalvosTab({
     return `bg-[#EA6A00] text-white border-[#C95800] hover:bg-[#C95800] ${ring}`;
   }
 
-  const totalCost = filteredGames.length * betPrice;
+  const filteredStandardCount = useMemo(
+    () => filteredGames.filter((g) => !isAlternativaGame(g)).length,
+    [filteredGames]
+  );
+  const filteredAltBetCount = useMemo(
+    () => filteredGames.filter((g) => isAlternativaGame(g) && !isAlternativaGrade(g)).length,
+    [filteredGames]
+  );
+  const totalCost = filteredStandardCount * betPrice + filteredAltBetCount * 1.0;
+
+  const displayedStandardGames = useMemo(
+    () => displayedGames.filter((g) => !isAlternativaGame(g)),
+    [displayedGames]
+  );
+  const displayedAlternativaGames = useMemo(
+    () => displayedGames.filter((g) => isAlternativaGame(g)),
+    [displayedGames]
+  );
+  const displayedAltBetCount = useMemo(
+    () => displayedAlternativaGames.filter((g) => !isAlternativaGrade(g)).length,
+    [displayedAlternativaGames]
+  );
+  const displayedAltGradeCount =
+    displayedAlternativaGames.length - displayedAltBetCount;
 
   const topControlsBar = (
     <section
@@ -1327,48 +1474,111 @@ export function SalvosTab({
                 </div>
 
                 {contestSummary && (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-200 pt-2.5">
-                    <div className="py-1.5 pr-4 border-b lg:border-b-0 border-r border-slate-200">
-                      <div className="text-[11px] text-slate-500">Jogos conferidos</div>
-                      <div className="font-mono tabular-nums text-lg font-bold text-[#141923]">
-                        {contestSummary.total}
+                  <div className="space-y-3 pt-2.5 border-t border-slate-200">
+                    <div className="grid grid-cols-2 lg:grid-cols-4">
+                      <div className="py-1.5 pr-4 border-b lg:border-b-0 border-r border-slate-200">
+                        <div className="text-[11px] text-slate-500">Jogos conferidos</div>
+                        <div className="font-mono tabular-nums text-lg font-bold text-[#141923]">
+                          {contestSummary.total}
+                        </div>
+                      </div>
+                      <div className="py-1.5 pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200">
+                        <div className="text-[11px] text-slate-500">Premiados (15–20 ou 0)</div>
+                        <div
+                          className={`font-mono tabular-nums text-lg font-bold ${
+                            contestSummary.premiados > 0
+                              ? 'text-[#15803D]'
+                              : 'text-[#141923]'
+                          }`}
+                        >
+                          {contestSummary.premiados}
+                        </div>
+                      </div>
+                      <div className="py-1.5 pr-4 lg:px-4 border-r border-slate-200">
+                        <div className="text-[11px] text-slate-500">Melhor acerto</div>
+                        <div
+                          className={`font-mono tabular-nums text-lg font-bold ${
+                            getFaixaPremio(contestSummary.max).premiado
+                              ? 'text-[#15803D]'
+                              : 'text-[#141923]'
+                          }`}
+                        >
+                          {contestSummary.max}
+                          <span className="text-xs font-normal text-slate-400"> / 20</span>
+                        </div>
+                      </div>
+                      <div className="py-1.5 pl-4">
+                        <div className="text-[11px] text-slate-500">Média de acertos</div>
+                        <div className="font-mono tabular-nums text-lg font-bold text-[#141923]">
+                          {contestSummary.avg.toFixed(1).replace('.', ',')}
+                          <span className="text-xs font-normal text-slate-400">
+                            {' '}
+                            · mín. {contestSummary.min}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="py-1.5 pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200">
-                      <div className="text-[11px] text-slate-500">Premiados (15–20 ou 0)</div>
+
+                    {savedAwardedTierCards.length > 0 && (
                       <div
-                        className={`font-mono tabular-nums text-lg font-bold ${
-                          contestSummary.premiados > 0
-                            ? 'text-[#15803D]'
-                            : 'text-[#141923]'
-                        }`}
+                        aria-label="Total de jogos salvos premiados por faixa"
+                        className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4]/65 p-3 sm:p-3.5 space-y-2"
                       >
-                        {contestSummary.premiados}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14532D]">
+                            <Trophy className="h-3.5 w-3.5 text-[#15803D] shrink-0" aria-hidden="true" />
+                            Premiação por faixa ({contestSummary.premiados}{' '}
+                            {contestSummary.premiados === 1 ? 'jogo premiado' : 'jogos premiados'})
+                          </span>
+                          {savedSelectedPrizeTier !== null && (
+                            <button
+                              type="button"
+                              onClick={() => setSavedSelectedPrizeTier(null)}
+                              className="text-xs font-semibold text-[#15803D] hover:underline"
+                            >
+                              Mostrar todas as faixas
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                          {savedAwardedTierCards.map((tier) => {
+                            const isActiveTier = savedSelectedPrizeTier === tier.hits;
+                            return (
+                              <button
+                                key={tier.hits}
+                                type="button"
+                                onClick={() => {
+                                  if (isActiveTier) {
+                                    setSavedSelectedPrizeTier(null);
+                                  } else {
+                                    setSavedSelectedPrizeTier(tier.hits);
+                                    setOnlyWinners(true);
+                                  }
+                                }}
+                                aria-pressed={isActiveTier}
+                                className={`text-left rounded-lg border p-2 transition-colors ${
+                                  isActiveTier
+                                    ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs'
+                                    : 'bg-white border-[#86EFAC] text-[#141923] hover:border-[#15803D]'
+                                }`}
+                              >
+                                <div
+                                  className={`text-[10px] font-bold uppercase tracking-wide ${
+                                    isActiveTier ? 'text-emerald-100' : 'text-[#15803D]'
+                                  }`}
+                                >
+                                  {tier.label}
+                                </div>
+                                <div className="mt-0.5 font-mono tabular-nums text-lg font-bold leading-none">
+                                  {tier.count}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                    <div className="py-1.5 pr-4 lg:px-4 border-r border-slate-200">
-                      <div className="text-[11px] text-slate-500">Melhor acerto</div>
-                      <div
-                        className={`font-mono tabular-nums text-lg font-bold ${
-                          getFaixaPremio(contestSummary.max).premiado
-                            ? 'text-[#15803D]'
-                            : 'text-[#141923]'
-                        }`}
-                      >
-                        {contestSummary.max}
-                        <span className="text-xs font-normal text-slate-400"> / 20</span>
-                      </div>
-                    </div>
-                    <div className="py-1.5 pl-4">
-                      <div className="text-[11px] text-slate-500">Média de acertos</div>
-                      <div className="font-mono tabular-nums text-lg font-bold text-[#141923]">
-                        {contestSummary.avg.toFixed(1).replace('.', ',')}
-                        <span className="text-xs font-normal text-slate-400">
-                          {' '}
-                          · mín. {contestSummary.min}
-                        </span>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1403,6 +1613,7 @@ export function SalvosTab({
                 ['principal', 'Principal'],
                 ['espelho', 'Espelho'],
                 ['fechamento', 'Fechamento'],
+                ['alternativa', 'Alternativa'],
                 ['manual', 'Manual'],
               ] as [OriginFilter, string][]
             ).map(([key, label]) => {
@@ -1416,8 +1627,12 @@ export function SalvosTab({
                   onClick={() => setOriginFilter(key)}
                   className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-white text-[#141923] font-semibold shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? key === 'alternativa'
+                        ? 'bg-[#0F766E] text-white font-semibold shadow-2xs'
+                        : 'bg-white text-[#141923] font-semibold shadow-2xs'
+                      : key === 'alternativa'
+                        ? 'text-[#0F766E] hover:text-[#115E59]'
+                        : 'text-slate-600 hover:text-[#141923]'
                   }`}
                 >
                   {label}
@@ -1431,238 +1646,440 @@ export function SalvosTab({
           <div className="py-10 text-center text-sm text-slate-500">
             {onlyWinners && activeContest
               ? `Nenhum jogo salvo foi premiado no ${activeContest.label}.`
-              : `Nenhum jogo salvo corresponde à busca “${query}”.`}
+              : query.trim()
+                ? `Nenhum jogo salvo corresponde à busca “${query}”.`
+                : 'Nenhum jogo salvo nesta categoria.'}
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-            {displayedGames.map((game) => {
-              const stats = calcularEstatisticas(new Set(game.nums));
-              const isEditing = editingId === game.id;
-              const matchedNums = contestSummary?.hitsById.get(game.id) ?? null;
-              const hitCount = matchedNums !== null ? matchedNums.length : null;
-              const hitTier = hitCount !== null ? getFaixaPremio(hitCount) : null;
+          <div className="space-y-6">
+            {(() => {
+              const renderGameCard = (game: SavedGame) => {
+                const isAlt = isAlternativaGame(game);
+                const isGradePool = isAlternativaGrade(game);
+                const stats = calcularEstatisticas(new Set(game.nums));
+                const isEditing = editingId === game.id;
+                const matchedNums = contestSummary?.hitsById.get(game.id) ?? null;
+                const hitCount = matchedNums !== null ? matchedNums.length : null;
+                const hitTier = hitCount !== null ? getFaixaPremio(hitCount) : null;
+                const altPrize =
+                  isAlt && !isGradePool && hitCount !== null && game.nums.length >= BET_SIZE && game.nums.length <= 90
+                    ? getAlternativaPrize(game.nums.length, hitCount)
+                    : 0;
+                const isAltWin = altPrize > 0;
+                const isStdWin =
+                  !isAlt && hitTier !== null && game.nums.length === BET_SIZE && hitTier.premiado;
 
-              const isNumericSearch = /^\d{1,2}$/.test(query.trim());
-              const searchedNumber = isNumericSearch ? parseInt(query.trim(), 10) : null;
+                const isNumericSearch = /^\d{1,2}$/.test(query.trim());
+                const searchedNumber = isNumericSearch ? parseInt(query.trim(), 10) : null;
 
-              const matrixHighlights = activeContestSet
-                ? activeContestSet
-                : searchedNumber !== null
-                  ? new Set([searchedNumber])
-                  : inspectedNum !== null && game.nums.includes(inspectedNum)
-                    ? new Set([inspectedNum])
-                    : undefined;
+                const matrixHighlights = activeContestSet
+                  ? activeContestSet
+                  : searchedNumber !== null
+                    ? new Set([searchedNumber])
+                    : inspectedNum !== null && game.nums.includes(inspectedNum)
+                      ? new Set([inspectedNum])
+                      : undefined;
 
-              return (
-                <article
-                  key={game.id}
-                  className="border border-slate-200 rounded-xl p-3.5 sm:p-4 bg-white flex flex-col justify-between gap-3 print-break-inside-avoid"
-                >
-                  <div className="space-y-2.5">
-                    {isEditing ? (
-                      <div className="space-y-2">
-                        <input
-                          type="text"
-                          value={editTitle}
-                          onChange={(e) => setEditTitle(e.target.value)}
-                          placeholder="Nome do jogo"
-                          className="w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 rounded-md focus:outline-none focus:border-[#EA6A00]"
-                        />
-                        <div className="flex items-center gap-2">
+                return (
+                  <article
+                    key={game.id}
+                    className={`rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 print-break-inside-avoid ${
+                      isAlt
+                        ? 'border border-[#5EEAD4] border-l-4 border-l-[#0F766E] bg-white shadow-2xs'
+                        : 'border border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      {isEditing ? (
+                        <div className="space-y-2">
                           <input
                             type="text"
-                            value={editNote}
-                            onChange={(e) => setEditNote(e.target.value)}
-                            placeholder="Nota opcional (ex: Concurso 2710)"
-                            className="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#EA6A00]"
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            placeholder="Nome do jogo"
+                            className={`w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 rounded-md focus:outline-none ${
+                              isAlt ? 'focus:border-[#0F766E]' : 'focus:border-[#EA6A00]'
+                            }`}
                           />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={editNote}
+                              onChange={(e) => setEditNote(e.target.value)}
+                              placeholder="Nota opcional (ex: Concurso 2710)"
+                              className={`flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:outline-none ${
+                                isAlt ? 'focus:border-[#0F766E]' : 'focus:border-[#EA6A00]'
+                              }`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => saveEdit(game.id)}
+                              aria-label="Salvar edição"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] rounded-md whitespace-nowrap"
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              OK
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              aria-label="Cancelar edição"
+                              className="p-1 text-slate-500 hover:text-slate-800"
+                            >
+                              <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              {isAlt && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded bg-[#CCFBF1] text-[#115E59] border border-[#99F6E4] shrink-0">
+                                  {isGradePool ? 'Grade' : 'Alternativa'}
+                                </span>
+                              )}
+                              <h3
+                                className={`text-sm font-bold leading-snug break-words min-w-0 ${
+                                  isAlt
+                                    ? 'text-[#115E59]'
+                                    : game.origem === 'espelho'
+                                      ? 'text-[#1D4ED8]'
+                                      : 'text-[#141923]'
+                                }`}
+                              >
+                                {game.titulo}
+                              </h3>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-xs font-bold whitespace-nowrap">
+                              <span className={isAlt ? 'text-[#0F766E]' : 'text-[#15803D]'}>
+                                {game.nums.length} nº
+                              </span>
+                              {hitCount !== null && hitTier && (
+                                <span
+                                  className={
+                                    isStdWin || isAltWin || (isGradePool && hitCount === DRAW_SIZE)
+                                      ? 'text-[#15803D]'
+                                      : 'text-[#141923]'
+                                  }
+                                >
+                                  · {hitCount}/20
+                                  {isStdWin && (
+                                    <span className="font-sans"> ({hitTier.curto})</span>
+                                  )}
+                                  {isAltWin && (
+                                    <span className="font-sans">
+                                      {' '}
+                                      ({formatCurrencyBRL(altPrize)})
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-slate-500 tabular-nums">
+                            <span>
+                              {isAlt
+                                ? isGradePool
+                                  ? 'Grade Alternativa'
+                                  : 'Alternativa (R$ 1,00)'
+                                : ORIGIN_LABELS[game.origem]}
+                            </span>
+                            <span aria-hidden="true"> · </span>
+                            <span>
+                              P/I {stats.pares}/{stats.impares}
+                            </span>
+                            <span aria-hidden="true"> · </span>
+                            <span>Mold. {stats.moldura}</span>
+                            <span aria-hidden="true"> · </span>
+                            <span>
+                              {/importad|backup/i.test(game.nota ?? '')
+                                ? 'Importado em'
+                                : 'Salvo em'}{' '}
+                              {formatDateTimeBR(game.createdAt)}
+                            </span>
+                          </p>
+                          {game.nota && (
+                            <p className="text-xs text-slate-600 leading-snug">{game.nota}</p>
+                          )}
+                        </div>
+                      )}
+
+                      <NumberMatrix
+                        nums={game.nums}
+                        variant={
+                          isAlt
+                            ? 'alternativa'
+                            : game.origem === 'espelho'
+                              ? 'mirror'
+                              : 'default'
+                        }
+                        highlights={matrixHighlights}
+                        dense
+                      />
+                    </div>
+
+                    <div
+                      className={`space-y-2 pt-2 border-t ${
+                        isAlt ? 'border-[#CCFBF1]' : 'border-slate-100'
+                      }`}
+                    >
+                      {matchedNums !== null && activeContest && (
+                        <p className="text-[11px] leading-relaxed tabular-nums">
+                          {matchedNums.length === 0 ? (
+                            <span
+                              className={`font-semibold ${
+                                !isAlt && game.nums.length === BET_SIZE
+                                  ? 'text-[#15803D]'
+                                  : 'text-slate-500'
+                              }`}
+                            >
+                              {!isAlt && game.nums.length === BET_SIZE
+                                ? `0 dezenas acertadas no ${activeContest.label} — faixa premiada (0 pontos).`
+                                : `0 dezenas acertadas no ${activeContest.label}.`}
+                            </span>
+                          ) : (
+                            <>
+                              <span className="font-semibold text-[#15803D]">
+                                Acertadas ({matchedNums.length}):
+                              </span>{' '}
+                              <span className="font-mono text-slate-700">
+                                {matchedNums.map(formatNum).join(' ')}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      )}
+
+                      {searchedNumber !== null && (
+                        <p
+                          className={`text-[11px] font-medium ${
+                            isAlt ? 'text-[#0F766E]' : 'text-[#15803D]'
+                          }`}
+                        >
+                          {activeContestSet
+                            ? `Contém dezena ${formatNum(searchedNumber)} (${
+                                activeContestSet.has(searchedNumber)
+                                  ? `sorteada no ${activeContest?.label ?? 'concurso'}`
+                                  : `não sorteada no ${activeContest?.label ?? 'concurso'}`
+                              })`
+                            : `Destacando dezena ${formatNum(searchedNumber)}`}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between gap-1.5 no-print">
+                        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
                           <button
                             type="button"
-                            onClick={() => saveEdit(game.id)}
-                            aria-label="Salvar edição"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] rounded-md whitespace-nowrap"
+                            onClick={() =>
+                              openGuideForFiltered(
+                                filteredGames.findIndex((item) => item.id === game.id)
+                              )
+                            }
+                            title="Modo preencher volante (linha por linha)"
+                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
                           >
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            OK
+                            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            Preencher
+                          </button>
+                          {isAlt && onSendToAlternativa && game.nums.length >= BET_SIZE ? (
+                            <button
+                              type="button"
+                              onClick={() => onSendToAlternativa(game.nums)}
+                              title="Abrir estas dezenas na grade da página Alternativa"
+                              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                            >
+                              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                              Alternativa
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onLoadInVolante(game.nums, game.titulo, {
+                                  origemLabel: 'Meus Jogos',
+                                  saveOrigin: game.origem,
+                                  nota:
+                                    game.nota ??
+                                    `Carregado de Meus Jogos (${ORIGIN_LABELS[game.origem]})`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                            >
+                              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                              Volante
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onCopyText(formatGameList(game.nums), `${game.titulo} copiado.`)
+                            }
+                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            Copiar
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(game)}
+                            title="Renomear ou adicionar nota"
+                            aria-label={`Editar ${game.titulo}`}
+                            className="p-1.5 text-slate-500 hover:text-[#141923] hover:bg-slate-100 rounded-md transition-colors"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => setEditingId(null)}
-                            aria-label="Cancelar edição"
-                            className="p-1 text-slate-500 hover:text-slate-800"
+                            onClick={() => onDeleteGame(game.id)}
+                            title="Excluir jogo salvo"
+                            aria-label={`Excluir ${game.titulo}`}
+                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
                           >
-                            <X className="h-4 w-4" aria-hidden="true" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3
-                            className={`text-sm font-bold leading-snug break-words min-w-0 ${
-                              game.origem === 'espelho' ? 'text-[#1D4ED8]' : 'text-[#141923]'
-                            }`}
-                          >
-                            {game.titulo}
-                          </h3>
-                          <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-xs font-bold whitespace-nowrap">
-                            <span className="text-[#15803D]">
-                              {game.nums.length} nº
-                            </span>
-                            {hitCount !== null && hitTier && (
-                              <span
-                                className={
-                                  (game.nums.length === BET_SIZE && hitTier.premiado) ||
-                                  (game.nums.length !== BET_SIZE && hitCount >= 15)
-                                    ? 'text-[#15803D]'
-                                    : 'text-[#141923]'
-                                }
-                              >
-                                · {hitCount}/20
-                                {game.nums.length === BET_SIZE && hitTier.premiado && (
-                                  <span className="font-sans"> ({hitTier.curto})</span>
-                                )}
-                              </span>
-                            )}
+                    </div>
+                  </article>
+                );
+              };
+
+              return (
+                <>
+                  {displayedStandardGames.length > 0 && (
+                    <div
+                      className={`space-y-3 ${printAlternativaOnly ? 'no-print' : ''}`}
+                    >
+                      {displayedAlternativaGames.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h2 className="text-xs sm:text-sm font-bold text-[#141923] uppercase tracking-wide">
+                            Lotomania tradicional ({displayedStandardGames.length})
+                          </h2>
+                          <span className="text-xs text-slate-500 font-mono tabular-nums">
+                            {formatCurrencyBRL(displayedStandardGames.length * betPrice)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                        {displayedStandardGames.map((game) => renderGameCard(game))}
+                      </div>
+                    </div>
+                  )}
+
+                  {displayedAlternativaGames.length > 0 && (
+                    <section
+                      aria-labelledby="salvos-alternativa-heading"
+                      className="rounded-xl border-2 border-[#99F6E4] bg-[#F0FDFA]/70 p-3.5 sm:p-5 space-y-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#99F6E4]/80">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-[#0F766E] text-white shrink-0">
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <h2
+                              id="salvos-alternativa-heading"
+                              className="text-sm sm:text-base font-bold text-[#115E59] leading-tight"
+                            >
+                              Loterias Alternativa ({displayedAlternativaGames.length})
+                            </h2>
+                            <p className="text-[11px] sm:text-xs text-[#0F766E] tabular-nums">
+                              {displayedAltBetCount > 0 && (
+                                <>
+                                  {displayedAltBetCount}{' '}
+                                  {displayedAltBetCount === 1 ? 'jogo' : 'jogos'} (R$ 1,00/aposta ·{' '}
+                                  <strong className="font-mono">
+                                    {formatCurrencyBRL(displayedAltBetCount)}
+                                  </strong>
+                                  )
+                                </>
+                              )}
+                              {displayedAltBetCount > 0 && displayedAltGradeCount > 0 && ' · '}
+                              {displayedAltGradeCount > 0 && (
+                                <>
+                                  {displayedAltGradeCount}{' '}
+                                  {displayedAltGradeCount === 1 ? 'grade base' : 'grades base'}
+                                </>
+                              )}
+                            </p>
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-500 tabular-nums">
-                          <span>{ORIGIN_LABELS[game.origem]}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            P/I {stats.pares}/{stats.impares}
-                          </span>
-                          <span aria-hidden="true"> · </span>
-                          <span>Mold. {stats.moldura}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            {/importad|backup/i.test(game.nota ?? '')
-                              ? 'Importado em'
-                              : 'Salvo em'}{' '}
-                            {formatDateTimeBR(game.createdAt)}
-                          </span>
-                        </p>
-                        {game.nota && (
-                          <p className="text-xs text-slate-600 leading-snug">{game.nota}</p>
-                        )}
-                      </div>
-                    )}
-
-                    <NumberMatrix
-                      nums={game.nums}
-                      variant={game.origem === 'espelho' ? 'mirror' : 'default'}
-                      highlights={matrixHighlights}
-                      dense
-                    />
-                  </div>
-
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
-                    {matchedNums !== null && activeContest && (
-                      <p className="text-[11px] leading-relaxed tabular-nums">
-                        {matchedNums.length === 0 ? (
-                          <span
-                            className={`font-semibold ${
-                              game.nums.length === BET_SIZE ? 'text-[#15803D]' : 'text-slate-500'
-                            }`}
-                          >
-                            {game.nums.length === BET_SIZE
-                              ? `0 dezenas acertadas no ${activeContest.label} — faixa premiada (0 pontos).`
-                              : `0 dezenas acertadas no ${activeContest.label}.`}
-                          </span>
-                        ) : (
-                          <>
-                            <span className="font-semibold text-[#15803D]">
-                              Acertadas ({matchedNums.length}):
-                            </span>{' '}
-                            <span className="font-mono text-slate-700">
-                              {matchedNums.map(formatNum).join(' ')}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    )}
-
-                    {searchedNumber !== null && (
-                      <p className="text-[11px] text-[#15803D] font-medium">
-                        {activeContestSet
-                          ? `Contém dezena ${formatNum(searchedNumber)} (${
-                              activeContestSet.has(searchedNumber)
-                                ? `sorteada no ${activeContest?.label ?? 'concurso'}`
-                                : `não sorteada no ${activeContest?.label ?? 'concurso'}`
-                            })`
-                          : `Destacando dezena ${formatNum(searchedNumber)}`}
-                      </p>
-                    )}
-
-                    <div className="flex items-center justify-between gap-1.5 no-print">
-                      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
                         <button
                           type="button"
-                          onClick={() =>
-                            openGuideForFiltered(
-                              filteredGames.findIndex((item) => item.id === game.id)
-                            )
-                          }
-                          title="Modo preencher volante (linha por linha)"
-                          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                          onClick={() => onGoToTab('alternativa')}
+                          className="no-print inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#5EEAD4] rounded-lg transition-colors whitespace-nowrap shrink-0"
                         >
-                          <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          Preencher
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onLoadInVolante(game.nums, game.titulo, {
-                              origemLabel: 'Meus Jogos',
-                              saveOrigin: game.origem,
-                              nota:
-                                game.nota ??
-                                `Carregado de Meus Jogos (${ORIGIN_LABELS[game.origem]})`,
-                            })
-                          }
-                          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
-                        >
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                          Volante
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onCopyText(formatGameList(game.nums), `${game.titulo} copiado.`)
-                          }
-                          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
-                        >
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          Copiar
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          Ir para Alternativa
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                      <div className="no-print flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-[#99F6E4]/60">
                         <button
                           type="button"
-                          onClick={() => startEdit(game)}
-                          title="Renomear ou adicionar nota"
-                          aria-label={`Editar ${game.titulo}`}
-                          className="p-1.5 text-slate-500 hover:text-[#141923] hover:bg-slate-100 rounded-md transition-colors"
+                          onClick={handleCopyAltWhatsApp}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          WhatsApp
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDeleteGame(game.id)}
-                          title="Excluir jogo salvo"
-                          aria-label={`Excluir ${game.titulo}`}
-                          className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
+                          onClick={handleCopyAltAll}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Copiar todos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCopyAltSystem}
+                          title="Gerar e copiar jogos da Alternativa no formato de leitura do sistema (apenas números, sem títulos ou textos)"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F766E] bg-[#CCFBF1] hover:bg-[#99F6E4] border border-[#5EEAD4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+                          Jogo Sistema
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExportAltTxt}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          .txt
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExportAltCsv}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          .csv
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handlePrintAlternativaOnly}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                          Imprimir
                         </button>
                       </div>
-                    </div>
-                  </div>
-                </article>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                        {displayedAlternativaGames.map((game) => renderGameCard(game))}
+                      </div>
+                    </section>
+                  )}
+                </>
               );
-            })}
+            })()}
           </div>
         )}
       </section>

@@ -39,6 +39,8 @@ import { NumberMatrix } from './NumberMatrix';
 
 type FilterScope = 'todos' | 'volante' | 'fechamento' | 'salvos' | 'premiados';
 
+const PRIZE_TIER_ORDER = [20, 19, 18, 17, 16, 15, 0] as const;
+
 interface ConferidorTabProps {
   volanteSelected: Set<number>;
   fechamento: FechamentoResult | null;
@@ -79,6 +81,7 @@ export function ConferidorTab({
   const isOnline = useOnlineStatus();
   const [showPicker, setShowPicker] = useState(false);
   const [scope, setScope] = useState<FilterScope>('todos');
+  const [selectedPrizeTier, setSelectedPrizeTier] = useState<number | null>(null);
   const [concursoQuery, setConcursoQuery] = useState('');
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -181,9 +184,35 @@ export function ConferidorTab({
 
   const filteredResults = useMemo(() => {
     if (scope === 'todos') return results;
-    if (scope === 'premiados') return results.filter((r) => r.tier.premiado);
+    if (scope === 'premiados') {
+      return results.filter(
+        (r) =>
+          r.tier.premiado &&
+          (selectedPrizeTier === null || r.acertos === selectedPrizeTier)
+      );
+    }
     return results.filter((r) => r.categoria === scope);
-  }, [results, scope]);
+  }, [results, scope, selectedPrizeTier]);
+
+  const awardedTierCards = useMemo(() => {
+    if (results.length === 0) return [];
+    const counts = new Map<number, number>();
+    for (const r of results) {
+      if (!r.tier.premiado) continue;
+      counts.set(r.acertos, (counts.get(r.acertos) ?? 0) + 1);
+    }
+    return PRIZE_TIER_ORDER.map((hits) => ({
+      hits,
+      count: counts.get(hits) ?? 0,
+      label: hits === 0 ? '0 acertos' : `${hits} acertos`,
+      sublabel:
+        hits === 20
+          ? 'Prêmio máximo'
+          : hits === 0
+            ? 'Zero acertos'
+            : `${hits} pts`,
+    })).filter((item) => item.count > 0);
+  }, [results]);
 
   const summary = useMemo(() => {
     if (results.length === 0) return null;
@@ -275,6 +304,7 @@ export function ConferidorTab({
       if (allCandidateGames.length > 0) {
         onSetCheckedDraw(dezenas, saved);
         setScope('todos');
+        setSelectedPrizeTier(null);
         onNotify(
           `${saved.label}${saved.data ? ` (${saved.data})` : ''} carregado e conferido.`,
           'success'
@@ -308,6 +338,7 @@ export function ConferidorTab({
     }
     onSetCheckedDraw(parsedDraw, null);
     setScope('todos');
+    setSelectedPrizeTier(null);
     onNotify(`${allCandidateGames.length} jogo(s) conferido(s).`, 'success');
   }
 
@@ -792,6 +823,75 @@ export function ConferidorTab({
             </div>
           </div>
 
+          {awardedTierCards.length > 0 && (
+            <div
+              aria-label="Total de jogos premiados por faixa"
+              className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4]/65 p-3.5 sm:p-4 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#14532D]">
+                  <Trophy className="h-4 w-4 text-[#15803D] shrink-0" aria-hidden="true" />
+                  Premiação por faixa ({summary.premiados}{' '}
+                  {summary.premiados === 1 ? 'jogo premiado' : 'jogos premiados'})
+                </span>
+                {selectedPrizeTier !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPrizeTier(null)}
+                    className="text-xs font-semibold text-[#15803D] hover:underline"
+                  >
+                    Mostrar todas as faixas
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                {awardedTierCards.map((tier) => {
+                  const isActiveTier =
+                    scope === 'premiados' && selectedPrizeTier === tier.hits;
+                  return (
+                    <button
+                      key={tier.hits}
+                      type="button"
+                      onClick={() => {
+                        if (isActiveTier) {
+                          setSelectedPrizeTier(null);
+                        } else {
+                          setScope('premiados');
+                          setSelectedPrizeTier(tier.hits);
+                        }
+                      }}
+                      aria-pressed={isActiveTier}
+                      className={`text-left rounded-lg border p-2.5 sm:p-3 transition-colors ${
+                        isActiveTier
+                          ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs'
+                          : 'bg-white border-[#86EFAC] text-[#141923] hover:border-[#15803D]'
+                      }`}
+                    >
+                      <div
+                        className={`text-[11px] font-bold uppercase tracking-wide ${
+                          isActiveTier ? 'text-emerald-100' : 'text-[#15803D]'
+                        }`}
+                      >
+                        {tier.label}
+                      </div>
+                      <div className="mt-1 font-mono tabular-nums text-xl sm:text-2xl font-bold leading-none">
+                        {tier.count}
+                      </div>
+                      <div
+                        className={`mt-1 text-[11px] ${
+                          isActiveTier ? 'text-emerald-50' : 'text-slate-500'
+                        }`}
+                      >
+                        {tier.count === 1 ? 'jogo premiado' : 'jogos premiados'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               role="tablist"
@@ -806,7 +906,12 @@ export function ConferidorTab({
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setScope(btn.id)}
+                    onClick={() => {
+                      setScope(btn.id);
+                      if (btn.id !== 'premiados') {
+                        setSelectedPrizeTier(null);
+                      }
+                    }}
                     className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       active
                         ? 'bg-white text-[#141923] font-semibold shadow-2xs'

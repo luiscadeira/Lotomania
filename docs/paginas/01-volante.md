@@ -18,10 +18,14 @@ A página **Volante** é a cartela interativa principal do **Sistema Lotomania**
   - Distribuição equilibrada automática dentro apenas dos blocos marcados.
 - **Geradores e Manipulação**:
   - **Gerar equilibrado**: cria combinação respeitando travas fixas/excluídas e equilíbrio de pares/ímpares, metades, quadrantes, linhas, colunas, moldura, primos e soma.
+  - **Últimos 5 concursos**: marca automaticamente na grade todas as dezenas sorteadas nos últimos 5 concursos oficiais (~67–70 dezenas) ajustando a meta do volante.
+  - **50 nº (Últ. 5 + atrasadas)**: gera um volante equilibrado de 50 dezenas com 33–35 dezenas vindas dos últimos 5 concursos e 15–17 dezenas atrasadas há 5+ concursos, acompanhando a proporção real dos sorteios (~14 recentes + ~6 atrasadas) e respeitando travas fixas/excluídas.
   - **Filtros avançados (`GeneratorFiltersPanel`)**: intervalos configuráveis de pares, soma, moldura, sequência máxima consecutiva e dezenas repetidas do último concurso.
   - **Completar restante**, **Inverter (Aposta-Espelho)** e **Limpar volante** (mantendo dezenas fixas).
+- **Campo das Dezenas Selecionadas & Exportação**:
+  - Campo dedicado com a lista ordenada em tempo real das dezenas marcadas na grade e atalhos diretos para **Copiar**, enviar pelo **WhatsApp** e baixar em `.txt`.
 - **Conferência rápida com o Último Concurso**:
   - Exibe ou destaca as 20 dezenas do concurso oficial mais recente diretamente na grade, com atualização sob demanda (`onRefreshLatestDraw`).
 - **Integração com outras páginas**:
   - Salvar jogo principal, salvar aposta-espelho ou salvar o par completo diretamente em **Meus Jogos**.
-  - Enviar pool selecionado diretamente para **Fechamento**, abrir no **Conferidor** ou iniciar o guia **Preencher volantes** (`FillTicketModal`).
+  - Enviar pool selecionado diretamente para a **Grade Alternativa** (quando houver 50+ dezenas) ou para **Fechamento**, abrir no **Conferidor** ou iniciar o guia **Preencher volantes** (`FillTicketModal`).

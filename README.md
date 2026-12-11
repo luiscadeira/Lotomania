@@ -25,10 +25,10 @@ Cada página principal do aplicativo possui seu próprio README detalhado com ca
 
 ## Principais Recursos
 
-- **Volante Interativo (00 a 99)**: seleção manual ou por blocos (2×2, 3×3, 4×4 e 5×5), travas de dezenas **Fixas** e **Excluídas**, filtros avançados de geração, aposta-espelho e modo preencher volantes linha a linha.
+- **Volante Interativo (00 a 99)**: seleção manual ou por blocos (2×2, 3×3, 4×4 e 5×5), travas de dezenas **Fixas** e **Excluídas**, filtros avançados de geração, aposta-espelho, campo com as dezenas selecionadas (**Copiar**, **WhatsApp** e `.txt`), atalho **Últimos 5 concursos**, gerador **50 nº (Últ. 5 + atrasadas)** na proporção real dos sorteios (33–35 dos últimos 5 + 15–17 atrasadas há 5+ concursos), envio direto para a **Grade Alternativa** ou **Fechamento** e guia para preencher volantes linha a linha.
 - **Fechamentos Matemáticos**: 6 matrizes combinatórias (`55-11`, `60-6`, `65-13`, `70-7`, `70-21`, `75-30`) com garantias matemáticas detalhadas, controle de espelho, orçamento, divisão de cotas e exportação.
 - **Analisador Histórico**: estatísticas de frequência, atraso, ciclos completos, mapa de quadrantes, repetições consecutivas, gerador por estratégias e analisador de dezenas por tamanho personalizado.
-- **Modalidade Alternativa**: grades independentes de `01` a `100` dezenas, apostas configuráveis de `50` a `90` dezenas, valor fixo de `R$ 1,00` por jogo e tabela exclusiva de premiação por quantidade de dezenas e acertos.
+- **Modalidade Alternativa**: grades independentes de `50` a `100` dezenas (automática, personalizada pelo Volante ou via atalhos **Últ. 5 + atrasadas** de **80/85 nº** e expansão **Completar p/ 85**), apostas configuráveis de `50` a `90` dezenas (ou modo **Surpresinha** em `100` dezenas), valor fixo de `R$ 1,00` por jogo, painel de **garantia em tempo real** conforme grade/tamanho/quantidade de jogos, simulador mínimo/médio/máximo com exclusões disjuntas, backtest histórico e comparativo de ROI.
 - **Gerador 19 Pontos**: otimização combinatória de conjuntos (`50` a `85` dezenas) com cálculo probabilístico, verificação de garantia exata de 19 acertos, ranqueamento estatístico e backtest histórico.
 - **Módulo 0 Pontos**: lógica de conjuntos complementares (50 marcadas × 50 excluídas), exclusão automática do último concurso (**Não último concurso** / **Não últimos 2**), balanceamento por quadrantes (`12–13` por bloco) e avaliação histórica de zero acertos.
 - **Conferidor & Simulador Histórico**: busca oficial via proxy (`/api/lotomania/resultado` e `/api/lotomania/historico`), conferência simultânea do volante, fechamento e jogos salvos, além de backtest completo em milhares de concursos.
@@ -52,10 +52,10 @@ Cada página principal do aplicativo possui seu próprio README detalhado com ca
 │   └── paginas/               # README individual de cada página do sistema
 ├── public/                    # Ícones e manifestos PWA
 ├── src/
-│   ├── components/            # Páginas (VolanteTab, FechamentoTab, etc.) e modais
+│   ├── components/            # Páginas (VolanteTab, AlternativaTab, FechamentoTab, etc.) e modais
 │   ├── hooks/                 # Hooks de rede (useOnlineStatus) e instalação PWA
 │   ├── types/                 # Tipagens TypeScript (lotomania.ts)
-│   ├── utils/                 # Motores matemáticos, analisador, cloudSync, backup e cache
+│   ├── utils/                 # Motores matemáticos, alternativaSimulator, analyzer, cloudSync e cache
 │   ├── App.tsx                # Navegação principal, estado compartilhado e sync em nuvem
 │   ├── firebase.ts            # Inicialização Firebase Auth + Firestore com cache offline
 │   └── main.tsx               # Ponto de entrada com ErrorBoundary e registro PWA

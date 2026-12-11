@@ -43,6 +43,8 @@ import type { HistoricalDraw } from './utils/analyzer';
 import type { LotomaniaBackupPayload, ParsedTextGame } from './utils/backup';
 import { buildBackupJSON, downloadFile } from './utils/backup';
 import {
+  isCachedHistoryStale,
+  mergeOfficialWithLocalDraws,
   readCachedOfficialHistory,
   writeCachedOfficialHistory,
 } from './utils/historyCache';
@@ -77,7 +79,9 @@ import {
   gerarNosQuadrantes,
   getEspelho,
   getPresetById,
+  getQuadrantePadrao,
   montarFechamento,
+  shuffle,
 } from './utils/lotomania';
 
 const STORAGE_SAVED_KEY = 'lotomania_saved_games_v1';
@@ -457,6 +461,11 @@ export default function App() {
     readCachedLatestOfficialDraw()
   );
   const [isRefreshingLatestDraw, setIsRefreshingLatestDraw] = useState(false);
+  const [isLoadingLast5Draws, setIsLoadingLast5Draws] = useState(false);
+  const [alternativaIncomingPool, setAlternativaIncomingPool] = useState<{
+    nums: number[];
+    token: number;
+  } | null>(null);
 
   const [drawInput, setDrawInput] = useState('');
   const [checkedDraw, setCheckedDraw] = useState<number[] | null>(null);
@@ -1160,6 +1169,314 @@ export default function App() {
     );
   }, [fixed, excluded, generatorFilters, latestDrawDezenas, volanteTarget, notify]);
 
+  const loadMergedOfficialDraws = useCallback(async (): Promise<
+    HistoricalDraw[]
+  > => {
+    const cached = readCachedOfficialHistory();
+    const extraLocal = latestOfficialRef.current
+      ? [latestOfficialRef.current, ...drawHistoryRef.current]
+      : drawHistoryRef.current;
+
+    let mergedOfficial = cached?.draws ?? [];
+    let draws = mergeOfficialWithLocalDraws(mergedOfficial, extraLocal);
+
+    if (
+      isOnline &&
+      (draws.length < 5 || isCachedHistoryStale(cached, 5 * 60 * 1000))
+    ) {
+      setIsLoadingLast5Draws(true);
+      try {
+        const res = await fetch('/api/lotomania/historico?limit=5', {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json && Array.isArray(json.concursos)) {
+          const fetched: HistoricalDraw[] = [];
+          for (const item of json.concursos) {
+            if (
+              item &&
+              typeof item.concurso === 'number' &&
+              Array.isArray(item.dezenas) &&
+              item.dezenas.length === DRAW_SIZE
+            ) {
+              const dezenas = item.dezenas
+                .map((n: unknown) => Number(n))
+                .filter(
+                  (n: number) => Number.isInteger(n) && n >= 0 && n <= 99
+                )
+                .sort((a: number, b: number) => a - b);
+              if (dezenas.length === DRAW_SIZE) {
+                fetched.push({
+                  concurso: item.concurso,
+                  data: typeof item.data === 'string' ? item.data : '',
+                  dezenas,
+                });
+              }
+            }
+          }
+
+          if (fetched.length > 0) {
+            const byConcurso = new Map<number, HistoricalDraw>();
+            for (const d of mergedOfficial) byConcurso.set(d.concurso, d);
+            for (const d of fetched) byConcurso.set(d.concurso, d);
+            mergedOfficial = Array.from(byConcurso.values()).sort(
+              (a, b) => b.concurso - a.concurso
+            );
+            const nowIso = new Date().toISOString();
+            writeCachedOfficialHistory(
+              mergedOfficial,
+              typeof json.fonte === 'string'
+                ? json.fonte
+                : cached?.fonte || 'Histórico oficial Caixa',
+              typeof json.atualizadoEm === 'string' ? json.atualizadoEm : nowIso
+            );
+            draws = mergeOfficialWithLocalDraws(mergedOfficial, extraLocal);
+          }
+        }
+      } catch {
+        // Fallback to cached/local draws if available
+      } finally {
+        setIsLoadingLast5Draws(false);
+      }
+    }
+
+    return draws;
+  }, [isOnline]);
+
+  const handleSelectLast5Draws = useCallback(async () => {
+    const draws = await loadMergedOfficialDraws();
+    const last5 = draws.slice(0, 5);
+    if (last5.length === 0) {
+      notify(
+        'Nenhum concurso carregado ainda. Conecte-se à internet ou registre concursos no Conferidor.',
+        'warning'
+      );
+      return;
+    }
+
+    const nextSel = new Set<number>();
+    for (const d of last5) {
+      for (const n of d.dezenas) {
+        if (Number.isInteger(n) && n >= 0 && n <= 99) {
+          nextSel.add(n);
+        }
+      }
+    }
+
+    if (nextSel.size === 0) return;
+
+    setExcluded((prev) => {
+      const next = new Set(prev);
+      nextSel.forEach((n) => next.delete(n));
+      return next;
+    });
+    setFixed((prev) => {
+      const next = new Set<number>();
+      prev.forEach((n) => {
+        if (nextSel.has(n)) next.add(n);
+      });
+      return next;
+    });
+    setSelected(nextSel);
+    setVolanteTarget(nextSel.size);
+
+    const newestConc = last5[0]?.concurso;
+    const oldestConc = last5[last5.length - 1]?.concurso;
+    const rangeLabel =
+      newestConc && oldestConc && newestConc !== oldestConc
+        ? `${oldestConc}–${newestConc}`
+        : newestConc
+          ? `${newestConc}`
+          : `${last5.length} conc.`;
+
+    setVolanteSourceMeta({
+      titulo: `Últimos ${last5.length} concursos (${rangeLabel})`,
+      origemLabel: 'Volante',
+      saveOrigin: 'manual',
+      nota: `${nextSel.size} dezenas sorteadas nos concursos ${last5
+        .map((d) => d.concurso)
+        .join(', ')}`,
+    });
+
+    notify(
+      `${nextSel.size} dezenas selecionadas dos últimos ${last5.length} concursos (${rangeLabel}).`,
+      'success'
+    );
+  }, [loadMergedOfficialDraws, notify]);
+
+  const handleGenerateLast5Balanced50 = useCallback(async () => {
+    const draws = await loadMergedOfficialDraws();
+    const last5 = draws.slice(0, 5);
+    if (last5.length === 0) {
+      notify(
+        'Nenhum concurso carregado ainda. Conecte-se à internet ou registre concursos no Conferidor.',
+        'warning'
+      );
+      return;
+    }
+
+    const recentSet = new Set<number>();
+    for (const d of last5) {
+      for (const n of d.dezenas) {
+        if (Number.isInteger(n) && n >= 0 && n <= 99) {
+          recentSet.add(n);
+        }
+      }
+    }
+
+    const atrasoMap = new Map<number, number>();
+    for (let n = 0; n < TOTAL_NUMBERS; n++) {
+      let delay = draws.length;
+      for (let i = 0; i < draws.length; i++) {
+        if (draws[i].dezenas.includes(n)) {
+          delay = i;
+          break;
+        }
+      }
+      atrasoMap.set(n, delay);
+    }
+
+    const recentList = Array.from(recentSet).sort((a, b) => a - b);
+    const outsideList = Array.from({ length: TOTAL_NUMBERS }, (_, n) => n)
+      .filter((n) => !recentSet.has(n))
+      .sort(
+        (a, b) =>
+          (atrasoMap.get(b) ?? 0) - (atrasoMap.get(a) ?? 0) || a - b
+      );
+
+    const fixedClean = Array.from(fixed).filter((n) => !excluded.has(n));
+    const fixedRecent = fixedClean.filter((n) => recentSet.has(n));
+    const fixedOutside = fixedClean.filter((n) => !recentSet.has(n));
+
+    const availRecentFree = recentList.filter(
+      (n) => !excluded.has(n) && !fixed.has(n)
+    );
+    const availOutsideFree = outsideList.filter(
+      (n) => !excluded.has(n) && !fixed.has(n)
+    );
+
+    const totalAvail =
+      fixedRecent.length +
+      fixedOutside.length +
+      availRecentFree.length +
+      availOutsideFree.length;
+    if (totalAvail < BET_SIZE) {
+      notify(
+        `Existem apenas ${totalAvail} dezenas disponíveis fora das excluídas (necessário 50).`,
+        'warning'
+      );
+      return;
+    }
+
+    const maxRecentPossible = Math.min(
+      fixedRecent.length + availRecentFree.length,
+      BET_SIZE - fixedOutside.length
+    );
+    const minRecentPossible = Math.max(
+      fixedRecent.length,
+      BET_SIZE - (fixedOutside.length + availOutsideFree.length)
+    );
+
+    const proportionalRecent = Math.round(
+      (BET_SIZE * recentSet.size) / TOTAL_NUMBERS
+    );
+    const desiredRecent = Math.min(35, Math.max(33, proportionalRecent));
+    const targetRecent = Math.min(
+      maxRecentPossible,
+      Math.max(minRecentPossible, desiredRecent)
+    );
+    const targetOutside = BET_SIZE - targetRecent;
+
+    const needRecent = Math.max(0, targetRecent - fixedRecent.length);
+    const needOutside = Math.max(0, targetOutside - fixedOutside.length);
+
+    // Prioritize overdue numbers (5+ draws) while leaving enough pool to balance parity/halves/quadrants
+    const overduePoolSize = Math.min(
+      availOutsideFree.length,
+      Math.max(needOutside + 8, Math.ceil(availOutsideFree.length * 0.75))
+    );
+    const overduePriorityPool = availOutsideFree.slice(0, overduePoolSize);
+
+    let bestSet: Set<number> | null = null;
+    let bestScore = Infinity;
+
+    for (let trial = 0; trial < 100; trial++) {
+      const pickedRecent = shuffle(availRecentFree).slice(0, needRecent);
+      const pickedOutside = shuffle(overduePriorityPool).slice(0, needOutside);
+      const combined = [
+        ...fixedRecent,
+        ...fixedOutside,
+        ...pickedRecent,
+        ...pickedOutside,
+      ];
+      if (combined.length < BET_SIZE) continue;
+
+      let pares = 0;
+      let baixas = 0;
+      const qCounts = [0, 0, 0, 0];
+      let delayBonus = 0;
+
+      for (const n of combined) {
+        if (n % 2 === 0) pares++;
+        if (n < 50) baixas++;
+        qCounts[getQuadrantePadrao(n)]++;
+        if (!recentSet.has(n)) {
+          delayBonus += atrasoMap.get(n) ?? 0;
+        }
+      }
+
+      const quadDev =
+        Math.abs(qCounts[0] - 12.5) +
+        Math.abs(qCounts[1] - 12.5) +
+        Math.abs(qCounts[2] - 12.5) +
+        Math.abs(qCounts[3] - 12.5);
+      const score =
+        Math.abs(pares - 25) * 3 +
+        Math.abs(baixas - 25) * 2 +
+        quadDev -
+        delayBonus * 0.03;
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestSet = new Set(combined);
+      }
+    }
+
+    if (!bestSet) return;
+
+    let actualRecent = 0;
+    let actualOutside = 0;
+    bestSet.forEach((n) => {
+      if (recentSet.has(n)) actualRecent++;
+      else actualOutside++;
+    });
+
+    setVolanteTarget(BET_SIZE);
+    setSelected(bestSet);
+
+    const newestConc = last5[0]?.concurso;
+    const oldestConc = last5[last5.length - 1]?.concurso;
+    const rangeLabel =
+      newestConc && oldestConc && newestConc !== oldestConc
+        ? `${oldestConc}–${newestConc}`
+        : newestConc
+          ? `${newestConc}`
+          : `${last5.length} conc.`;
+
+    setVolanteSourceMeta({
+      titulo: `50 nº · Últ. 5 + atrasadas (${rangeLabel})`,
+      origemLabel: 'Volante',
+      saveOrigin: 'principal',
+      nota: `${actualRecent} dos últimos ${last5.length} conc. + ${actualOutside} atrasadas (5+ conc.) · proporção real (~14+6)`,
+    });
+
+    notify(
+      `50 dezenas geradas: ${actualRecent} dos últimos ${last5.length} conc. + ${actualOutside} atrasadas (5+ conc.).`,
+      'success'
+    );
+  }, [excluded, fixed, loadMergedOfficialDraws, notify]);
+
   const handleCompleteRemaining = useCallback(() => {
     if (selected.size >= volanteTarget) return;
     const res = completarRestante(selected, excluded, volanteTarget);
@@ -1516,6 +1833,34 @@ export default function App() {
       setActiveTab('fechamento');
       notify(
         `Fechamento ${preset.shortLabel} montado com as ${nums.length} dezenas do ${sourceLabel}.`,
+        'success'
+      );
+    },
+    [notify]
+  );
+
+  const handleSendPoolToAlternativa = useCallback(
+    (nums: number[]) => {
+      const sorted = Array.from(
+        new Set(
+          nums.filter(
+            (n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 99
+          )
+        )
+      ).sort((a, b) => a - b);
+
+      if (sorted.length < BET_SIZE) {
+        notify(
+          `Selecione de 50 a 100 dezenas para levar para a grade da Alternativa (atual: ${sorted.length}).`,
+          'warning'
+        );
+        return;
+      }
+
+      setAlternativaIncomingPool({ nums: sorted, token: Date.now() });
+      setActiveTab('alternativa');
+      notify(
+        `${sorted.length} dezenas levadas para a grade da Alternativa.`,
         'success'
       );
     },
@@ -1980,6 +2325,9 @@ export default function App() {
             latestDraw={latestDraw}
             isRefreshingLatestDraw={isRefreshingLatestDraw}
             onRefreshLatestDraw={() => void handleRefreshLatestDraw(true)}
+            isLoadingLast5Draws={isLoadingLast5Draws}
+            onSelectLast5Draws={() => void handleSelectLast5Draws()}
+            onGenerateLast5Balanced50={() => void handleGenerateLast5Balanced50()}
             generatorFilters={generatorFilters}
             onChangeGeneratorFilters={setGeneratorFilters}
             onChangeTargetCount={handleChangeVolanteTarget}
@@ -2005,6 +2353,7 @@ export default function App() {
             onSendPoolToFechamento={(nums, presetId) =>
               handleSendPoolToFechamento(nums, presetId, 'Volante')
             }
+            onSendPoolToAlternativa={handleSendPoolToAlternativa}
             onGoToTab={setActiveTab}
             onGoToConferidor={() => setActiveTab('conferidor')}
             onOpenTicketGuide={handleOpenTicketGuide}
@@ -2071,6 +2420,8 @@ export default function App() {
             onNotify={notify}
             onSendDrawToConferidor={handleSendDrawToConferidor}
             onOpenTicketGuide={handleOpenTicketGuide}
+            incomingPool={alternativaIncomingPool}
+            onConsumeIncomingPool={() => setAlternativaIncomingPool(null)}
           />
         )}
 
@@ -2152,6 +2503,7 @@ export default function App() {
             onClearAll={handleClearAllSaved}
             onUpdateGame={handleUpdateSavedGame}
             onLoadInVolante={handleLoadInVolante}
+            onSendToAlternativa={handleSendPoolToAlternativa}
             onCopyText={handleCopyText}
             onNotify={notify}
             onGoToTab={setActiveTab}

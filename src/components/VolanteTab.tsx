@@ -15,6 +15,7 @@ import {
   FlipHorizontal2,
   Grid2x2,
   History,
+  Loader2,
   Lock,
   MessageCircle,
   Minus,
@@ -22,6 +23,7 @@ import {
   Plus,
   RefreshCw,
   Shuffle,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -74,6 +76,9 @@ interface VolanteTabProps {
   latestDraw: DrawRecord | null;
   isRefreshingLatestDraw: boolean;
   onRefreshLatestDraw: () => void;
+  isLoadingLast5Draws?: boolean;
+  onSelectLast5Draws?: () => void;
+  onGenerateLast5Balanced50?: () => void;
   generatorFilters: GeneratorFilters;
   onChangeGeneratorFilters: (next: GeneratorFilters) => void;
   onChangeTargetCount: (next: number) => void;
@@ -106,6 +111,7 @@ interface VolanteTabProps {
     customMeta?: { titulo?: string; saveOrigin?: SavedGameOrigin; nota?: string }
   ) => void;
   onSendPoolToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
+  onSendPoolToAlternativa?: (nums: number[]) => void;
   onGoToTab: (tab: TabId) => void;
   onGoToConferidor: () => void;
   onOpenTicketGuide: (items: TicketFillItem[], initialIndex?: number) => void;
@@ -121,6 +127,9 @@ export function VolanteTab({
   latestDraw,
   isRefreshingLatestDraw,
   onRefreshLatestDraw,
+  isLoadingLast5Draws = false,
+  onSelectLast5Draws,
+  onGenerateLast5Balanced50,
   generatorFilters,
   onChangeGeneratorFilters,
   onChangeTargetCount,
@@ -144,6 +153,7 @@ export function VolanteTab({
   onSaveGame,
   onSavePair,
   onSendPoolToFechamento,
+  onSendPoolToAlternativa,
   onGoToTab,
   onGoToConferidor,
   onOpenTicketGuide,
@@ -830,6 +840,40 @@ export function VolanteTab({
             Inverter
           </button>
 
+          {onSelectLast5Draws && (
+            <button
+              type="button"
+              onClick={onSelectLast5Draws}
+              disabled={isLoadingLast5Draws}
+              title="Selecionar na grade todas as dezenas sorteadas nos últimos 5 concursos"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              {isLoadingLast5Draws ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <History className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Últimos 5 concursos
+            </button>
+          )}
+
+          {onGenerateLast5Balanced50 && (
+            <button
+              type="button"
+              onClick={onGenerateLast5Balanced50}
+              disabled={isLoadingLast5Draws}
+              title="Gerar 50 dezenas equilibradas: 33–35 dos últimos 5 concursos + 15–17 atrasadas há 5+ concursos (proporção real ~14 recentes + ~6 atrasadas)"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FDBA74] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              {isLoadingLast5Draws ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              50 nº (Últ. 5 + atrasadas)
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onClearVolante}
@@ -919,6 +963,22 @@ export function VolanteTab({
                 <Download className="h-3 w-3" aria-hidden="true" />
                 .txt
               </button>
+              {onSendPoolToAlternativa && (
+                <button
+                  type="button"
+                  disabled={selectedSorted.length < BET_SIZE}
+                  onClick={() => onSendPoolToAlternativa(selectedSorted)}
+                  title={
+                    selectedSorted.length < BET_SIZE
+                      ? 'Selecione de 50 a 100 dezenas para levar para a grade da Alternativa'
+                      : `Levar estas ${selectedSorted.length} dezenas para a grade da Alternativa`
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                >
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  Grade Alternativa
+                </button>
+              )}
             </div>
           </div>
 
@@ -1694,6 +1754,16 @@ export function VolanteTab({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     19 pontos
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+                {selected.size >= BET_SIZE && onSendPoolToAlternativa && (
+                  <button
+                    type="button"
+                    onClick={() => onSendPoolToAlternativa(selectedSorted)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Grade Alternativa
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}

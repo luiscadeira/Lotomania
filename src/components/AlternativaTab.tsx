@@ -6,15 +6,18 @@ import {
   Clock,
   Copy,
   Dices,
+  Download,
   Eye,
   Flame,
   History,
   Loader2,
+  MessageCircle,
   Minus,
   Plus,
   RefreshCw,
   ShieldCheck,
   Snowflake,
+  Sparkles,
   Target,
   TrendingUp,
   WifiOff,
@@ -45,6 +48,8 @@ import {
   BET_SIZE,
   GRADE_OPTIONS,
   TOTAL_NUMBERS,
+  buildGamesExportText,
+  downloadTextFile,
   formatCurrencyBRL,
   formatGameList,
   formatNum,
@@ -121,6 +126,8 @@ interface AlternativaTabProps {
   onNotify: (text: string, kind?: 'success' | 'info' | 'warning') => void;
   onSendDrawToConferidor: (draw: HistoricalDraw) => void;
   onOpenTicketGuide: (items: TicketFillItem[], initialIndex?: number) => void;
+  incomingPool?: { nums: number[]; token: number } | null;
+  onConsumeIncomingPool?: () => void;
 }
 
 export function AlternativaTab({
@@ -137,6 +144,8 @@ export function AlternativaTab({
   onNotify,
   onSendDrawToConferidor,
   onOpenTicketGuide,
+  incomingPool = null,
+  onConsumeIncomingPool,
 }: AlternativaTabProps) {
   const isOnline = useOnlineStatus();
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -174,6 +183,29 @@ export function AlternativaTab({
   const [simSeed, setSimSeed] = useState<number>(0);
 
   const didAutoRefreshRef = useRef<boolean>(false);
+  const lastIncomingTokenRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!incomingPool || incomingPool.nums.length < 50) return;
+    if (lastIncomingTokenRef.current === incomingPool.token) return;
+    const arr = Array.from(
+      new Set(
+        incomingPool.nums.filter(
+          (n) => Number.isInteger(n) && n >= 0 && n <= 99
+        )
+      )
+    ).sort((a, b) => a - b);
+    if (arr.length < 50) return;
+    lastIncomingTokenRef.current = incomingPool.token;
+    setInputMode('estrategia');
+    setImportedGames(null);
+    setPlottedGame(null);
+    setIsCustomPool(true);
+    setCustomPool(arr);
+    setGradePoolSize(arr.length);
+    setGameDezenasSize((cur) => Math.min(cur, arr.length));
+    onConsumeIncomingPool?.();
+  }, [incomingPool, onConsumeIncomingPool]);
 
   const fetchHistory = useCallback(
     async (forceToast = false) => {
@@ -298,6 +330,134 @@ export function AlternativaTab({
 
   const activeGradePool = isCustomPool ? customPool : autoGradePool;
   const activeGradeSet = useMemo(() => new Set<number>(activeGradePool), [activeGradePool]);
+  const displayedGradeNums = useMemo(
+    () =>
+      (plottedGame ? [...plottedGame.nums] : [...activeGradePool]).sort(
+        (a, b) => a - b
+      ),
+    [plottedGame, activeGradePool]
+  );
+
+  const rankOutsideByOverdue = useCallback(
+    (excludeSet: Set<number>): number[] => {
+      const atrasoMap = new Map<number, number>();
+      for (let n = 0; n < TOTAL_NUMBERS; n++) {
+        if (excludeSet.has(n)) continue;
+        let delay = effectiveAllDraws.length;
+        for (let i = 0; i < effectiveAllDraws.length; i++) {
+          if (effectiveAllDraws[i].dezenas.includes(n)) {
+            delay = i;
+            break;
+          }
+        }
+        atrasoMap.set(n, delay);
+      }
+      return Array.from({ length: TOTAL_NUMBERS }, (_, n) => n)
+        .filter((n) => !excludeSet.has(n))
+        .sort(
+          (a, b) =>
+            (atrasoMap.get(b) ?? 0) - (atrasoMap.get(a) ?? 0) ||
+            (analysis.numberStats[a]?.freq ?? 0) -
+              (analysis.numberStats[b]?.freq ?? 0) ||
+            a - b
+        );
+    },
+    [effectiveAllDraws, analysis.numberStats]
+  );
+
+  const applyLast5PlusOverdueGrade = useCallback(
+    (targetSize: 80 | 85) => {
+      const last5 = effectiveAllDraws.slice(0, 5);
+      if (last5.length === 0) {
+        onNotify(
+          'Carregue o histórico de concursos para usar os últimos 5 como base.',
+          'warning'
+        );
+        return;
+      }
+
+      const recentFreq = new Map<number, number>();
+      const recentSet = new Set<number>();
+      for (const draw of last5) {
+        for (const n of draw.dezenas) {
+          if (Number.isInteger(n) && n >= 0 && n <= 99) {
+            recentSet.add(n);
+            recentFreq.set(n, (recentFreq.get(n) ?? 0) + 1);
+          }
+        }
+      }
+
+      const chosen = new Set<number>();
+      if (recentSet.size > targetSize) {
+        const sortedRecent = Array.from(recentSet).sort(
+          (a, b) =>
+            (recentFreq.get(b) ?? 0) - (recentFreq.get(a) ?? 0) || a - b
+        );
+        for (const n of sortedRecent.slice(0, targetSize)) {
+          chosen.add(n);
+        }
+      } else {
+        recentSet.forEach((n) => chosen.add(n));
+        const outsideRanked = rankOutsideByOverdue(chosen);
+        for (const n of outsideRanked) {
+          if (chosen.size >= targetSize) break;
+          chosen.add(n);
+        }
+      }
+
+      const arr = Array.from(chosen).sort((a, b) => a - b);
+      const recentCount = Math.min(recentSet.size, arr.length);
+      const addedOverdue = Math.max(0, arr.length - recentCount);
+
+      setInputMode('estrategia');
+      setImportedGames(null);
+      setPlottedGame(null);
+      setIsCustomPool(true);
+      setCustomPool(arr);
+      setGradePoolSize(arr.length);
+      setGameDezenasSize((cur) => Math.min(cur, arr.length));
+      setGenerationSeed((s) => s + 1);
+
+      const probLabel =
+        arr.length === 85
+          ? '20 sorteadas na grade: 1 em 38'
+          : '20 sorteadas na grade: ~1 em 124';
+      onNotify(
+        `Grade de ${arr.length} nº montada: ${recentCount} dos últimos ${last5.length} conc. + ${addedOverdue} atrasadas (${probLabel}).`,
+        'success'
+      );
+    },
+    [effectiveAllDraws, onNotify, rankOutsideByOverdue]
+  );
+
+  const expandCustomPoolTo85 = useCallback(() => {
+    const base = activeGradePool;
+    if (base.length >= 85) return;
+    const prevLen = base.length;
+    const chosen = new Set<number>(base);
+    const outsideRanked = rankOutsideByOverdue(chosen);
+    for (const n of outsideRanked) {
+      if (chosen.size >= 85) break;
+      chosen.add(n);
+    }
+
+    const arr = Array.from(chosen).sort((a, b) => a - b);
+    const added = arr.length - prevLen;
+
+    setInputMode('estrategia');
+    setImportedGames(null);
+    setPlottedGame(null);
+    setIsCustomPool(true);
+    setCustomPool(arr);
+    setGradePoolSize(arr.length);
+    setGameDezenasSize((cur) => Math.min(cur, arr.length));
+    setGenerationSeed((s) => s + 1);
+
+    onNotify(
+      `Grade expandida de ${prevLen} para ${arr.length} dezenas (+${added} atrasadas). Chance das 20 sorteadas estarem na grade: 1 em 38.`,
+      'success'
+    );
+  }, [activeGradePool, onNotify, rankOutsideByOverdue]);
 
   const isSurpresinha = inputMode === 'surpresinha';
   const hasImportedGames =
@@ -1134,6 +1294,126 @@ export function AlternativaTab({
                 )}
               </div>
 
+              {/* Selected grade numbers field with Copiar / WhatsApp / .txt / Salvar */}
+              <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="alt-grade-numbers-field"
+                    className="text-xs font-semibold text-[#141923] tabular-nums"
+                  >
+                    {plottedGame
+                      ? `Dezenas no jogo (${displayedGradeNums.length})`
+                      : `Dezenas na grade (${displayedGradeNums.length})`}
+                  </label>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={displayedGradeNums.length === 0}
+                      onClick={() =>
+                        onCopyText(
+                          formatGameList(displayedGradeNums),
+                          `${displayedGradeNums.length} dezenas copiadas.`
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      Copiar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={displayedGradeNums.length === 0}
+                      onClick={() => {
+                        const title = plottedGame
+                          ? `Alternativa · ${plottedGame.titulo} (${displayedGradeNums.length} nº)`
+                          : `Grade Alternativa (${displayedGradeNums.length} dezenas)`;
+                        const waText = [
+                          `*${title}*`,
+                          `Dezenas (${displayedGradeNums.length}):`,
+                          formatGameList(displayedGradeNums),
+                        ].join('\n');
+                        onCopyText(
+                          waText,
+                          'Dezenas formatadas para WhatsApp copiadas.'
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                      WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      disabled={displayedGradeNums.length === 0}
+                      onClick={() => {
+                        const title = plottedGame
+                          ? `Alternativa · ${plottedGame.titulo} (${displayedGradeNums.length} nº)`
+                          : `Grade Alternativa (${displayedGradeNums.length} dezenas)`;
+                        const content = buildGamesExportText(
+                          'SISTEMA LOTOMANIA — GRADE ALTERNATIVA',
+                          [
+                            {
+                              titulo: title,
+                              nums: displayedGradeNums,
+                              nota: plottedGame
+                                ? `Jogo Alternativa (${displayedGradeNums.length} nº)`
+                                : isCustomPool
+                                  ? `Grade personalizada (${displayedGradeNums.length} nº)`
+                                  : `Grade automática (${displayedGradeNums.length} nº)`,
+                            },
+                          ]
+                        );
+                        const filename = `lotomania-alternativa-${
+                          plottedGame ? 'jogo' : 'grade'
+                        }-${displayedGradeNums.length}n.txt`;
+                        downloadTextFile(filename, content);
+                        onNotify(`Arquivo ${filename} baixado.`, 'success');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Download className="h-3 w-3" aria-hidden="true" />
+                      .txt
+                    </button>
+                    <button
+                      type="button"
+                      disabled={displayedGradeNums.length === 0}
+                      onClick={() => {
+                        const title = plottedGame
+                          ? `Alternativa · ${plottedGame.titulo} (${displayedGradeNums.length} nº)`
+                          : `Grade Alternativa (${displayedGradeNums.length} nº)`;
+                        const nota = plottedGame
+                          ? `Alternativa (${displayedGradeNums.length} nº)`
+                          : isCustomPool
+                            ? `Grade Alternativa personalizada (${displayedGradeNums.length} nº)`
+                            : `Grade Alternativa automática (${displayedGradeNums.length} nº)`;
+                        onSaveGame(title, displayedGradeNums, 'manual', nota);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
+                      Salvar
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  id="alt-grade-numbers-field"
+                  readOnly
+                  rows={displayedGradeNums.length > 50 ? 4 : 3}
+                  value={
+                    displayedGradeNums.length > 0
+                      ? formatGameList(displayedGradeNums)
+                      : ''
+                  }
+                  placeholder="Nenhuma dezena na grade."
+                  onFocus={(e) => {
+                    if (displayedGradeNums.length > 0) e.currentTarget.select();
+                  }}
+                  aria-label="Dezenas da grade na página Alternativa"
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] resize-none"
+                />
+              </div>
+
               {/* Top 15 Hot vs Cold quick strip */}
               <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-2">
                 <div className="pr-3 sm:pr-4 border-r border-slate-200 min-w-0">
@@ -1325,6 +1605,52 @@ export function AlternativaTab({
                         }}
                         className="w-full accent-[#EA6A00]"
                       />
+                      <div className="rounded-lg border border-[#FED7AA] bg-[#FFF4EB]/65 p-2.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9A3412]">
+                            <Sparkles className="h-3.5 w-3.5 text-[#EA6A00] shrink-0" aria-hidden="true" />
+                            Base: Últimos 5 concursos + atrasadas
+                          </span>
+                          <span className="text-[10px] font-mono font-semibold text-[#9A3412] tabular-nums">
+                            85 nº → 20 pts em 1/38
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => applyLast5PlusOverdueGrade(80)}
+                            disabled={effectiveAllDraws.length === 0}
+                            title="Usar todas as dezenas dos últimos 5 concursos (~67–70) e completar até 80 com as mais atrasadas"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#141923] bg-white hover:bg-orange-50 border border-[#FDBA74] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors tabular-nums"
+                          >
+                            Últ. 5 + atrasadas (80 nº)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => applyLast5PlusOverdueGrade(85)}
+                            disabled={effectiveAllDraws.length === 0}
+                            title="Usar todas as dezenas dos últimos 5 concursos (~67–70) e completar até 85 com 15+ atrasadas (chance de 20 na grade salta de 1/3.311 para 1/38)"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors tabular-nums"
+                          >
+                            Últ. 5 + atrasadas (85 nº)
+                          </button>
+                          {isCustomPool &&
+                            activeGradePool.length >= 50 &&
+                            activeGradePool.length < 85 && (
+                              <button
+                                type="button"
+                                onClick={expandCustomPoolTo85}
+                                title={`Completar sua grade atual (${activeGradePool.length} nº) até 85 dezenas com as mais atrasadas de fora`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] rounded-md transition-colors tabular-nums"
+                              >
+                                Completar p/ 85 (+{85 - activeGradePool.length} atrasadas)
+                              </button>
+                            )}
+                        </div>
+                        <p className="text-[10px] text-slate-600 leading-snug">
+                          Pega ~67–70 dezenas dos últimos 5 concursos e completa com 10–15 das mais atrasadas. Em 85 nº, todas as 20 sorteadas cabem em 1 a cada 38 concursos (vs. 1/3.311 em 70 nº).
+                        </p>
+                      </div>
                     </div>
                   )}
 
@@ -2259,19 +2585,29 @@ export function AlternativaTab({
                   Toque em &ldquo;Grade&rdquo; para plotar no painel 00–99 acima ou copie para preencher.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onCopyText(
-                    generatedAlternativaGames.map((g) => formatGameList(g.nums)).join('\n\n'),
-                    `${generatedAlternativaGames.length} jogos copiados.`
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
-              >
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copiar todos
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveAllAlternativaGames}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg whitespace-nowrap shrink-0"
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Salvar jogos
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCopyText(
+                      generatedAlternativaGames.map((g) => formatGameList(g.nums)).join('\n\n'),
+                      `${generatedAlternativaGames.length} jogos copiados.`
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copiar todos
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-6">

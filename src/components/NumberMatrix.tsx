@@ -2,7 +2,7 @@ import { formatNum } from '../utils/lotomania';
 
 interface NumberMatrixProps {
   nums: number[];
-  variant?: 'default' | 'mirror';
+  variant?: 'default' | 'mirror' | 'alternativa';
   highlights?: Set<number>;
   columns?: 5 | 10;
   dense?: boolean;
@@ -29,6 +29,8 @@ export function NumberMatrix({
           cellTone = 'bg-[#15803D] text-white font-bold';
         } else if (variant === 'mirror') {
           cellTone = 'bg-[#F5F8FF] text-[#1D4ED8]';
+        } else if (variant === 'alternativa') {
+          cellTone = 'bg-[#F0FDFA] text-[#0F766E]';
         }
 
         return (
