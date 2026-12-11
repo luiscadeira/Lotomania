@@ -13,8 +13,10 @@ import {
   Minus,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Snowflake,
   Target,
+  TrendingUp,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ import type {
   SavedGame,
   SavedGameOrigin,
   TicketFillItem,
+  VolanteLoadMeta,
 } from '../types/lotomania';
 import type { AnalysisWindow, HistoricalDraw } from '../utils/analyzer';
 import { ANALYSIS_WINDOWS, analyzeDraws } from '../utils/analyzer';
@@ -50,44 +53,21 @@ import {
   isMoldura,
   isPrimo,
 } from '../utils/lotomania';
+import {
+  ALTERNATIVA_PRIZES,
+  compareAlternativaSizesROI,
+  evaluateAlternativaGuarantee,
+  generateAlternativaBatch,
+  getAlternativaPrize,
+  simulateAlternativaMinMax,
+  type AlternativaSimScope,
+} from '../utils/alternativaSimulator';
 import { NumberMatrix } from './NumberMatrix';
-
-interface AlternativaPrize {
-  [hits: number]: number;
-}
-
-const ALTERNATIVA_PRIZES: Record<number, AlternativaPrize> = {
-  50: { 20: 50000, 19: 3000, 18: 300, 17: 60 },
-  55: { 20: 15500, 19: 3500, 18: 300, 17: 50 },
-  60: { 20: 10050, 19: 650, 18: 60, 17: 15 },
-  65: { 20: 2210, 19: 100, 18: 15, 17: 5 },
-  70: { 20: 605, 19: 50, 18: 10 },
-  75: { 20: 321, 19: 3, 18: 1 },
-  80: { 20: 86 },
-  85: { 20: 19 },
-  90: { 20: 5 },
-};
 
 const QUICK_GAME_SIZES = [50, 55, 60, 65, 70, 75, 80, 85, 90] as const;
 
 type GridViewMode = 'freq' | 'atraso' | 'zero';
 type AlternativaInputMode = 'estrategia' | 'surpresinha' | 'importar';
-
-function getAlternativaPrize(gameSize: number, hits: number): number {
-  const availableSizes = Object.keys(ALTERNATIVA_PRIZES)
-    .map(Number)
-    .sort((a, b) => a - b);
-  let matchedSize = availableSizes[0];
-  for (const sz of availableSizes) {
-    if (sz <= gameSize) {
-      matchedSize = sz;
-    } else {
-      break;
-    }
-  }
-  const prizeTable = ALTERNATIVA_PRIZES[matchedSize] || {};
-  return prizeTable[hits] || 0;
-}
 
 function clampInt(val: number, min: number, max: number, fallback: number): number {
   if (!Number.isFinite(val)) return fallback;
@@ -131,7 +111,7 @@ interface AlternativaTabProps {
   localDrawHistory: DrawRecord[];
   generatorFilters: GeneratorFilters;
   onChangeGeneratorFilters: (next: GeneratorFilters) => void;
-  onLoadInVolante: (nums: number[], label: string) => void;
+  onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
   onSendPoolToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
   onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => void;
   onSaveManyGames: (
@@ -190,6 +170,8 @@ export function AlternativaTab({
   const [importedGames, setImportedGames] = useState<AlternativaGameItem[] | null>(null);
   const [plottedGame, setPlottedGame] = useState<AlternativaGameItem | null>(null);
   const [generationSeed, setGenerationSeed] = useState<number>(0);
+  const [simScope, setSimScope] = useState<AlternativaSimScope>('grade20');
+  const [simSeed, setSimSeed] = useState<number>(0);
 
   const didAutoRefreshRef = useRef<boolean>(false);
 
@@ -317,49 +299,116 @@ export function AlternativaTab({
   const activeGradePool = isCustomPool ? customPool : autoGradePool;
   const activeGradeSet = useMemo(() => new Set<number>(activeGradePool), [activeGradePool]);
 
-  const effectiveGameSize = Math.min(gameDezenasSize, Math.max(50, activeGradePool.length || 50));
+  const isSurpresinha = inputMode === 'surpresinha';
+  const hasImportedGames =
+    inputMode === 'importar' && Boolean(importedGames && importedGames.length > 0);
+
+  const effectiveGameSize = isSurpresinha
+    ? gameDezenasSize
+    : Math.min(gameDezenasSize, Math.max(50, activeGradePool.length || 50));
+
+  const comparisonPool = useMemo(
+    () =>
+      isSurpresinha
+        ? Array.from({ length: TOTAL_NUMBERS }, (_, i) => i)
+        : activeGradePool.length >= 50
+          ? activeGradePool
+          : autoGradePool,
+    [isSurpresinha, activeGradePool, autoGradePool]
+  );
+
+  const minMaxSim = useMemo(
+    () =>
+      simulateAlternativaMinMax({
+        gradeSize: isSurpresinha ? TOTAL_NUMBERS : activeGradePool.length || gradePoolSize,
+        gameSize: effectiveGameSize,
+        scope: simScope,
+        seed: simSeed,
+        activeGradeNums: isSurpresinha ? comparisonPool : activeGradePool,
+        historicalDraws: activeDraws,
+      }),
+    [
+      isSurpresinha,
+      comparisonPool,
+      activeGradePool,
+      gradePoolSize,
+      effectiveGameSize,
+      simScope,
+      simSeed,
+      activeDraws,
+    ]
+  );
 
   const generatedAlternativaGames = useMemo<AlternativaGameItem[]>(() => {
-    if (inputMode === 'importar' && importedGames && importedGames.length > 0) {
+    if (hasImportedGames && importedGames) {
       return importedGames;
     }
 
     const pool =
-      inputMode === 'surpresinha'
-        ? Array.from({ length: TOTAL_NUMBERS }, (_, i) => i)
+      isSurpresinha
+        ? comparisonPool
         : activeGradePool.length >= effectiveGameSize
           ? activeGradePool
           : autoGradePool;
 
-    const games: AlternativaGameItem[] = [];
-    for (let i = 0; i < gameCount; i++) {
-      // Deterministic-feeling seeded shuffle based on generationSeed + index
-      const copy = [...pool];
-      let s = (generationSeed + 1) * 2654435761 + (i + 1) * 1597334677;
-      for (let j = copy.length - 1; j > 0; j--) {
-        s = (s * 1664525 + 1013904223) >>> 0;
-        const k = s % (j + 1);
-        const tmp = copy[j];
-        copy[j] = copy[k];
-        copy[k] = tmp;
-      }
-      const nums = copy.slice(0, effectiveGameSize).sort((a, b) => a - b);
-      games.push({
-        id: `alt-${generationSeed}-${i + 1}`,
-        titulo: `${inputMode === 'surpresinha' ? 'Surpresinha' : 'Alternativa'} #${i + 1} (${nums.length} nº)`,
-        nums,
-      });
-    }
-    return games;
+    const batches = generateAlternativaBatch({
+      pool,
+      gameSize: effectiveGameSize,
+      gameCount,
+      generationSeed,
+      useDisjoint: inputMode === 'estrategia',
+    });
+
+    return batches.map((nums, i) => ({
+      id: `alt-${generationSeed}-${i + 1}`,
+      titulo: `${inputMode === 'surpresinha' ? 'Surpresinha' : 'Alternativa'} #${i + 1} (${nums.length} nº)`,
+      nums,
+    }));
   }, [
     inputMode,
     importedGames,
+    comparisonPool,
     activeGradePool,
     autoGradePool,
     effectiveGameSize,
     gameCount,
     generationSeed,
   ]);
+
+  const roiComparison = useMemo(
+    () =>
+      compareAlternativaSizesROI({
+        pool: comparisonPool,
+        draws: activeDraws,
+        gameCount,
+        generationSeed,
+        useDisjoint: inputMode !== 'surpresinha',
+      }),
+    [comparisonPool, activeDraws, gameCount, generationSeed, inputMode]
+  );
+
+  const currentGuarantee = useMemo(
+    () =>
+      evaluateAlternativaGuarantee({
+        gradeSize: isSurpresinha
+          ? TOTAL_NUMBERS
+          : activeGradePool.length || gradePoolSize,
+        gameSize: effectiveGameSize,
+        gameCount: generatedAlternativaGames.length,
+        useDisjoint: inputMode === 'estrategia',
+        games: generatedAlternativaGames.map((g) => g.nums),
+        poolNums: comparisonPool,
+      }),
+    [
+      isSurpresinha,
+      activeGradePool.length,
+      gradePoolSize,
+      effectiveGameSize,
+      generatedAlternativaGames,
+      inputMode,
+      comparisonPool,
+    ]
+  );
 
   const simulationResults = useMemo(() => {
     const totalInvestment =
@@ -382,19 +431,28 @@ export function AlternativaTab({
       });
     }
 
-    const drawSets = activeDraws.map((d) => new Set(d.dezenas));
+    const drawStamp = new Int32Array(TOTAL_NUMBERS);
+    const drawCount = activeDraws.length;
 
-    for (const game of generatedAlternativaGames) {
+    for (let gIdx = 0; gIdx < generatedAlternativaGames.length; gIdx++) {
+      const game = generatedAlternativaGames[gIdx];
       let sumHits = 0;
-      let minH = activeDraws.length > 0 ? 20 : 0;
+      let minH = drawCount > 0 ? 20 : 0;
       let maxH = 0;
       let gamePrize = 0;
       let premiados = 0;
 
-      for (const drawSet of drawSets) {
+      // Fast lookup per game across draws by marking game numbers once
+      const token = gIdx + 1;
+      for (let k = 0; k < game.nums.length; k++) {
+        drawStamp[game.nums[k]] = token;
+      }
+
+      for (let dIdx = 0; dIdx < drawCount; dIdx++) {
+        const dez = activeDraws[dIdx].dezenas;
         let hits = 0;
-        for (let k = 0; k < game.nums.length; k++) {
-          if (drawSet.has(game.nums[k])) hits++;
+        for (let k = 0; k < dez.length; k++) {
+          if (drawStamp[dez[k]] === token) hits++;
         }
         sumHits += hits;
         if (hits < minH) minH = hits;
@@ -437,6 +495,15 @@ export function AlternativaTab({
     () => (plottedGame ? new Set<number>(plottedGame.nums) : null),
     [plottedGame]
   );
+
+  useEffect(() => {
+    if (
+      plottedGame &&
+      !generatedAlternativaGames.some((g) => g.id === plottedGame.id)
+    ) {
+      setPlottedGame(null);
+    }
+  }, [generatedAlternativaGames, plottedGame]);
 
   function handleToggleCellInGrade(n: number) {
     setInspectedNum(n);
@@ -482,11 +549,16 @@ export function AlternativaTab({
 
   function handleSaveAllAlternativaGames() {
     if (generatedAlternativaGames.length === 0) return;
+    const poolContext = hasImportedGames
+      ? 'importado'
+      : isSurpresinha
+        ? 'Surpresinha 100 nº'
+        : `grade ${activeGradePool.length} nº`;
     const toSave = generatedAlternativaGames.map((g) => ({
       titulo: g.titulo,
       nums: g.nums,
       origem: 'manual' as SavedGameOrigin,
-      nota: `Alternativa (${g.nums.length} dezenas/jogo · grade ${activeGradePool.length} nº)`,
+      nota: `Alternativa (${g.nums.length} dezenas/jogo · ${poolContext})`,
     }));
     onSaveManyGames(toSave);
     onNotify(`${toSave.length} jogos da Alternativa salvos em Meus Jogos.`, 'success');
@@ -575,6 +647,16 @@ export function AlternativaTab({
 
   const inspectedStat = inspectedNum !== null ? analysis.numberStats[inspectedNum] : null;
   const activeCostPerDraw = generatedAlternativaGames.length * 1.0;
+
+  const gameSizeSummary = useMemo(() => {
+    const sizes = generatedAlternativaGames.map((g) => g.nums.length);
+    if (sizes.length === 0) {
+      return { min: effectiveGameSize, max: effectiveGameSize, uniform: true };
+    }
+    const min = Math.min(...sizes);
+    const max = Math.max(...sizes);
+    return { min, max, uniform: min === max };
+  }, [generatedAlternativaGames, effectiveGameSize]);
 
   return (
     <div className="space-y-6">
@@ -692,10 +774,19 @@ export function AlternativaTab({
               Grade / Dezenas por jogo
             </div>
             <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
-              {activeGradePool.length} <span className="text-slate-300 font-normal">/</span>{' '}
-              {effectiveGameSize}
+              {hasImportedGames ? 'Import.' : isSurpresinha ? 100 : activeGradePool.length}{' '}
+              <span className="text-slate-300 font-normal">/</span>{' '}
+              {gameSizeSummary.uniform
+                ? gameSizeSummary.min
+                : `${gameSizeSummary.min}–${gameSizeSummary.max}`}
             </div>
-            <div className="text-[11px] text-slate-400">50–100 grade · 50–90 jogo</div>
+            <div className="text-[11px] text-slate-400">
+              {hasImportedGames
+                ? `${generatedAlternativaGames.length} jogo(s) colado(s)`
+                : isSurpresinha
+                  ? 'Surpresinha (00–99) · 50–90 jogo'
+                  : '50–100 grade · 50–90 jogo'}
+            </div>
           </div>
 
           <div className="py-3 pl-3 sm:pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
@@ -952,7 +1043,7 @@ export function AlternativaTab({
                         type="button"
                         onClick={() => {
                           setIsCustomPool(false);
-                          setGradePoolSize(85);
+                          setGradePoolSize(Math.max(85, gameDezenasSize));
                         }}
                         className="text-[#B04A00] hover:underline underline-offset-2 shrink-0"
                       >
@@ -1164,69 +1255,78 @@ export function AlternativaTab({
               {inputMode !== 'importar' ? (
                 <div className="space-y-4">
                   {/* Dezenas na grade */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <label
-                        htmlFor="alt-grade-input"
-                        className="text-xs font-semibold text-[#141923]"
-                      >
-                        Dezenas na grade (50–100)
-                      </label>
-                      <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = Math.max(50, Math.max(gameDezenasSize, gradePoolSize - 1));
-                            setIsCustomPool(false);
-                            setGradePoolSize(next);
-                          }}
-                          disabled={gradePoolSize <= Math.max(50, gameDezenasSize)}
-                          aria-label="Diminuir dezenas na grade"
-                          className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
-                        >
-                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <input
-                          id="alt-grade-input"
-                          type="number"
-                          min={50}
-                          max={100}
-                          value={activeGradePool.length}
-                          onChange={(e) => {
-                            const v = clampInt(Number(e.target.value), 50, 100, 85);
-                            setIsCustomPool(false);
-                            setGradePoolSize(Math.max(v, gameDezenasSize));
-                          }}
-                          className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = Math.min(100, gradePoolSize + 1);
-                            setIsCustomPool(false);
-                            setGradePoolSize(next);
-                          }}
-                          disabled={gradePoolSize >= 100}
-                          aria-label="Aumentar dezenas na grade"
-                          className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
+                  {isSurpresinha ? (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 flex items-center justify-between gap-2">
+                      <span>Grade ativa (Surpresinha):</span>
+                      <strong className="font-mono text-[#141923]">100 dezenas (00–99)</strong>
                     </div>
-                    <input
-                      type="range"
-                      min={50}
-                      max={100}
-                      value={activeGradePool.length}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setIsCustomPool(false);
-                        setGradePoolSize(Math.max(val, gameDezenasSize));
-                      }}
-                      className="w-full accent-[#EA6A00]"
-                    />
-                  </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="alt-grade-input"
+                          className="text-xs font-semibold text-[#141923]"
+                        >
+                          Dezenas na grade (50–100)
+                        </label>
+                        <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentLen = activeGradePool.length || gradePoolSize;
+                              const next = Math.max(50, Math.max(gameDezenasSize, currentLen - 1));
+                              setIsCustomPool(false);
+                              setGradePoolSize(next);
+                            }}
+                            disabled={(activeGradePool.length || gradePoolSize) <= Math.max(50, gameDezenasSize)}
+                            aria-label="Diminuir dezenas na grade"
+                            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <input
+                            id="alt-grade-input"
+                            type="number"
+                            min={50}
+                            max={100}
+                            value={activeGradePool.length}
+                            onChange={(e) => {
+                              const v = clampInt(Number(e.target.value), 50, 100, 85);
+                              setIsCustomPool(false);
+                              setGradePoolSize(Math.max(v, gameDezenasSize));
+                            }}
+                            className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentLen = activeGradePool.length || gradePoolSize;
+                              const next = Math.min(100, currentLen + 1);
+                              setIsCustomPool(false);
+                              setGradePoolSize(next);
+                            }}
+                            disabled={(activeGradePool.length || gradePoolSize) >= 100}
+                            aria-label="Aumentar dezenas na grade"
+                            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={50}
+                        max={100}
+                        value={activeGradePool.length}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          setIsCustomPool(false);
+                          setGradePoolSize(Math.max(val, gameDezenasSize));
+                        }}
+                        className="w-full accent-[#EA6A00]"
+                      />
+                    </div>
+                  )}
 
                   {/* Dezenas por jogo */}
                   <div className="space-y-2">
@@ -1309,15 +1409,236 @@ export function AlternativaTab({
                     </div>
                   </div>
 
+                  {/* Simulador mínimo e máximo de jogos para premiar */}
+                  <div
+                    aria-label="Simulador mínimo e máximo de jogos para premiar"
+                    className="rounded-lg border border-slate-200 bg-slate-50/75 p-3 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-xs font-bold text-[#141923]">
+                          Simulador: jogos para premiar (mín. e máx.)
+                        </h3>
+                        <p className="text-[11px] text-slate-500 tabular-nums">
+                          Grade {minMaxSim.gradeSize} nº · {minMaxSim.gameSize} nº/jogo (exclui{' '}
+                          {minMaxSim.excludedPerGame} nº) · {minMaxSim.trials} sorteios simulados
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSimSeed((s) => s + 1)}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#141923] bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                        Simular
+                      </button>
+                    </div>
+
+                    <div
+                      role="radiogroup"
+                      aria-label="Cenário do simulador de jogos"
+                      className="grid grid-cols-2 p-0.5 bg-slate-200/70 rounded-md text-[11px]"
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={simScope === 'grade20'}
+                        onClick={() => setSimScope('grade20')}
+                        className={`py-1 px-2 rounded font-semibold transition-colors ${
+                          simScope === 'grade20'
+                            ? 'bg-white text-[#141923] shadow-2xs'
+                            : 'text-slate-600 hover:text-[#141923]'
+                        }`}
+                      >
+                        Se 20 na grade ({minMaxSim.gradeSize})
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={simScope === 'universo100'}
+                        onClick={() => setSimScope('universo100')}
+                        className={`py-1 px-2 rounded font-semibold transition-colors ${
+                          simScope === 'universo100'
+                            ? 'bg-white text-[#141923] shadow-2xs'
+                            : 'text-slate-600 hover:text-[#141923]'
+                        }`}
+                      >
+                        Sorteio geral (100 nº)
+                      </button>
+                    </div>
+
+                    <div className="overflow-x-auto bg-white border border-slate-200 rounded-md">
+                      <table className="w-full text-[11px] border-collapse font-mono tabular-nums">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-[10px] font-sans text-slate-500 bg-slate-50/70">
+                            <th className="py-1.5 px-2 text-left font-semibold">Prêmio</th>
+                            <th className="py-1.5 px-1.5 text-right font-semibold">Mín.</th>
+                            <th className="py-1.5 px-1.5 text-right font-semibold">Méd.</th>
+                            <th className="py-1.5 px-1.5 text-right font-semibold">Máx.</th>
+                            <th className="py-1.5 px-2 text-right font-semibold">
+                              {simScope === 'grade20' ? '1 jogo' : 'Na grade'}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {minMaxSim.tiers
+                            .filter((t) => t.isPaid)
+                            .map((tier) => {
+                              const oneIn =
+                                tier.singleGameProb > 0
+                                  ? Math.round(1 / tier.singleGameProb)
+                                  : Infinity;
+                              const canApplyMax = tier.maxGames <= 200;
+                              const canApplyMin = tier.minGames <= 200;
+                              return (
+                                <tr key={tier.hits} className="hover:bg-slate-50/80">
+                                  <td className="py-1.5 px-2 font-sans">
+                                    <span className="font-mono font-bold text-[#141923]">
+                                      {tier.hits} pts
+                                    </span>
+                                    <span className="block text-[10px] text-[#15803D] font-mono">
+                                      {formatCurrencyBRL(tier.prizeValue)}
+                                    </span>
+                                  </td>
+                                  <td className="py-1.5 px-1.5 text-right">
+                                    {canApplyMin ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setGameCount(tier.minGames)}
+                                        title={`Aplicar ${tier.minGames} jogo(s)`}
+                                        className="font-bold text-[#141923] hover:text-[#EA6A00] underline decoration-dotted underline-offset-2"
+                                      >
+                                        {tier.minGames.toLocaleString('pt-BR')}
+                                      </button>
+                                    ) : (
+                                      <span className="font-bold text-[#141923]">
+                                        {tier.minGames.toLocaleString('pt-BR')}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-1.5 px-1.5 text-right text-slate-600">
+                                    {tier.avgGames.toLocaleString('pt-BR')}
+                                  </td>
+                                  <td className="py-1.5 px-1.5 text-right">
+                                    {canApplyMax ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setGameCount(tier.maxGames)}
+                                        title={`Aplicar ${tier.maxGames} jogo(s)`}
+                                        className={`font-bold underline decoration-dotted underline-offset-2 ${
+                                          tier.guaranteedMaxGames !== null
+                                            ? 'text-[#15803D]'
+                                            : 'text-[#141923] hover:text-[#EA6A00]'
+                                        }`}
+                                      >
+                                        {tier.maxGames.toLocaleString('pt-BR')}
+                                      </button>
+                                    ) : (
+                                      <span className="font-bold text-[#141923]">
+                                        {tier.maxGames.toLocaleString('pt-BR')}
+                                      </span>
+                                    )}
+                                    {tier.guaranteedMaxGames !== null && (
+                                      <span className="block text-[9px] font-sans font-semibold text-[#15803D]">
+                                        100% gar.
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-1.5 px-2 text-right text-[10px] text-slate-500">
+                                    {simScope === 'grade20' ? (
+                                      <>
+                                        <span>
+                                          {(tier.singleGameProb * 100)
+                                            .toFixed(tier.singleGameProb >= 0.1 ? 1 : 2)
+                                            .replace('.', ',')}
+                                          %
+                                        </span>
+                                        {Number.isFinite(oneIn) && (
+                                          <span className="block text-[9px] text-slate-400">
+                                            1 em {oneIn.toLocaleString('pt-BR')}
+                                          </span>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>
+                                          {(tier.gradeCaptureProb * 100)
+                                            .toFixed(tier.gradeCaptureProb >= 0.1 ? 1 : 2)
+                                            .replace('.', ',')}
+                                          %
+                                        </span>
+                                        {minMaxSim.historicalDrawsCount > 0 && (
+                                          <span className="block text-[9px] text-slate-400">
+                                            {tier.historicalPoolCaptures}/
+                                            {minMaxSim.historicalDrawsCount} conc.
+                                          </span>
+                                        )}
+                                      </>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                      <span className="tabular-nums">
+                        Qualquer prêmio (≥{minMaxSim.lowestPaidTier} pts):{' '}
+                        <strong className="text-[#141923]">
+                          mín. {minMaxSim.anyPaidMinGames.toLocaleString('pt-BR')}
+                        </strong>{' '}
+                        ·{' '}
+                        <strong
+                          className={
+                            minMaxSim.anyPaidGuaranteedMax !== null
+                              ? 'text-[#15803D]'
+                              : 'text-[#141923]'
+                          }
+                        >
+                          máx. {minMaxSim.anyPaidMaxGames.toLocaleString('pt-BR')} jogos
+                        </strong>
+                        {minMaxSim.anyPaidGuaranteedMax !== null ? ' (100% garantido)' : ''}
+                      </span>
+                      {minMaxSim.anyPaidMaxGames <= 200 && (
+                        <button
+                          type="button"
+                          onClick={() => setGameCount(minMaxSim.anyPaidMaxGames)}
+                          className="px-2 py-0.5 font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Aplicar {minMaxSim.anyPaidMaxGames}{' '}
+                          {minMaxSim.anyPaidMaxGames === 1 ? 'jogo' : 'jogos'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Quantidade de jogos */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#141923]">
+                      <label
+                        htmlFor="alt-game-count-input"
+                        className="text-xs font-semibold text-[#141923]"
+                      >
                         Quantidade de jogos
-                      </span>
-                      <span className="font-mono text-xs font-bold text-[#141923] tabular-nums">
-                        {gameCount} {gameCount === 1 ? 'jogo' : 'jogos'} ({formatCurrencyBRL(gameCount)})
-                      </span>
+                      </label>
+                      <div className="inline-flex items-center gap-2">
+                        <input
+                          id="alt-game-count-input"
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={gameCount}
+                          onChange={(e) =>
+                            setGameCount(clampInt(Number(e.target.value), 1, 200, 10))
+                          }
+                          className="w-14 py-0.5 text-center text-xs font-mono font-bold tabular-nums text-[#141923] border border-slate-200 rounded-md bg-white focus:border-[#EA6A00] focus:outline-none"
+                        />
+                        <span className="font-mono text-xs font-bold text-[#141923] tabular-nums">
+                          ({formatCurrencyBRL(gameCount)})
+                        </span>
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {[1, 5, 10, 15, 20, 30, 50].map((cnt) => (
@@ -1334,6 +1655,174 @@ export function AlternativaTab({
                           {cnt}
                         </button>
                       ))}
+                    </div>
+                  </div>
+
+                  {/* Garantia em tempo real para (Dezenas na grade + Dezenas/jogo + Total de jogos) */}
+                  <div
+                    aria-label="Garantia para a combinação atual"
+                    className={`rounded-lg border p-3 space-y-2.5 ${
+                      currentGuarantee.guaranteedPrizeInGrade > 0
+                        ? 'border-[#86EFAC] bg-[#F0FDF4]/70'
+                        : 'border-slate-200 bg-slate-50/75'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#141923]">
+                          <ShieldCheck
+                            className={`h-3.5 w-3.5 shrink-0 ${
+                              currentGuarantee.guaranteedPrizeInGrade > 0
+                                ? 'text-[#15803D]'
+                                : 'text-[#EA6A00]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {currentGuarantee.useDisjoint
+                              ? currentGuarantee.guaranteedPrizeInGrade > 0
+                                ? `Prêmio garantido na grade: ${currentGuarantee.guaranteedMinHitsInGrade}+ acertos (${formatCurrencyBRL(currentGuarantee.guaranteedPrizeInGrade)} mín.)`
+                                : `Garantia na grade: mínimo de ${currentGuarantee.guaranteedMinHitsInGrade} acertos`
+                              : 'Cobertura atual (Surpresinha)'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5 tabular-nums">
+                          {currentGuarantee.useDisjoint ? (
+                            <>
+                              Com <strong>{currentGuarantee.gameCount}</strong>{' '}
+                              {currentGuarantee.gameCount === 1 ? 'jogo' : 'jogos'} de{' '}
+                              <strong>{currentGuarantee.gameSize}</strong> nº na grade de{' '}
+                              <strong>{currentGuarantee.gradeSize}</strong> nº (se as 20 sorteadas caírem na grade).
+                              {currentGuarantee.excludedPerGame > 0 &&
+                                ` ${currentGuarantee.disjointGamesUsed} de ${currentGuarantee.maxDisjointGames} exclusões disjuntas ativas.`}
+                            </>
+                          ) : (
+                            <>
+                              {currentGuarantee.gameCount}{' '}
+                              {currentGuarantee.gameCount === 1 ? 'jogo aleatório' : 'jogos aleatórios'}{' '}
+                              de <strong>{currentGuarantee.gameSize}</strong> nº em 100 dezenas (piso por jogo:{' '}
+                              {currentGuarantee.guaranteedMinHitsUniversal} pts). Use &ldquo;Da grade&rdquo; para garantia combinatória.
+                            </>
+                          )}
+                        </p>
+                      </div>
+
+                      {currentGuarantee.nextGuaranteeTarget && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGameCount(currentGuarantee.nextGuaranteeTarget!.totalGamesNeeded)
+                          }
+                          className="px-2 py-1 text-[11px] font-semibold text-[#15803D] bg-white hover:bg-[#DCFCE7] border border-[#86EFAC] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Garantir {currentGuarantee.nextGuaranteeTarget.hits} pts (
+                          {currentGuarantee.nextGuaranteeTarget.totalGamesNeeded} jogos)
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="overflow-x-auto bg-white border border-slate-200 rounded-md">
+                      <table className="w-full text-[11px] border-collapse font-mono tabular-nums">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-[10px] font-sans text-slate-500 bg-slate-50/70">
+                            <th className="py-1.5 px-2 text-left font-semibold">Faixa</th>
+                            <th className="py-1.5 px-1.5 text-right font-semibold">
+                              Se 20 na grade ({currentGuarantee.gradeSize})
+                            </th>
+                            <th className="py-1.5 px-1.5 text-right font-semibold">
+                              Sorteio geral
+                            </th>
+                            <th className="py-1.5 px-2 text-right font-semibold">
+                              100% na grade
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {currentGuarantee.tiers.map((tier) => {
+                            const fmtProb = (p: number, guaranteed: boolean) => {
+                              if (guaranteed) return '100%';
+                              if (p >= 0.1) return `${(p * 100).toFixed(1).replace('.', ',')}%`;
+                              if (p >= 0.001) return `${(p * 100).toFixed(2).replace('.', ',')}%`;
+                              if (p > 0) return '<0,1%';
+                              return '0%';
+                            };
+                            return (
+                              <tr
+                                key={tier.hits}
+                                className={
+                                  tier.isGuaranteedInGrade && tier.isPaid
+                                    ? 'bg-[#F0FDF4]/60'
+                                    : !tier.isPaid
+                                      ? 'text-slate-400'
+                                      : 'hover:bg-slate-50/80'
+                                }
+                              >
+                                <td className="py-1.5 px-2 font-sans">
+                                  <span
+                                    className={`font-mono font-bold ${
+                                      tier.isPaid ? 'text-[#141923]' : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {tier.hits} pts
+                                  </span>
+                                  <span
+                                    className={`block text-[10px] font-mono ${
+                                      tier.isPaid ? 'text-[#15803D]' : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {tier.isPaid ? formatCurrencyBRL(tier.prizeValue) : 'Sem prêmio'}
+                                  </span>
+                                </td>
+                                <td className="py-1.5 px-1.5 text-right">
+                                  <span
+                                    className={`font-bold ${
+                                      tier.isGuaranteedInGrade
+                                        ? 'text-[#15803D]'
+                                        : tier.isPaid
+                                          ? 'text-[#141923]'
+                                          : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {fmtProb(tier.grade20Prob, tier.isGuaranteedInGrade)}
+                                  </span>
+                                </td>
+                                <td className="py-1.5 px-1.5 text-right">
+                                  {fmtProb(
+                                    tier.universo100Prob,
+                                    tier.isGuaranteedInGrade &&
+                                      currentGuarantee.gradeSize >= TOTAL_NUMBERS
+                                  )}
+                                </td>
+                                <td className="py-1.5 px-2 text-right font-sans">
+                                  {tier.isGuaranteedInGrade ? (
+                                    <span className="font-semibold text-[#15803D]">
+                                      Garantido
+                                    </span>
+                                  ) : tier.gamesNeededForGuarantee !== null &&
+                                    tier.gamesNeededForGuarantee <= 200 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setGameCount(tier.gamesNeededForGuarantee!)
+                                      }
+                                      className="font-semibold text-[#B04A00] hover:underline underline-offset-2"
+                                    >
+                                      +{tier.missingGamesForGuarantee} ({tier.gamesNeededForGuarantee}{' '}
+                                      jogos)
+                                    </button>
+                                  ) : tier.gamesNeededForGuarantee !== null ? (
+                                    <span className="text-slate-500 font-mono">
+                                      {tier.gamesNeededForGuarantee} jogos
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
 
@@ -1363,6 +1852,7 @@ export function AlternativaTab({
                             setIsCustomPool(true);
                             setCustomPool(arr);
                             setGradePoolSize(arr.length);
+                            setGameDezenasSize((cur) => Math.min(cur, arr.length));
                           }
                         }}
                         className="hover:text-[#141923] underline underline-offset-2"
@@ -1462,7 +1952,9 @@ export function AlternativaTab({
             <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-slate-200 pb-4">
               {([20, 19, 18, 17] as const).map((hits, idx) => {
                 const count = simulationResults.hitStats[hits] || 0;
-                const unitPrize = getAlternativaPrize(effectiveGameSize, hits);
+                const unitPrize = gameSizeSummary.uniform
+                  ? getAlternativaPrize(gameSizeSummary.min, hits)
+                  : null;
                 const borderCls =
                   idx < 2
                     ? 'border-b lg:border-b-0 border-r border-slate-200'
@@ -1484,23 +1976,211 @@ export function AlternativaTab({
                     </div>
                     <div
                       className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold ${
-                        count > 0 && unitPrize > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                        count > 0 && (unitPrize === null || unitPrize > 0)
+                          ? 'text-[#15803D]'
+                          : 'text-[#141923]'
                       }`}
                     >
                       {count}×
                     </div>
                     <div className="text-[11px] text-slate-400 font-mono tabular-nums">
-                      {unitPrize > 0 ? `${formatCurrencyBRL(unitPrize)} / bilhete` : 'Sem prêmio nesta faixa'}
+                      {unitPrize === null
+                        ? 'Conforme tamanho do jogo'
+                        : unitPrize > 0
+                          ? `${formatCurrencyBRL(unitPrize)} / bilhete`
+                          : 'Sem prêmio nesta faixa'}
                     </div>
                   </div>
                 );
               })}
             </div>
 
+            {/* Comparador automático de ROI por tamanho (50 a 90 dezenas) */}
+            <div className="border-b border-slate-200 pb-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-[#141923] inline-flex items-center gap-1.5">
+                    <TrendingUp className="h-3.5 w-3.5 text-[#EA6A00]" aria-hidden="true" />
+                    Comparador automático de ROI por tamanho (50 a 90 dezenas)
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 tabular-nums">
+                    Testando {roiComparison.gameCount}{' '}
+                    {roiComparison.gameCount === 1 ? 'jogo' : 'jogos'}/concurso na{' '}
+                    {inputMode === 'surpresinha'
+                      ? 'Surpresinha (100 nº)'
+                      : `grade atual (${roiComparison.poolSize} nº)`}{' '}
+                    nos últimos {roiComparison.drawsCount.toLocaleString('pt-BR')} concursos. Clique na linha para aplicar.
+                  </p>
+                </div>
+
+                {(roiComparison.bestRoiSize !== null || roiComparison.mostFrequentSize !== null) && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    {roiComparison.bestRoiSize !== null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGameDezenasSize(roiComparison.bestRoiSize!);
+                          setInputMode((m) => (m === 'importar' ? 'estrategia' : m));
+                        }}
+                        className="px-2 py-1 rounded-md font-semibold bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC] hover:bg-[#DCFCE7] transition-colors whitespace-nowrap"
+                      >
+                        Melhor ROI: {roiComparison.bestRoiSize} nº
+                      </button>
+                    )}
+                    {roiComparison.mostFrequentSize !== null &&
+                      roiComparison.mostFrequentSize !== roiComparison.bestRoiSize && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGameDezenasSize(roiComparison.mostFrequentSize!);
+                            setInputMode((m) => (m === 'importar' ? 'estrategia' : m));
+                          }}
+                          className="px-2 py-1 rounded-md font-semibold bg-[#FFF4EB] text-[#B04A00] border border-[#FED7AA] hover:bg-[#FFEDD5] transition-colors whitespace-nowrap"
+                        >
+                          Mais prêmios: {roiComparison.mostFrequentSize} nº
+                        </button>
+                      )}
+                  </div>
+                )}
+              </div>
+
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <table className="w-full text-xs border-collapse font-mono tabular-nums">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                      <th className="py-2 pr-3 text-left font-medium">Dezenas / jogo</th>
+                      <th className="py-2 px-2.5 text-right font-medium">Conc. premiados</th>
+                      <th className="py-2 px-2.5 text-right font-medium">Bilhetes (20/19/18/17)</th>
+                      <th className="py-2 px-2.5 text-right font-medium">Retorno</th>
+                      <th className="py-2 px-2.5 text-right font-medium">Líquido</th>
+                      <th className="py-2 pl-2.5 text-right font-medium">ROI</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {roiComparison.rows.map((row) => {
+                      const isActive =
+                        inputMode !== 'importar' && effectiveGameSize === row.gameSize;
+                      const isBestRoi = roiComparison.bestRoiSize === row.gameSize;
+                      const isMostFreq = roiComparison.mostFrequentSize === row.gameSize;
+
+                      if (!row.eligible) {
+                        return (
+                          <tr key={row.gameSize} className="text-slate-400 bg-slate-50/40">
+                            <td className="py-2 pr-3 font-sans">
+                              <span className="font-mono font-semibold">{row.gameSize}</span> dezenas
+                            </td>
+                            <td colSpan={5} className="py-2 px-2.5 text-right font-sans text-[11px]">
+                              Grade atual tem {roiComparison.poolSize} nº ·{' '}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsCustomPool(false);
+                                  setGradePoolSize(row.gameSize);
+                                  setGameDezenasSize(row.gameSize);
+                                  setInputMode('estrategia');
+                                }}
+                                className="text-[#B04A00] hover:underline underline-offset-2 font-medium"
+                              >
+                                Expandir grade para {row.gameSize}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return (
+                        <tr
+                          key={row.gameSize}
+                          onClick={() => {
+                            setGameDezenasSize(row.gameSize);
+                            if (inputMode === 'importar') setInputMode('estrategia');
+                          }}
+                          className={`cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-[#FFF4EB]/80 font-bold text-[#141923]'
+                              : isBestRoi
+                                ? 'bg-[#F0FDF4]/55 hover:bg-[#F0FDF4]'
+                                : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <td className="py-2 pr-3 font-sans whitespace-nowrap">
+                            <span className="font-mono font-bold text-[#141923]">
+                              {row.gameSize}
+                            </span>{' '}
+                            dezenas
+                            {isActive && (
+                              <span className="ml-1.5 text-[10px] font-semibold text-[#EA6A00]">
+                                (Ativo)
+                              </span>
+                            )}
+                            {isBestRoi && (
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#DCFCE7] text-[#15803D]">
+                                Melhor ROI
+                              </span>
+                            )}
+                            {isMostFreq && !isBestRoi && (
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-[#141923]">
+                                Mais prêmios
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2.5 text-right whitespace-nowrap">
+                            <span className={row.contestsWithPrize > 0 ? 'text-[#141923] font-semibold' : 'text-slate-400'}>
+                              {row.contestsWithPrize}/{roiComparison.drawsCount}
+                            </span>
+                            <span className="text-[10px] text-slate-400 ml-1">
+                              ({row.hitRatePct.toFixed(1).replace('.', ',')}%)
+                            </span>
+                          </td>
+                          <td className="py-2 px-2.5 text-right whitespace-nowrap">
+                            <span className={row.premiadosCount > 0 ? 'font-semibold text-[#15803D]' : 'text-slate-400'}>
+                              {row.premiadosCount}×
+                            </span>
+                            <span className="text-[10px] text-slate-400 ml-1">
+                              (
+                              {[
+                                getAlternativaPrize(row.gameSize, 20) > 0 ? row.hits20 : '—',
+                                getAlternativaPrize(row.gameSize, 19) > 0 ? row.hits19 : '—',
+                                getAlternativaPrize(row.gameSize, 18) > 0 ? row.hits18 : '—',
+                                getAlternativaPrize(row.gameSize, 17) > 0 ? row.hits17 : '—',
+                              ].join('/')}
+                              )
+                            </span>
+                          </td>
+                          <td className="py-2 px-2.5 text-right text-[#15803D] whitespace-nowrap">
+                            {formatCurrencyBRL(row.totalPrizes)}
+                          </td>
+                          <td
+                            className={`py-2 px-2.5 text-right whitespace-nowrap ${
+                              row.netProfit >= 0 ? 'text-[#15803D] font-semibold' : 'text-slate-500'
+                            }`}
+                          >
+                            {row.netProfit >= 0 ? '+' : ''}
+                            {formatCurrencyBRL(row.netProfit)}
+                          </td>
+                          <td
+                            className={`py-2 pl-2.5 text-right font-bold whitespace-nowrap ${
+                              row.roiPct >= 100
+                                ? 'text-[#15803D]'
+                                : row.roiPct > 0
+                                  ? 'text-[#141923]'
+                                  : 'text-slate-400'
+                            }`}
+                          >
+                            {row.roiPct.toFixed(1).replace('.', ',')}%
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             {/* Prize table */}
             <div>
               <h3 className="text-xs font-semibold text-[#141923] mb-2">
-                Tabela oficial — Loterias Alternativa (clique na linha para aplicar)
+                Tabela oficial — Loterias Alternativa (clique na linha para aplicar; tamanhos intermediários usam a faixa inferior)
               </h3>
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                 <table className="w-full text-xs border-collapse font-mono tabular-nums">
@@ -1679,7 +2359,13 @@ export function AlternativaTab({
                         {g.nums.length === BET_SIZE && (
                           <button
                             type="button"
-                            onClick={() => onLoadInVolante(g.nums, g.titulo)}
+                            onClick={() =>
+                              onLoadInVolante(g.nums, g.titulo, {
+                                origemLabel: 'Alternativa',
+                                saveOrigin: 'manual',
+                                nota: `Alternativa (${g.nums.length} nº)`,
+                              })
+                            }
                             className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
                           >
                             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

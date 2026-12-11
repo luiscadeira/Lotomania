@@ -25,6 +25,7 @@ import type {
   FechamentoResult,
   SavedGameOrigin,
   TicketFillItem,
+  VolanteLoadMeta,
 } from '../types/lotomania';
 import type { AnalysisWindow, HistoricalDraw } from '../utils/analyzer';
 import { ANALYSIS_WINDOWS, analyzeDraws } from '../utils/analyzer';
@@ -123,7 +124,7 @@ interface Pontos19TabProps {
   localDrawHistory: DrawRecord[];
   betPrice: number;
   onChangeBetPrice: (price: number) => void;
-  onLoadInVolante: (nums: number[], label: string) => void;
+  onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
   onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin) => void;
   onSaveManyGames: (
     games: { titulo: string; nums: number[]; origem: SavedGameOrigin; nota?: string }[]
@@ -2840,7 +2841,12 @@ export function Pontos19Tab({
                         onClick={() =>
                           onLoadInVolante(
                             game.nums,
-                            `19 pts (${effectiveV}×${backtest.games.length}) — ${game.titulo}`
+                            `19 pts (${effectiveV}×${backtest.games.length}) — ${game.titulo}`,
+                            {
+                              origemLabel: '19 pontos',
+                              saveOrigin: 'fechamento',
+                              nota: `19 pontos (${effectiveV} dezenas em ${backtest.games.length} jogos)`,
+                            }
                           )
                         }
                         className="inline-flex items-center gap-0.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap"

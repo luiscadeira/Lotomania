@@ -9,34 +9,41 @@ import {
   ClipboardCheck,
   Copy,
   Dices,
+  Download,
   Eye,
   EyeOff,
   FlipHorizontal2,
   Grid2x2,
   History,
   Lock,
+  MessageCircle,
   Minus,
   MousePointerClick,
   Plus,
   RefreshCw,
   Shuffle,
   Trash2,
+  X,
 } from 'lucide-react';
 import type {
   DrawRecord,
   FechamentoPresetId,
   GeneratorFilters,
   GradeMode,
+  SavedGameOrigin,
   TabId,
   TicketFillItem,
   VolanteBrushMode,
+  VolanteSourceMeta,
 } from '../types/lotomania';
 import {
   BET_SIZE,
   FECHAMENTO_PRESETS,
   GRADE_OPTIONS,
   TOTAL_NUMBERS,
+  buildGamesExportText,
   calcularEstatisticas,
+  downloadTextFile,
   formatGameList,
   formatNum,
   getBorderEnds,
@@ -49,6 +56,13 @@ import { GeneratorFiltersPanel } from './GeneratorFiltersPanel';
 import { NumberMatrix } from './NumberMatrix';
 
 const QUICK_TARGET_COUNTS = [50, 55, 60, 65, 70, 75, 80] as const;
+
+const ORIGIN_CATEGORY_LABELS: Record<SavedGameOrigin, string> = {
+  principal: 'Principal',
+  espelho: 'Espelho',
+  fechamento: 'Fechamento',
+  manual: 'Manual',
+};
 
 interface VolanteTabProps {
   selected: Set<number>;
@@ -75,10 +89,22 @@ interface VolanteTabProps {
   onInvertSelection: () => void;
   onClearVolante: () => void;
   onCopyText: (text: string, label?: string) => void;
+  onNotify?: (text: string, kind?: 'success' | 'info' | 'warning') => void;
   savedGamesCount: number;
   isCurrentSelectionSaved: boolean;
-  onSaveGame: (titulo: string, nums: number[], origem: 'principal' | 'espelho') => void;
-  onSavePair: (principal: number[], espelho: number[]) => void;
+  sourceMeta: VolanteSourceMeta | null;
+  onClearSourceMeta: () => void;
+  onSaveGame: (
+    titulo: string,
+    nums: number[],
+    origem: SavedGameOrigin,
+    nota?: string
+  ) => void;
+  onSavePair: (
+    principal: number[],
+    espelho: number[],
+    customMeta?: { titulo?: string; saveOrigin?: SavedGameOrigin; nota?: string }
+  ) => void;
   onSendPoolToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
   onGoToTab: (tab: TabId) => void;
   onGoToConferidor: () => void;
@@ -110,8 +136,11 @@ export function VolanteTab({
   onInvertSelection,
   onClearVolante,
   onCopyText,
+  onNotify,
   savedGamesCount,
   isCurrentSelectionSaved,
+  sourceMeta,
+  onClearSourceMeta,
   onSaveGame,
   onSavePair,
   onSendPoolToFechamento,
@@ -126,11 +155,15 @@ export function VolanteTab({
   const [showRowColCounts, setShowRowColCounts] = useState(true);
   const [showComplementMatrix, setShowComplementMatrix] = useState(false);
   const [targetInput, setTargetInput] = useState(String(targetCount));
-  const [saveTitle, setSaveTitle] = useState('');
+  const [saveTitle, setSaveTitle] = useState(() => sourceMeta?.titulo ?? '');
 
   useEffect(() => {
     setTargetInput(String(targetCount));
   }, [targetCount]);
+
+  useEffect(() => {
+    setSaveTitle(sourceMeta?.titulo ?? '');
+  }, [sourceMeta]);
 
   function commitTargetInput(raw: string) {
     const parsed = Number.parseInt(raw.replace(/\D/g, ''), 10);
@@ -204,22 +237,28 @@ export function VolanteTab({
 
   const ticketPair = useMemo<TicketFillItem[]>(() => {
     if (principal.length !== BET_SIZE) return [];
+    const activeTitle = saveTitle.trim() || sourceMeta?.titulo;
     return [
       {
         id: 'volante-principal',
-        titulo: 'Jogo 1 · Principal',
-        subtitulo: 'Volante interativo · 50 dezenas',
+        titulo: activeTitle || 'Jogo 1 · Principal',
+        subtitulo: sourceMeta
+          ? `Origem: ${sourceMeta.origemLabel} · 50 dezenas`
+          : 'Volante interativo · 50 dezenas',
         nums: principal,
+        isMirror: sourceMeta?.saveOrigin === 'espelho',
       },
       {
         id: 'volante-espelho',
-        titulo: 'Jogo 2 · Aposta-Espelho',
-        subtitulo: 'Complemento do volante · 50 dezenas',
+        titulo: activeTitle ? `Espelho — ${activeTitle}` : 'Jogo 2 · Aposta-Espelho',
+        subtitulo: sourceMeta
+          ? `Complemento (${sourceMeta.origemLabel}) · 50 dezenas`
+          : 'Complemento do volante · 50 dezenas',
         nums: espelho,
         isMirror: true,
       },
     ];
-  }, [principal, espelho]);
+  }, [principal, espelho, saveTitle, sourceMeta]);
 
   const progressPct = Math.min(100, (selected.size / Math.max(1, targetCount)) * 100);
   const remaining = Math.max(0, targetCount - selected.size);
@@ -288,6 +327,37 @@ export function VolanteTab({
             style={{ transform: `scaleX(${progressPct / 100})` }}
           />
         </div>
+
+        {/* Loaded game origin & title banner */}
+        {sourceMeta && (
+          <div className="mb-3.5 px-3 py-2 rounded-lg bg-[#FFF8F1] border border-[#FED7AA] flex items-center justify-between gap-2">
+            <div className="min-w-0 text-xs leading-snug">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#141923]">
+                <span className="font-semibold text-[#B04A00]">
+                  De: {sourceMeta.origemLabel}
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className="font-semibold truncate">{sourceMeta.titulo}</span>
+              </div>
+              {sourceMeta.nota && (
+                <p className="text-[11px] text-slate-600 truncate mt-0.5">
+                  {sourceMeta.nota}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClearSourceMeta}
+              title="Desvincular nome e origem deste jogo"
+              aria-label="Desvincular origem"
+              className="p-1 text-slate-400 hover:text-[#141923] rounded-md shrink-0"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         {/* Target Total of Numbers Selector (1–100) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
@@ -771,6 +841,101 @@ export function VolanteTab({
           </button>
         </div>
 
+        {/* Selected numbers live field with Copiar / WhatsApp / .txt */}
+        <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="volante-selected-numbers-field"
+              className="text-xs font-semibold text-[#141923] tabular-nums"
+            >
+              Dezenas selecionadas na grade ({selectedSorted.length})
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={selectedSorted.length === 0}
+                onClick={() =>
+                  onCopyText(
+                    formatGameList(selectedSorted),
+                    `${selectedSorted.length} ${
+                      selectedSorted.length === 1 ? 'dezena copiada.' : 'dezenas copiadas.'
+                    }`
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+              >
+                <Copy className="h-3 w-3" aria-hidden="true" />
+                Copiar
+              </button>
+              <button
+                type="button"
+                disabled={selectedSorted.length === 0}
+                onClick={() => {
+                  const title =
+                    saveTitle.trim() ||
+                    sourceMeta?.titulo ||
+                    (selectedSorted.length === BET_SIZE
+                      ? 'Volante Lotomania (50 dezenas)'
+                      : `Volante Lotomania (${selectedSorted.length} dezenas)`);
+                  const waText = [
+                    `*${title}*`,
+                    ...(sourceMeta ? [`Origem: ${sourceMeta.origemLabel}`] : []),
+                    `Dezenas (${selectedSorted.length}):`,
+                    formatGameList(selectedSorted),
+                  ].join('\n');
+                  onCopyText(waText, 'Dezenas formatadas para WhatsApp copiadas.');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+              >
+                <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                WhatsApp
+              </button>
+              <button
+                type="button"
+                disabled={selectedSorted.length === 0}
+                onClick={() => {
+                  const title =
+                    saveTitle.trim() ||
+                    sourceMeta?.titulo ||
+                    `Volante Lotomania (${selectedSorted.length} dezenas)`;
+                  const content = buildGamesExportText(
+                    'SISTEMA LOTOMANIA — VOLANTE INTERATIVO',
+                    [
+                      {
+                        titulo: title,
+                        nums: selectedSorted,
+                        nota:
+                          sourceMeta?.nota ??
+                          (sourceMeta ? `Origem: ${sourceMeta.origemLabel}` : undefined),
+                      },
+                    ]
+                  );
+                  const filename = `lotomania-volante-${selectedSorted.length}n.txt`;
+                  downloadTextFile(filename, content);
+                  onNotify?.(`Arquivo ${filename} baixado.`, 'success');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                .txt
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="volante-selected-numbers-field"
+            readOnly
+            rows={selectedSorted.length > 50 ? 4 : 3}
+            value={selectedSorted.length > 0 ? formatGameList(selectedSorted) : ''}
+            placeholder="Nenhuma dezena selecionada na grade ainda."
+            onFocus={(e) => {
+              if (selectedSorted.length > 0) e.currentTarget.select();
+            }}
+            aria-label="Dezenas selecionadas na grade do volante"
+            className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] resize-none"
+          />
+        </div>
+
         {/* Save current selection directly to Meus Jogos */}
         <form
           onSubmit={(e) => {
@@ -782,52 +947,69 @@ export function VolanteTab({
                 : `Jogo do Volante (${selectedSorted.length} ${
                     selectedSorted.length === 1 ? 'dezena' : 'dezenas'
                   })`;
-            const chosenTitle = saveTitle.trim() || defaultTitle;
-            onSaveGame(chosenTitle, selectedSorted, 'principal');
-            setSaveTitle('');
-          }}
-          className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2"
-        >
-          <input
-            type="text"
-            value={saveTitle}
-            onChange={(e) => setSaveTitle(e.target.value)}
-            maxLength={80}
-            placeholder={
-              selected.size === BET_SIZE
-                ? 'Nome do jogo (opcional) · ex.: Aposta principal'
-                : `Nome do jogo (opcional) · ${selected.size} ${
-                    selected.size === 1 ? 'dezena' : 'dezenas'
-                  }`
+            const chosenTitle = saveTitle.trim() || sourceMeta?.titulo || defaultTitle;
+            const chosenOrigin = sourceMeta?.saveOrigin ?? 'principal';
+            onSaveGame(chosenTitle, selectedSorted, chosenOrigin, sourceMeta?.nota);
+            if (!sourceMeta) {
+              setSaveTitle('');
             }
-            aria-label="Nome opcional para salvar o jogo em Meus Jogos"
-            className="flex-1 min-w-[180px] px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#15803D]"
-          />
-          <button
-            type="submit"
-            disabled={selected.size === 0}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed tabular-nums ${
-              isCurrentSelectionSaved
-                ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D]'
-                : 'bg-[#15803D] hover:bg-[#166534] border-[#15803D] text-white'
-            }`}
-          >
-            {isCurrentSelectionSaved ? (
-              <Check className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
-            )}
-            {isCurrentSelectionSaved
-              ? 'Salvo em Meus Jogos'
-              : `Salvar jogo (${selected.size} nº)`}
-          </button>
-          <button
-            type="button"
-            onClick={() => onGoToTab('salvos')}
-            className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap shrink-0 tabular-nums"
-          >
-            Meus Jogos ({savedGamesCount})
-          </button>
+          }}
+          className="mt-3 pt-3 border-t border-slate-100 space-y-1.5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={saveTitle}
+              onChange={(e) => setSaveTitle(e.target.value)}
+              maxLength={80}
+              placeholder={
+                selected.size === BET_SIZE
+                  ? 'Nome do jogo (opcional) · ex.: Aposta principal'
+                  : `Nome do jogo (opcional) · ${selected.size} ${
+                      selected.size === 1 ? 'dezena' : 'dezenas'
+                    }`
+              }
+              aria-label="Nome opcional para salvar o jogo em Meus Jogos"
+              className="flex-1 min-w-[180px] px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#15803D]"
+            />
+            <button
+              type="submit"
+              disabled={selected.size === 0}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed tabular-nums ${
+                isCurrentSelectionSaved
+                  ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D]'
+                  : 'bg-[#15803D] hover:bg-[#166534] border-[#15803D] text-white'
+              }`}
+            >
+              {isCurrentSelectionSaved ? (
+                <Check className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
+              )}
+              {isCurrentSelectionSaved
+                ? 'Salvo em Meus Jogos'
+                : `Salvar jogo (${selected.size} nº)`}
+            </button>
+            <button
+              type="button"
+              onClick={() => onGoToTab('salvos')}
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap shrink-0 tabular-nums"
+            >
+              Meus Jogos ({savedGamesCount})
+            </button>
+          </div>
+          {sourceMeta && (
+            <p className="text-[11px] text-slate-500">
+              Origem:{' '}
+              <span className="font-semibold text-[#141923]">
+                {sourceMeta.origemLabel}
+              </span>{' '}
+              · Categoria ao salvar:{' '}
+              <span className="font-semibold text-[#141923]">
+                {ORIGIN_CATEGORY_LABELS[sourceMeta.saveOrigin]}
+              </span>
+            </p>
+          )}
         </form>
 
         {/* Automatic generator filters */}
@@ -1276,7 +1458,20 @@ export function VolanteTab({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => onSavePair(principal, espelho)}
+                  onClick={() => {
+                    const activeTitle = saveTitle.trim() || sourceMeta?.titulo;
+                    onSavePair(
+                      principal,
+                      espelho,
+                      activeTitle || sourceMeta
+                        ? {
+                            titulo: activeTitle,
+                            saveOrigin: sourceMeta?.saveOrigin ?? 'principal',
+                            nota: sourceMeta?.nota,
+                          }
+                        : undefined
+                    );
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00]"
                 >
                   <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1314,9 +1509,18 @@ export function VolanteTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        onSaveGame('Jogo Principal (Volante)', principal, 'principal')
-                      }
+                      onClick={() => {
+                        const chosenTitle =
+                          saveTitle.trim() ||
+                          sourceMeta?.titulo ||
+                          'Jogo Principal (Volante)';
+                        onSaveGame(
+                          chosenTitle,
+                          principal,
+                          sourceMeta?.saveOrigin ?? 'principal',
+                          sourceMeta?.nota
+                        );
+                      }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
@@ -1357,9 +1561,18 @@ export function VolanteTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        onSaveGame('Aposta-Espelho (Volante)', espelho, 'espelho')
-                      }
+                      onClick={() => {
+                        const baseTitle = saveTitle.trim() || sourceMeta?.titulo;
+                        const mirrorTitle = baseTitle
+                          ? `Espelho — ${baseTitle}`
+                          : 'Aposta-Espelho (Volante)';
+                        const mirrorNote = baseTitle
+                          ? sourceMeta
+                            ? `Espelho de ${baseTitle} (${sourceMeta.origemLabel})`
+                            : `Espelho de ${baseTitle}`
+                          : undefined;
+                        onSaveGame(mirrorTitle, espelho, 'espelho', mirrorNote);
+                      }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
@@ -1405,11 +1618,13 @@ export function VolanteTab({
                     onClick={() =>
                       onSaveGame(
                         saveTitle.trim() ||
+                          sourceMeta?.titulo ||
                           `Jogo do Volante (${selected.size} ${
                             selected.size === 1 ? 'dezena' : 'dezenas'
                           })`,
                         selectedSorted,
-                        'principal'
+                        sourceMeta?.saveOrigin ?? 'principal',
+                        sourceMeta?.nota
                       )
                     }
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${

@@ -20,7 +20,13 @@ import {
   Clock,
   X,
 } from 'lucide-react';
-import type { FechamentoPresetId, FechamentoResult, SavedGame, SavedGameOrigin } from '../types/lotomania';
+import type {
+  FechamentoPresetId,
+  FechamentoResult,
+  SavedGame,
+  SavedGameOrigin,
+  VolanteLoadMeta,
+} from '../types/lotomania';
 import type { AnalysisWindow, HistoricalDraw, PeriodAnalysis } from '../utils/analyzer';
 import {
   BET_SIZE,
@@ -368,7 +374,7 @@ interface CustomPoolAnalyzerSectionProps {
   plottedOverlayId: string | null;
   onPlotOnGrid: (id: string, nums: number[], label: string, isCold?: boolean) => void;
   onClearPlot: () => void;
-  onLoadInVolante: (nums: number[], label: string) => void;
+  onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
   onSendToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
   onCopyText: (text: string, label?: string) => void;
   onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => void;
@@ -1330,7 +1336,17 @@ export function CustomPoolAnalyzerSection({
             {activeNums.length === BET_SIZE && (
               <button
                 type="button"
-                onClick={() => onLoadInVolante(activeNums, poolDisplayLabel)}
+                onClick={() => {
+                  const gameTitle =
+                    criterion === 'manual'
+                      ? `${manualSourceLabel} (${activeNums.length} dezenas)`
+                      : `Análise ${activeCriterionMeta?.label ?? 'Grupo'} (${activeNums.length} dezenas)`;
+                  onLoadInVolante(activeNums, gameTitle, {
+                    origemLabel: 'Analisador',
+                    saveOrigin: 'manual',
+                    nota: `Criado no Analisador por total de dezenas (${poolDisplayLabel})`,
+                  });
+                }}
                 className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg transition-colors"
               >
                 Abrir no volante

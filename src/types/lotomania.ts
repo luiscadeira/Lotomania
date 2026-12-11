@@ -103,6 +103,19 @@ export interface FechamentoResult {
 
 export type SavedGameOrigin = 'principal' | 'espelho' | 'fechamento' | 'manual';
 
+export interface VolanteLoadMeta {
+  origemLabel?: string;
+  saveOrigin?: SavedGameOrigin;
+  nota?: string;
+}
+
+export interface VolanteSourceMeta {
+  titulo: string;
+  origemLabel: string;
+  saveOrigin: SavedGameOrigin;
+  nota?: string;
+}
+
 export interface SavedGame {
   id: string;
   titulo: string;

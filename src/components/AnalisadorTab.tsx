@@ -27,6 +27,7 @@ import type {
   SavedGame,
   SavedGameOrigin,
   TicketFillItem,
+  VolanteLoadMeta,
 } from '../types/lotomania';
 import type {
   AnalysisWindow,
@@ -77,6 +78,7 @@ type PickerListTab = 'concursos' | 'jogos';
 interface OverlayGame {
   id: string;
   titulo: string;
+  origemLabel?: string;
   nums: number[];
   isMirror?: boolean;
   isZeroTarget?: boolean;
@@ -92,7 +94,7 @@ interface AnalisadorTabProps {
   localDrawHistory: DrawRecord[];
   generatorFilters: GeneratorFilters;
   onChangeGeneratorFilters: (next: GeneratorFilters) => void;
-  onLoadInVolante: (nums: number[], label: string) => void;
+  onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
   onSendPoolToFechamento: (nums: number[], presetId: FechamentoPresetId) => void;
   onSaveGame: (titulo: string, nums: number[], origem: SavedGameOrigin, nota?: string) => void;
   onSaveManyGames: (
@@ -415,6 +417,7 @@ export function AnalisadorTab({
       setSelectedGame({
         id: items[0].id,
         titulo: items[0].titulo,
+        origemLabel: 'Analisador',
         nums: items[0].nums,
         isMirror: items[0].isMirror,
         isZeroTarget: items[0].isZeroTarget,
@@ -462,6 +465,7 @@ export function AnalisadorTab({
     setSelectedGame({
       id: item.id,
       titulo: item.titulo,
+      origemLabel: 'Analisador',
       nums: item.nums,
       isMirror: item.isMirror,
       isZeroTarget: item.isZeroTarget,
@@ -484,6 +488,7 @@ export function AnalisadorTab({
     setSelectedGame({
       id: `top50-${kind}-${activeDraws.length}`,
       titulo,
+      origemLabel: 'Analisador',
       nums: list,
       isMirror: kind === 'cold',
       isZeroTarget: kind === 'cold',
@@ -1029,7 +1034,11 @@ export function AnalisadorTab({
                           <button
                             type="button"
                             onClick={() =>
-                              onLoadInVolante(selectedGame.nums, selectedGame.titulo)
+                              onLoadInVolante(selectedGame.nums, selectedGame.titulo, {
+                                origemLabel: selectedGame.origemLabel ?? 'Analisador',
+                                saveOrigin: selectedGame.isMirror ? 'espelho' : 'principal',
+                                nota: `Analisador (${activeDraws.length} concursos)`,
+                              })
                             }
                             className="inline-flex items-center gap-0.5 font-semibold text-[#141923] hover:text-[#EA6A00] whitespace-nowrap"
                           >
@@ -1519,6 +1528,7 @@ export function AnalisadorTab({
               setSelectedGame({
                 id,
                 titulo: label,
+                origemLabel: 'Analisador',
                 nums,
                 isZeroTarget: Boolean(isCold),
               });
@@ -1777,6 +1787,7 @@ export function AnalisadorTab({
                                   setSelectedGame({
                                     id: g.id,
                                     titulo: g.titulo,
+                                    origemLabel: 'Analisador',
                                     nums: g.nums,
                                     isMirror: g.isMirror,
                                     isZeroTarget: g.isZeroTarget,
@@ -1818,7 +1829,13 @@ export function AnalisadorTab({
                             </button>
                             <button
                               type="button"
-                              onClick={() => onLoadInVolante(g.nums, g.titulo)}
+                              onClick={() =>
+                                onLoadInVolante(g.nums, g.titulo, {
+                                  origemLabel: 'Analisador',
+                                  saveOrigin: g.isMirror ? 'espelho' : 'principal',
+                                  nota: `Analisador (${activeDraws.length} conc.)`,
+                                })
+                              }
                               className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
                             >
                               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -1887,7 +1904,12 @@ export function AnalisadorTab({
             onLoadMissingInVolante={(missing) =>
               onLoadInVolante(
                 missing.slice(0, BET_SIZE),
-                `${Math.min(missing.length, BET_SIZE)} dezenas faltantes do ciclo #${cyclePatterns.cycleNumber}`
+                `Faltantes do ciclo #${cyclePatterns.cycleNumber} (${Math.min(missing.length, BET_SIZE)} nº)`,
+                {
+                  origemLabel: 'Analisador',
+                  saveOrigin: 'manual',
+                  nota: `${Math.min(missing.length, BET_SIZE)} dezenas faltantes do ciclo #${cyclePatterns.cycleNumber}`,
+                }
               )
             }
           />

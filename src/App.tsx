@@ -61,6 +61,8 @@ import type {
   ToastKind,
   ToastMessage,
   VolanteBrushMode,
+  VolanteLoadMeta,
+  VolanteSourceMeta,
 } from './types/lotomania';
 import {
   BET_SIZE,
@@ -83,6 +85,7 @@ const STORAGE_FECHAMENTO_KEY = 'lotomania_fechamento_v2';
 const STORAGE_FECHAMENTO_LEGACY_KEY = 'lotomania_fechamento_v1';
 const STORAGE_VOLANTE_KEY = 'lotomania_volante_v1';
 const STORAGE_VOLANTE_TARGET_KEY = 'lotomania_volante_target_v1';
+const STORAGE_VOLANTE_SOURCE_KEY = 'lotomania_volante_source_v1';
 const STORAGE_FIXED_KEY = 'lotomania_fixed_v1';
 const STORAGE_EXCLUDED_KEY = 'lotomania_excluded_v1';
 const STORAGE_HISTORY_KEY = 'lotomania_draw_history_v1';
@@ -150,6 +153,43 @@ function readStoredVolanteTarget(fallbackSize: number): number {
     // ignore corrupted storage
   }
   return fallbackSize >= 1 && fallbackSize <= TOTAL_NUMBERS ? fallbackSize : BET_SIZE;
+}
+
+const VALID_SAVED_ORIGINS = new Set<SavedGameOrigin>([
+  'principal',
+  'espelho',
+  'fechamento',
+  'manual',
+]);
+
+function readStoredVolanteSource(): VolanteSourceMeta | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_VOLANTE_SOURCE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<VolanteSourceMeta>;
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.titulo === 'string' &&
+      parsed.titulo.trim() &&
+      typeof parsed.origemLabel === 'string' &&
+      parsed.origemLabel.trim()
+    ) {
+      const saveOrigin: SavedGameOrigin =
+        parsed.saveOrigin && VALID_SAVED_ORIGINS.has(parsed.saveOrigin)
+          ? parsed.saveOrigin
+          : 'principal';
+      return {
+        titulo: parsed.titulo.trim(),
+        origemLabel: parsed.origemLabel.trim(),
+        saveOrigin,
+        nota: typeof parsed.nota === 'string' && parsed.nota.trim() ? parsed.nota.trim() : undefined,
+      };
+    }
+  } catch {
+    // ignore corrupted storage
+  }
+  return null;
 }
 
 function readStoredSavedGames(): SavedGame[] {
@@ -379,6 +419,9 @@ export default function App() {
   const [selected, setSelected] = useState<Set<number>>(() => readStoredVolante());
   const [volanteTarget, setVolanteTarget] = useState<number>(() =>
     readStoredVolanteTarget(selected.size)
+  );
+  const [volanteSourceMeta, setVolanteSourceMeta] = useState<VolanteSourceMeta | null>(() =>
+    readStoredVolanteSource()
   );
   const [fixed, setFixed] = useState<Set<number>>(() =>
     readStoredNumberSet(STORAGE_FIXED_KEY, TOTAL_NUMBERS)
@@ -722,6 +765,21 @@ export default function App() {
 
   useEffect(() => {
     try {
+      if (volanteSourceMeta) {
+        localStorage.setItem(
+          STORAGE_VOLANTE_SOURCE_KEY,
+          JSON.stringify(volanteSourceMeta)
+        );
+      } else {
+        localStorage.removeItem(STORAGE_VOLANTE_SOURCE_KEY);
+      }
+    } catch {
+      // ignore quota errors
+    }
+  }, [volanteSourceMeta]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(
         STORAGE_FIXED_KEY,
         JSON.stringify(Array.from(fixed).sort((a, b) => a - b))
@@ -982,6 +1040,7 @@ export default function App() {
       return;
     }
     setSelected(new Set(res.nums));
+    setVolanteSourceMeta(null);
     const lockNote =
       fixed.size > 0 || excluded.size > 0 ? ' (respeitando travas)' : '';
     notify(
@@ -1031,6 +1090,7 @@ export default function App() {
       volanteTarget
     );
     setSelected(new Set(res.nums));
+    setVolanteSourceMeta(null);
     if (volanteTarget === BET_SIZE && generatorFilters.enabled) {
       notify(
         res.matchedFilters
@@ -1079,6 +1139,7 @@ export default function App() {
       volanteTarget
     );
     setSelected(new Set(res.nums));
+    setVolanteSourceMeta(null);
     setActiveTab('volante');
     if (volanteTarget === BET_SIZE && generatorFilters.enabled) {
       notify(
@@ -1119,6 +1180,18 @@ export default function App() {
     const hadLocks = fixed.size > 0 || excluded.size > 0;
     setSelected(new Set(comp));
     setVolanteTarget(comp.length);
+    setVolanteSourceMeta((prev) => {
+      if (!prev) return null;
+      const prefix = 'Espelho — ';
+      const isCurrentlyMirror = prev.titulo.startsWith(prefix);
+      return {
+        ...prev,
+        titulo: isCurrentlyMirror
+          ? prev.titulo.slice(prefix.length)
+          : `${prefix}${prev.titulo}`,
+        saveOrigin: prev.saveOrigin === 'espelho' ? 'principal' : 'espelho',
+      };
+    });
     if (hadLocks) {
       setFixed(new Set());
       setExcluded(new Set());
@@ -1137,6 +1210,7 @@ export default function App() {
   }, [selected, fixed, excluded, notify]);
 
   const handleClearVolante = useCallback(() => {
+    setVolanteSourceMeta(null);
     if (fixed.size > 0) {
       setSelected(new Set(fixed));
       notify(
@@ -1215,28 +1289,41 @@ export default function App() {
   }, [selected, savedGames]);
 
   const handleSavePair = useCallback(
-    (principal: number[], espelho: number[]) => {
+    (
+      principal: number[],
+      espelho: number[],
+      customMeta?: { titulo?: string; saveOrigin?: SavedGameOrigin; nota?: string }
+    ) => {
       const now = new Date().toISOString();
       const sigP = principal.join(',');
       const sigE = espelho.join(',');
       const existingSigs = new Set(savedGames.map((g) => g.nums.join(',')));
 
+      const baseTitle = customMeta?.titulo?.trim();
+      const principalTitle = baseTitle || 'Jogo Principal (Par Espelho)';
+      const espelhoTitle = baseTitle
+        ? `Espelho — ${baseTitle}`
+        : 'Aposta-Espelho (Par Espelho)';
+      const principalOrigin = customMeta?.saveOrigin ?? 'principal';
+
       const toAdd: SavedGame[] = [];
       if (!existingSigs.has(sigP)) {
         toAdd.push({
           id: createId(),
-          titulo: 'Jogo Principal (Par Espelho)',
-          origem: 'principal',
+          titulo: principalTitle,
+          origem: principalOrigin,
           nums: [...principal].sort((a, b) => a - b),
+          nota: customMeta?.nota,
           createdAt: now,
         });
       }
       if (!existingSigs.has(sigE)) {
         toAdd.push({
           id: createId(),
-          titulo: 'Aposta-Espelho (Par Espelho)',
+          titulo: espelhoTitle,
           origem: 'espelho',
           nums: [...espelho].sort((a, b) => a - b),
+          nota: baseTitle ? `Espelho de ${baseTitle}` : customMeta?.nota,
           createdAt: now,
         });
       }
@@ -1385,7 +1472,7 @@ export default function App() {
   );
 
   const handleLoadInVolante = useCallback(
-    (nums: number[], label: string) => {
+    (nums: number[], label: string, meta?: VolanteLoadMeta) => {
       const nextSel = new Set(nums.slice(0, TOTAL_NUMBERS));
       // Clear locks that would conflict with the loaded numbers
       setExcluded((prev) => {
@@ -1404,8 +1491,19 @@ export default function App() {
       if (nextSel.size >= 1) {
         setVolanteTarget(nextSel.size);
       }
+      const cleanLabel = label.trim() || `Jogo (${nextSel.size} dezenas)`;
+      const origemLabel = meta?.origemLabel?.trim() || 'Outra página';
+      setVolanteSourceMeta({
+        titulo: cleanLabel,
+        origemLabel,
+        saveOrigin: meta?.saveOrigin ?? 'principal',
+        nota: meta?.nota?.trim() || undefined,
+      });
       setActiveTab('volante');
-      notify(`"${label}" carregado no volante (${nextSel.size} dezenas).`, 'info');
+      notify(
+        `"${cleanLabel}" (${origemLabel}) carregado no volante (${nextSel.size} dezenas).`,
+        'info'
+      );
     },
     [notify]
   );
@@ -1897,8 +1995,11 @@ export default function App() {
             onInvertSelection={handleInvertSelection}
             onClearVolante={handleClearVolante}
             onCopyText={handleCopyText}
+            onNotify={notify}
             savedGamesCount={savedGames.length}
             isCurrentSelectionSaved={isVolanteSaved}
+            sourceMeta={volanteSourceMeta}
+            onClearSourceMeta={() => setVolanteSourceMeta(null)}
             onSaveGame={handleSaveGame}
             onSavePair={handleSavePair}
             onSendPoolToFechamento={(nums, presetId) =>

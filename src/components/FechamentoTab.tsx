@@ -20,6 +20,7 @@ import type {
   FechamentoPresetId,
   FechamentoResult,
   TicketFillItem,
+  VolanteLoadMeta,
 } from '../types/lotomania';
 import {
   FECHAMENTO_PRESETS,
@@ -48,7 +49,7 @@ interface FechamentoTabProps {
   onSetFechamento: (result: FechamentoResult) => void;
   onCopyText: (text: string, label?: string) => void;
   onNotify: (text: string, kind?: 'success' | 'info' | 'warning') => void;
-  onLoadInVolante: (nums: number[], label: string) => void;
+  onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
   onSaveGame: (titulo: string, nums: number[], origem: 'fechamento') => void;
   onSaveAllGames: (games: FechamentoGame[], presetLabel: string) => void;
   onOpenTicketGuide: (items: TicketFillItem[], initialIndex?: number) => void;
@@ -794,7 +795,17 @@ export function FechamentoTab({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onLoadInVolante(jogo.nums, jogo.titulo)}
+                        onClick={() =>
+                          onLoadInVolante(
+                            jogo.nums,
+                            `Fech. ${activeResultPreset.dezenasCount} — ${jogo.titulo}`,
+                            {
+                              origemLabel: 'Fechamento',
+                              saveOrigin: 'fechamento',
+                              nota: `Fechamento ${activeResultPreset.shortLabel} · Exclui grupo(s) ${jogo.grupoExcluido}`,
+                            }
+                          )
+                        }
                         title="Abrir no volante interativo"
                         className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 hover:text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
                       >

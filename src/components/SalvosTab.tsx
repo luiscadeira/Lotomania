@@ -34,6 +34,7 @@ import type {
   SavedGame,
   SavedGameOrigin,
   TicketFillItem,
+  VolanteLoadMeta,
 } from '../types/lotomania';
 import type { LotomaniaBackupPayload, ParsedTextGame } from '../utils/backup';
 import { buildGamesCSV, downloadFile } from '../utils/backup';
@@ -86,7 +87,7 @@ interface SalvosTabProps {
   onDeleteGame: (id: string) => void;
   onClearAll: () => void;
   onUpdateGame: (id: string, titulo: string, nota: string) => void;
-  onLoadInVolante: (nums: number[], label: string) => void;
+  onLoadInVolante: (nums: number[], label: string, meta?: VolanteLoadMeta) => void;
   onCopyText: (text: string, label?: string) => void;
   onNotify: (text: string, kind?: 'success' | 'info' | 'warning') => void;
   onGoToTab: (tab: 'volante' | 'fechamento' | 'conferidor') => void;
@@ -136,7 +137,7 @@ export function SalvosTab({
   const [query, setQuery] = useState('');
   const [originFilter, setOriginFilter] = useState<OriginFilter>('todos');
   const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const [showCoverage, setShowCoverage] = useState(true);
+  const [showCoverage, setShowCoverage] = useState(false);
   const [inspectedNum, setInspectedNum] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -513,7 +514,12 @@ export function SalvosTab({
     const picked = coverage.uncoveredNumbers.slice(0, BET_SIZE);
     onLoadInVolante(
       picked,
-      `${picked.length} dezena(s) de fora da cobertura`
+      `De fora da cobertura (${picked.length} nº)`,
+      {
+        origemLabel: 'Meus Jogos',
+        saveOrigin: 'manual',
+        nota: `${picked.length} dezena(s) de fora da cobertura dos jogos salvos`,
+      }
     );
   }
 
@@ -537,83 +543,88 @@ export function SalvosTab({
 
   const totalCost = filteredGames.length * betPrice;
 
-  const subNavBar = (
-    <div className="no-print flex flex-wrap items-center justify-between gap-2">
-      <div
-        role="tablist"
-        aria-label="Seção de Meus Jogos"
-        className="inline-flex items-center p-0.5 bg-white rounded-lg border border-slate-200"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'jogos'}
-          onClick={() => setSubTab('jogos')}
-          className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap tabular-nums ${
-            subTab === 'jogos'
-              ? 'bg-[#141923] text-white'
-              : 'text-slate-600 hover:text-[#141923]'
-          }`}
-        >
-          Jogos salvos ({savedGames.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'boloes'}
-          onClick={() => setSubTab('boloes')}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap tabular-nums ${
-            subTab === 'boloes'
-              ? 'bg-[#141923] text-white'
-              : 'text-slate-600 hover:text-[#141923]'
-          }`}
-        >
-          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-          Bolões e saldo ({boloes.length})
-        </button>
-      </div>
-
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setShowImportModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-[#EA6A00] rounded-lg transition-colors whitespace-nowrap shrink-0"
-        >
-          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-          Importar / Restaurar
-        </button>
-        <button
-          type="button"
-          onClick={onExportBackup}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
-        >
-          <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
-          Backup (.json)
-        </button>
-      </div>
-    </div>
-  );
-
-  const cloudSyncBanner = (
+  const topControlsBar = (
     <section
-      aria-label="Sincronização entre dispositivos"
-      className={`no-print border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
-        cloudUser
-          ? 'bg-[#F0FDF4]/80 border-[#86EFAC]'
-          : 'bg-white border-slate-200'
-      }`}
+      aria-label="Navegação e sincronização de Meus Jogos"
+      className="no-print bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3"
     >
-      <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-        {cloudUser ? (
-          <Cloud className="h-4 w-4 text-[#15803D] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-        ) : (
-          <CloudOff className="h-4 w-4 text-[#EA6A00] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-        )}
-        <div className="min-w-0 text-xs">
+      {/* Row 1: Sub-tabs + Backup/Import */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          role="tablist"
+          aria-label="Seção de Meus Jogos"
+          className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 max-w-full overflow-x-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'jogos'}
+            onClick={() => setSubTab('jogos')}
+            className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+              subTab === 'jogos'
+                ? 'bg-[#141923] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-[#141923]'
+            }`}
+          >
+            Jogos salvos ({savedGames.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'boloes'}
+            onClick={() => setSubTab('boloes')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+              subTab === 'boloes'
+                ? 'bg-[#141923] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-[#141923]'
+            }`}
+          >
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+            Bolões e saldo ({boloes.length})
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-50 border border-slate-200 hover:border-[#EA6A00] hover:bg-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            Importar / Restaurar
+          </button>
+          <button
+            type="button"
+            onClick={onExportBackup}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+            Backup (.json)
+          </button>
+        </div>
+      </div>
+
+      {/* Row 2: Cloud sync compact strip */}
+      <div
+        className={`pt-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+          cloudUser ? 'border-[#DCFCE7]' : 'border-slate-100'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
           {cloudUser ? (
-            <>
-              <div className="font-semibold text-[#141923] flex flex-wrap items-center gap-x-2">
-                <span>Sincronizado em todos os acessos (Online · App · Desktop)</span>
+            <Cloud className="h-4 w-4 text-[#15803D] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          ) : (
+            <CloudOff className="h-4 w-4 text-[#EA6A00] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          )}
+          <div className="min-w-0 text-xs">
+            {cloudUser ? (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="font-semibold text-[#141923]">
+                  Sincronizado em todos os dispositivos
+                </span>
+                <span className="text-slate-500 truncate">
+                  ({cloudUser.email ?? cloudUser.displayName ?? 'Google'} · cache offline ativo)
+                </span>
                 {isCloudSyncing && (
                   <span className="inline-flex items-center gap-1 text-[#15803D] font-medium">
                     <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -621,72 +632,68 @@ export function SalvosTab({
                   </span>
                 )}
               </div>
-              <p className="text-slate-600 truncate">
-                Conta conectada: <strong className="font-medium text-[#141923]">{cloudUser.email ?? cloudUser.displayName ?? 'Google'}</strong> · cache offline ativo no dispositivo
-              </p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="font-semibold text-[#141923]">
+                  Sincronizar online, app e desktop
+                </span>
+                <span className="text-slate-500">
+                  Conecte sua conta Google para manter seus jogos salvos em qualquer dispositivo.
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {cloudUser ? (
+            <>
+              <button
+                type="button"
+                onClick={onForceSyncCloud}
+                disabled={isCloudSyncing}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#86EFAC] hover:bg-[#DCFCE7] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                Sincronizar
+              </button>
+              <button
+                type="button"
+                onClick={onSignOutCloud}
+                disabled={isAuthLoading}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:text-[#141923] hover:bg-slate-50 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Sair
+              </button>
             </>
           ) : (
-            <>
-              <div className="font-semibold text-[#141923]">
-                Sincronizar jogos entre navegador online, app instalado e desktop
-              </div>
-              <p className="text-slate-500">
-                Conecte sua conta Google para ver os mesmos jogos salvos em qualquer computador, celular ou aplicativo.
-              </p>
-            </>
+            <button
+              type="button"
+              onClick={onSignInCloud}
+              disabled={isAuthLoading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              {isAuthLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Conectar Google
+            </button>
           )}
         </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 shrink-0">
-        {cloudUser ? (
-          <>
-            <button
-              type="button"
-              onClick={onForceSyncCloud}
-              disabled={isCloudSyncing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#15803D] bg-white border border-[#86EFAC] hover:bg-[#DCFCE7] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              Sincronizar
-            </button>
-            <button
-              type="button"
-              onClick={onSignOutCloud}
-              disabled={isAuthLoading}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:text-[#141923] hover:bg-slate-50 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sair
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={onSignInCloud}
-            disabled={isAuthLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            {isAuthLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Conectar Google
-          </button>
-        )}
       </div>
     </section>
   );
 
   if (subTab === 'boloes') {
     return (
-      <div className="space-y-5">
-        {cloudSyncBanner}
-        {subNavBar}
+      <div className="space-y-4">
+        {topControlsBar}
         <BolaoWalletSection
           boloes={boloes}
           betPrice={betPrice}
@@ -710,9 +717,8 @@ export function SalvosTab({
 
   if (savedGames.length === 0) {
     return (
-      <div className="space-y-5">
-        {cloudSyncBanner}
-        {subNavBar}
+      <div className="space-y-4">
+        {topControlsBar}
         {cloudUser && isCloudSyncing ? (
           <section className="bg-white border border-slate-200 rounded-xl p-10 sm:p-14 text-center">
             <Loader2 className="h-6 w-6 animate-spin text-[#EA6A00] mx-auto" aria-hidden="true" />
@@ -773,93 +779,89 @@ export function SalvosTab({
   }
 
   return (
-    <div className="space-y-5">
-      {cloudSyncBanner}
-      {subNavBar}
-      {/* COVERAGE MAP PANEL */}
+    <div className="space-y-4">
+      {topControlsBar}
+
+      {/* COMPACT COVERAGE SUMMARY + EXPANDABLE 10x10 HEATMAP */}
       {filteredGames.length > 0 && (
         <section
           aria-labelledby="cobertura-heading"
-          className="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+          className="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <h2
                 id="cobertura-heading"
-                className="text-base sm:text-lg font-bold text-[#141923] inline-flex items-center gap-2"
+                className="text-sm sm:text-base font-bold text-[#141923] inline-flex items-center gap-1.5"
               >
                 <BarChart2 className="h-4 w-4 text-[#EA6A00]" aria-hidden="true" />
-                Mapa de cobertura e sobreposição
+                Resumo e cobertura
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                Analisando {filteredGames.length}{' '}
-                {filteredGames.length === 1 ? 'jogo' : 'jogos'} · Custo estimado:{' '}
+              <span className="text-xs text-slate-500 tabular-nums">
+                {filteredGames.length} {filteredGames.length === 1 ? 'jogo' : 'jogos'} · Custo estimado:{' '}
                 <strong className="font-mono text-[#141923]">
                   {formatCurrencyBRL(totalCost)}
                 </strong>
-              </p>
+              </span>
             </div>
             <button
               type="button"
               onClick={() => setShowCoverage((v) => !v)}
               aria-expanded={showCoverage}
-              className="text-xs font-semibold text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
-              {showCoverage ? 'Recolher mapa' : 'Mostrar mapa'}
+              {showCoverage ? 'Ocultar mapa 00–99' : 'Ver mapa 00–99'}
             </button>
           </div>
 
-          {showCoverage && (
-            <div className="mt-4 space-y-4">
-              {/* 4-column hairline KPI strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200">
-                <div className="py-3 pr-4 border-b lg:border-b-0 border-r border-slate-200">
-                  <div className="text-xs text-slate-500">Cobertura total</div>
-                  <div className="mt-0.5 font-mono tabular-nums text-xl font-bold text-[#141923]">
-                    {coverage.coveredCount}
-                    <span className="text-sm font-normal text-slate-400"> / 100</span>
-                  </div>
-                </div>
-                <div className="py-3 pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200">
-                  <div className="text-xs text-slate-500">Dezenas de fora</div>
-                  <div
-                    className={`mt-0.5 font-mono tabular-nums text-xl font-bold ${
-                      coverage.uncoveredNumbers.length === 0
-                        ? 'text-[#15803D]'
-                        : 'text-[#B04A00]'
-                    }`}
-                  >
-                    {coverage.uncoveredNumbers.length}
-                  </div>
-                </div>
-                <div className="py-3 pr-4 lg:px-4 border-r border-slate-200">
-                  <div className="text-xs text-slate-500">Mais repetida</div>
-                  <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] truncate">
-                    {coverage.mostFrequentNumbers.length > 0
-                      ? `${coverage.mostFrequentNumbers
-                          .slice(0, 3)
-                          .map(formatNum)
-                          .join(', ')}${coverage.mostFrequentNumbers.length > 3 ? '…' : ''} (${
-                          coverage.maxFreq
-                        }×)`
-                      : '—'}
-                  </div>
-                </div>
-                <div className="py-3 pl-4">
-                  <div className="text-xs text-slate-500">Sobreposição média</div>
-                  <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
-                    {coverage.avgOverlap !== null
-                      ? `${coverage.avgOverlap.toFixed(1).replace('.', ',')} nº`
-                      : '—'}
-                  </div>
-                  {coverage.minOverlap !== null && coverage.maxOverlap !== null && (
-                    <div className="text-[11px] text-slate-400 font-mono tabular-nums">
-                      mín. {coverage.minOverlap} · máx. {coverage.maxOverlap}
-                    </div>
-                  )}
-                </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-200 pt-2">
+            <div className="py-1.5 pr-3 border-b lg:border-b-0 border-r border-slate-200">
+              <div className="text-[11px] text-slate-500">Cobertura total</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+                {coverage.coveredCount}
+                <span className="text-xs font-normal text-slate-400"> / 100</span>
               </div>
+            </div>
+            <div className="py-1.5 pl-3 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200">
+              <div className="text-[11px] text-slate-500">Dezenas de fora</div>
+              <div
+                className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold ${
+                  coverage.uncoveredNumbers.length === 0 ? 'text-[#15803D]' : 'text-[#B04A00]'
+                }`}
+              >
+                {coverage.uncoveredNumbers.length}
+              </div>
+            </div>
+            <div className="py-1.5 pr-3 lg:px-4 border-r border-slate-200">
+              <div className="text-[11px] text-slate-500">Mais repetida</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-bold text-[#141923] truncate">
+                {coverage.mostFrequentNumbers.length > 0
+                  ? `${coverage.mostFrequentNumbers
+                      .slice(0, 3)
+                      .map(formatNum)
+                      .join(', ')}${coverage.mostFrequentNumbers.length > 3 ? '…' : ''} (${
+                      coverage.maxFreq
+                    }×)`
+                  : '—'}
+              </div>
+            </div>
+            <div className="py-1.5 pl-3 lg:pl-4">
+              <div className="text-[11px] text-slate-500">Sobreposição média</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-bold text-[#141923]">
+                {coverage.avgOverlap !== null
+                  ? `${coverage.avgOverlap.toFixed(1).replace('.', ',')} nº`
+                  : '—'}
+                {coverage.minOverlap !== null && coverage.maxOverlap !== null && (
+                  <span className="text-[11px] font-normal text-slate-400 ml-1.5">
+                    (mín. {coverage.minOverlap} · máx. {coverage.maxOverlap})
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
 
+          {showCoverage && (
+            <div className="pt-3 border-t border-slate-200 space-y-4">
               {/* 10×10 Heatmap Matrix */}
               <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-5 items-start">
                 <div>
@@ -990,9 +992,10 @@ export function SalvosTab({
       {/* SAVED GAMES LIST PANEL */}
       <section
         aria-labelledby="salvos-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        {/* Header: Title + Primary Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
           <div>
             <h1
               id="salvos-heading"
@@ -1003,7 +1006,7 @@ export function SalvosTab({
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
               {savedGames.length}{' '}
               {savedGames.length === 1 ? 'aposta salva' : 'apostas salvas'} ·{' '}
-              {cloudUser ? 'sincronizado (online, app e desktop) + offline' : 'localmente · disponível offline'}
+              {cloudUser ? 'sincronizado na nuvem + offline' : 'salvo neste dispositivo · offline'}
             </p>
           </div>
 
@@ -1012,7 +1015,7 @@ export function SalvosTab({
               type="button"
               onClick={handleToggleContestChecker}
               aria-pressed={showContestChecker}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                 showContestChecker
                   ? 'bg-[#15803D] border-[#166534] text-white'
                   : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
@@ -1023,20 +1026,35 @@ export function SalvosTab({
                 ? `Concurso (${activeContest.concurso})`
                 : latestDraw?.concurso !== null && latestDraw?.concurso !== undefined
                   ? `Concurso (${latestDraw.concurso})`
-                  : 'Concurso'}
+                  : 'Conferir concurso'}
+            </button>
+            <button
+              type="button"
+              onClick={() => openGuideForFiltered(0)}
+              disabled={filteredGames.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Preencher volantes
             </button>
             <button
               type="button"
               onClick={() => onGoToTab('conferidor')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               Conferir todos
             </button>
+          </div>
+        </div>
+
+        {/* Utility / Export Strip */}
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={handleCopyWhatsApp}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
               WhatsApp
@@ -1045,35 +1063,26 @@ export function SalvosTab({
               type="button"
               onClick={handleCopyAll}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              Copiar
+              Copiar todos
             </button>
             <button
               type="button"
               onClick={handleCopySystem}
               disabled={filteredGames.length === 0}
               title="Gerar e copiar jogos no formato de leitura do sistema (apenas números, sem títulos ou textos)"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#EA6A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FDBA74] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FDBA74] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
               Jogo Sistema
             </button>
             <button
               type="button"
-              onClick={() => openGuideForFiltered(0)}
-              disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
-            >
-              <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Preencher volantes
-            </button>
-            <button
-              type="button"
               onClick={handleExportTxt}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               .txt
@@ -1082,7 +1091,7 @@ export function SalvosTab({
               type="button"
               onClick={handleExportCsv}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               .csv
@@ -1090,43 +1099,43 @@ export function SalvosTab({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               Imprimir
             </button>
+          </div>
 
-            {confirmClearAll ? (
-              <div className="inline-flex items-center gap-1 pl-2 border-l border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClearAll();
-                    setConfirmClearAll(false);
-                  }}
-                  className="px-2.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap shrink-0"
-                >
-                  Confirmar exclusão
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearAll(false)}
-                  className="px-2 py-1.5 text-xs font-medium text-slate-600 hover:text-[#141923] whitespace-nowrap shrink-0"
-                >
-                  Cancelar
-                </button>
-              </div>
-            ) : (
+          {confirmClearAll ? (
+            <div className="inline-flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setConfirmClearAll(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+                onClick={() => {
+                  onClearAll();
+                  setConfirmClearAll(false);
+                }}
+                className="px-2.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap shrink-0"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Limpar tudo
+                Confirmar exclusão
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(false)}
+                className="px-2 py-1.5 text-xs font-medium text-slate-600 hover:text-[#141923] whitespace-nowrap shrink-0"
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Limpar tudo
+            </button>
+          )}
         </div>
 
         {/* Inline Contest Checker Strip */}
@@ -1386,7 +1395,7 @@ export function SalvosTab({
           <div
             role="tablist"
             aria-label="Filtrar por tipo de aposta"
-            className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+            className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full w-full sm:w-auto justify-between sm:justify-start"
           >
             {(
               [
@@ -1405,7 +1414,7 @@ export function SalvosTab({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setOriginFilter(key)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-white text-[#141923] font-semibold shadow-2xs'
                       : 'text-slate-600 hover:text-[#141923]'
@@ -1425,7 +1434,7 @@ export function SalvosTab({
               : `Nenhum jogo salvo corresponde à busca “${query}”.`}
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {displayedGames.map((game) => {
               const stats = calcularEstatisticas(new Set(game.nums));
               const isEditing = editingId === game.id;
@@ -1447,83 +1456,78 @@ export function SalvosTab({
               return (
                 <article
                   key={game.id}
-                  className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0 print-break-inside-avoid"
+                  className="border border-slate-200 rounded-xl p-3.5 sm:p-4 bg-white flex flex-col justify-between gap-3 print-break-inside-avoid"
                 >
-                  {isEditing ? (
-                    <div className="space-y-2 mb-3">
-                      <input
-                        type="text"
-                        value={editTitle}
-                        onChange={(e) => setEditTitle(e.target.value)}
-                        placeholder="Nome do jogo"
-                        className="w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 rounded-md focus:outline-none focus:border-[#EA6A00]"
-                      />
-                      <div className="flex items-center gap-2">
+                  <div className="space-y-2.5">
+                    {isEditing ? (
+                      <div className="space-y-2">
                         <input
                           type="text"
-                          value={editNote}
-                          onChange={(e) => setEditNote(e.target.value)}
-                          placeholder="Nota opcional (ex: Concurso 2710)"
-                          className="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#EA6A00]"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          placeholder="Nome do jogo"
+                          className="w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 rounded-md focus:outline-none focus:border-[#EA6A00]"
                         />
-                        <button
-                          type="button"
-                          onClick={() => saveEdit(game.id)}
-                          aria-label="Salvar edição"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] rounded-md"
-                        >
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          OK
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          aria-label="Cancelar edição"
-                          className="p-1 text-slate-500 hover:text-slate-800"
-                        >
-                          <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={editNote}
+                            onChange={(e) => setEditNote(e.target.value)}
+                            placeholder="Nota opcional (ex: Concurso 2710)"
+                            className="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#EA6A00]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(game.id)}
+                            aria-label="Salvar edição"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#15803D] rounded-md whitespace-nowrap"
+                          >
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            OK
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            aria-label="Cancelar edição"
+                            className="p-1 text-slate-500 hover:text-slate-800"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2.5">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-2">
                           <h3
-                            className={`text-sm font-bold truncate ${
-                              game.origem === 'espelho'
-                                ? 'text-[#1D4ED8]'
-                                : 'text-[#141923]'
+                            className={`text-sm font-bold leading-snug break-words min-w-0 ${
+                              game.origem === 'espelho' ? 'text-[#1D4ED8]' : 'text-[#141923]'
                             }`}
                           >
                             {game.titulo}
                           </h3>
-                          <span className="font-mono tabular-nums text-xs font-bold text-[#15803D] whitespace-nowrap shrink-0">
-                            {game.nums.length}{' '}
-                            {game.nums.length === 1 ? 'dezena' : 'dezenas'}
-                          </span>
-                          {hitCount !== null && hitTier && (
-                            <span
-                              className={`font-mono tabular-nums text-xs font-bold whitespace-nowrap ${
-                                (game.nums.length === BET_SIZE && hitTier.premiado) ||
-                                (game.nums.length !== BET_SIZE && hitCount >= 15)
-                                  ? 'text-[#15803D]'
-                                  : 'text-[#141923]'
-                              }`}
-                            >
-                              · {hitCount}{' '}
-                              {hitCount === 1 ? 'acerto' : 'acertos'}
-                              <span className="font-normal text-slate-400"> / 20</span>
-                              {game.nums.length === BET_SIZE && hitTier.premiado && (
-                                <span className="font-sans text-[#15803D]">
-                                  {' '}
-                                  ({hitTier.curto})
-                                </span>
-                              )}
+                          <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-xs font-bold whitespace-nowrap">
+                            <span className="text-[#15803D]">
+                              {game.nums.length} nº
                             </span>
-                          )}
+                            {hitCount !== null && hitTier && (
+                              <span
+                                className={
+                                  (game.nums.length === BET_SIZE && hitTier.premiado) ||
+                                  (game.nums.length !== BET_SIZE && hitCount >= 15)
+                                    ? 'text-[#15803D]'
+                                    : 'text-[#141923]'
+                                }
+                              >
+                                · {hitCount}/20
+                                {game.nums.length === BET_SIZE && hitTier.premiado && (
+                                  <span className="font-sans"> ({hitTier.curto})</span>
+                                )}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+
+                        <p className="text-xs text-slate-500 tabular-nums">
                           <span>{ORIGIN_LABELS[game.origem]}</span>
                           <span aria-hidden="true"> · </span>
                           <span>
@@ -1540,11 +1544,59 @@ export function SalvosTab({
                           </span>
                         </p>
                         {game.nota && (
-                          <p className="text-xs text-slate-600 mt-0.5">{game.nota}</p>
+                          <p className="text-xs text-slate-600 leading-snug">{game.nota}</p>
                         )}
                       </div>
+                    )}
 
-                      <div className="flex items-center gap-1 shrink-0 no-print">
+                    <NumberMatrix
+                      nums={game.nums}
+                      variant={game.origem === 'espelho' ? 'mirror' : 'default'}
+                      highlights={matrixHighlights}
+                      dense
+                    />
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                    {matchedNums !== null && activeContest && (
+                      <p className="text-[11px] leading-relaxed tabular-nums">
+                        {matchedNums.length === 0 ? (
+                          <span
+                            className={`font-semibold ${
+                              game.nums.length === BET_SIZE ? 'text-[#15803D]' : 'text-slate-500'
+                            }`}
+                          >
+                            {game.nums.length === BET_SIZE
+                              ? `0 dezenas acertadas no ${activeContest.label} — faixa premiada (0 pontos).`
+                              : `0 dezenas acertadas no ${activeContest.label}.`}
+                          </span>
+                        ) : (
+                          <>
+                            <span className="font-semibold text-[#15803D]">
+                              Acertadas ({matchedNums.length}):
+                            </span>{' '}
+                            <span className="font-mono text-slate-700">
+                              {matchedNums.map(formatNum).join(' ')}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    )}
+
+                    {searchedNumber !== null && (
+                      <p className="text-[11px] text-[#15803D] font-medium">
+                        {activeContestSet
+                          ? `Contém dezena ${formatNum(searchedNumber)} (${
+                              activeContestSet.has(searchedNumber)
+                                ? `sorteada no ${activeContest?.label ?? 'concurso'}`
+                                : `não sorteada no ${activeContest?.label ?? 'concurso'}`
+                            })`
+                          : `Destacando dezena ${formatNum(searchedNumber)}`}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-1.5 no-print">
+                      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
                         <button
                           type="button"
                           onClick={() =>
@@ -1553,11 +1605,40 @@ export function SalvosTab({
                             )
                           }
                           title="Modo preencher volante (linha por linha)"
-                          aria-label={`Preencher volante de ${game.titulo}`}
-                          className="p-1.5 text-slate-600 hover:text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
+                          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Preencher
                         </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onLoadInVolante(game.nums, game.titulo, {
+                              origemLabel: 'Meus Jogos',
+                              saveOrigin: game.origem,
+                              nota:
+                                game.nota ??
+                                `Carregado de Meus Jogos (${ORIGIN_LABELS[game.origem]})`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          Volante
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onCopyText(formatGameList(game.nums), `${game.titulo} copiado.`)
+                          }
+                          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          Copiar
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => startEdit(game)}
@@ -1566,28 +1647,6 @@ export function SalvosTab({
                           className="p-1.5 text-slate-500 hover:text-[#141923] hover:bg-slate-100 rounded-md transition-colors"
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onLoadInVolante(game.nums, game.titulo)}
-                          title="Abrir no volante"
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
-                        >
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                          Volante
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onCopyText(
-                              formatGameList(game.nums),
-                              `${game.titulo} copiado.`
-                            )
-                          }
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
-                        >
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          Copiar
                         </button>
                         <button
                           type="button"
@@ -1600,51 +1659,7 @@ export function SalvosTab({
                         </button>
                       </div>
                     </div>
-                  )}
-
-                  <NumberMatrix
-                    nums={game.nums}
-                    variant={game.origem === 'espelho' ? 'mirror' : 'default'}
-                    highlights={matrixHighlights}
-                    dense
-                  />
-                  {matchedNums !== null && activeContest && (
-                    <p className="mt-1.5 text-[11px] leading-relaxed tabular-nums">
-                      {matchedNums.length === 0 ? (
-                        <span
-                          className={`font-semibold ${
-                            game.nums.length === BET_SIZE
-                              ? 'text-[#15803D]'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          {game.nums.length === BET_SIZE
-                            ? `0 dezenas acertadas no ${activeContest.label} — faixa premiada (0 pontos).`
-                            : `0 dezenas acertadas no ${activeContest.label}.`}
-                        </span>
-                      ) : (
-                        <>
-                          <span className="font-semibold text-[#15803D]">
-                            Acertadas ({matchedNums.length}):
-                          </span>{' '}
-                          <span className="font-mono text-slate-700">
-                            {matchedNums.map(formatNum).join(' ')}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {searchedNumber !== null && (
-                    <p className="mt-1 text-[11px] text-[#15803D] font-medium">
-                      {activeContestSet
-                        ? `Contém dezena ${formatNum(searchedNumber)} (${
-                            activeContestSet.has(searchedNumber)
-                              ? `sorteada no ${activeContest?.label ?? 'concurso'}`
-                              : `não sorteada no ${activeContest?.label ?? 'concurso'}`
-                          })`
-                        : `Destacando dezena ${formatNum(searchedNumber)}`}
-                    </p>
-                  )}
+                  </div>
                 </article>
               );
             })}
