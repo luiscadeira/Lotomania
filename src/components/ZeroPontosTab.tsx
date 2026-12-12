@@ -853,24 +853,24 @@ export function ZeroPontosTab({
     const stat = analysis.numberStats[n];
     if (gridView === 'zero') {
       if (stat.zeroScore >= 75) return 'bg-[#1D4ED8] text-white border-[#1E40AF]';
-      if (stat.zeroScore >= 56) return 'bg-[#93C5FD] text-[#1E3A8A] border-[#60A5FA]';
-      if (stat.zeroScore >= 38) return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]';
-      return 'bg-slate-50 text-slate-400 border-slate-200';
+      if (stat.zeroScore >= 56) return 'bg-[#93C5FD] dark:bg-blue-800/80 text-[#1E3A8A] dark:text-blue-100 border-[#60A5FA] dark:border-blue-600';
+      if (stat.zeroScore >= 38) return 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1E40AF] dark:text-blue-300 border-[#BFDBFE] dark:border-blue-800/70';
+      return 'bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200 dark:border-slate-800';
     }
     if (gridView === 'frias') {
       const range = Math.max(1, analysis.maxFreq - analysis.minFreq);
       const coldRatio = 1 - (stat.freq - analysis.minFreq) / range;
       if (coldRatio >= 0.78) return 'bg-[#1D4ED8] text-white border-[#1E40AF]';
-      if (coldRatio >= 0.56) return 'bg-[#93C5FD] text-[#1E3A8A] border-[#60A5FA]';
-      if (coldRatio >= 0.34) return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]';
-      return 'bg-slate-50 text-slate-500 border-slate-200';
+      if (coldRatio >= 0.56) return 'bg-[#93C5FD] dark:bg-blue-800/80 text-[#1E3A8A] dark:text-blue-100 border-[#60A5FA] dark:border-blue-600';
+      if (coldRatio >= 0.34) return 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1E40AF] dark:text-blue-300 border-[#BFDBFE] dark:border-blue-800/70';
+      return 'bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800';
     }
     const maxA = Math.max(1, analysis.maxAtrasoAtual);
     const ratio = stat.atraso / maxA;
-    if (stat.atraso === 0) return 'bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]';
+    if (stat.atraso === 0) return 'bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-400 border-[#86EFAC] dark:border-emerald-700/70';
     if (ratio >= 0.7) return 'bg-[#9A3412] text-white border-[#7C2D12]';
-    if (ratio >= 0.42) return 'bg-[#FDBA74] text-[#431407] border-[#FB923C]';
-    return 'bg-white text-slate-700 border-slate-200';
+    if (ratio >= 0.42) return 'bg-[#FDBA74] dark:bg-orange-800/80 text-[#431407] dark:text-orange-100 border-[#FB923C] dark:border-orange-600';
+    return 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800';
   }
 
   const plottedSet = useMemo(
@@ -904,18 +904,18 @@ export function ZeroPontosTab({
         };
       }
       if (inLatest) {
-        return { bg: 'bg-[#DCFCE7] text-[#14532D] border-[#22C55E]', sub };
+        return { bg: 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#14532D] dark:text-emerald-200 border-[#22C55E]', sub };
       }
       if (isBlockedByNotLatest && !inPlotted) {
         return {
-          bg: 'bg-red-50/80 text-red-400 border-red-200/80 line-through opacity-75',
+          bg: 'bg-red-50/80 dark:bg-rose-950/35 text-red-400 border-red-200/80 dark:border-rose-800/70 line-through opacity-75',
           sub: 'fora',
         };
       }
       if (inPlotted) {
         return { bg: 'bg-[#1D4ED8] text-white border-[#1E40AF]', sub };
       }
-      return { bg: 'bg-slate-50 text-slate-400 border-slate-200/80', sub };
+      return { bg: 'bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200/80 dark:border-slate-800/80', sub };
     }
 
     if (inLatest && inUserBase) {
@@ -932,7 +932,7 @@ export function ZeroPontosTab({
     }
     if (isBlockedByNotLatest) {
       return {
-        bg: 'bg-red-50/80 text-red-400 border-red-200/80 line-through opacity-75',
+        bg: 'bg-red-50/80 dark:bg-rose-950/35 text-red-400 border-red-200/80 dark:border-rose-800/70 line-through opacity-75',
         sub: 'fora',
       };
     }
@@ -999,21 +999,21 @@ export function ZeroPontosTab({
       {/* 1. HEADER + WINDOW + 6 KPI STRIP */}
       <section
         aria-labelledby="zeropontos-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h1
               id="zeropontos-heading"
-              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Módulo 0 Pontos — Otimização para Zero Acertos
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {effectiveAllDraws.length > 0 ? (
                 <>
                   Analisando{' '}
-                  <strong className="text-[#141923]">
+                  <strong className="text-[#141923] dark:text-slate-100">
                     {analysis.drawCount.toLocaleString('pt-BR')}
                   </strong>{' '}
                   de {effectiveAllDraws.length.toLocaleString('pt-BR')} concursos
@@ -1037,7 +1037,7 @@ export function ZeroPontosTab({
             type="button"
             disabled={isLoading || !isOnline}
             onClick={() => void fetchHistory(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1049,15 +1049,15 @@ export function ZeroPontosTab({
         </div>
 
         {/* Window Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               Período de análise:
             </span>
             <div
               role="radiogroup"
               aria-label="Quantidade de concursos para análise"
-              className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full"
             >
               {ANALYSIS_WINDOWS.map((opt) => {
                 const active = windowSize === opt.value;
@@ -1071,7 +1071,7 @@ export function ZeroPontosTab({
                     className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       active
                         ? 'bg-[#EA6A00] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-[#141923]'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -1082,7 +1082,7 @@ export function ZeroPontosTab({
           </div>
 
           {!isOnline ? (
-            <span className="inline-flex items-center gap-1 text-xs text-[#92400E]">
+            <span className="inline-flex items-center gap-1 text-xs text-[#92400E] dark:text-amber-300">
               <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
               Modo offline
             </span>
@@ -1096,7 +1096,7 @@ export function ZeroPontosTab({
         </div>
 
         {loadError && (
-          <p role="alert" className="mt-3 text-xs font-medium text-[#B45309]">
+          <p role="alert" className="mt-3 text-xs font-medium text-[#B45309] dark:text-amber-400">
             {loadError}
           </p>
         )}
@@ -1104,9 +1104,9 @@ export function ZeroPontosTab({
         {/* 6-KPI Dashboard Strip */}
         {analysis.drawCount > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 pt-1">
-            <div className="py-3 pr-3 border-b lg:border-b-0 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Último concurso</div>
-              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923]">
+            <div className="py-3 pr-3 border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Último concurso</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923] dark:text-slate-100">
                 {latestDraw ? `#${latestDraw.concurso}` : '—'}
               </div>
               <div className="text-[11px] text-slate-400 truncate">
@@ -1114,9 +1114,9 @@ export function ZeroPontosTab({
               </div>
             </div>
 
-            <div className="py-3 px-3 border-b lg:border-b-0 sm:border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Concursos analisados</div>
-              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923]">
+            <div className="py-3 px-3 border-b lg:border-b-0 sm:border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Concursos analisados</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923] dark:text-slate-100">
                 {analysis.drawCount.toLocaleString('pt-BR')}
               </div>
               <div className="text-[11px] text-slate-400">
@@ -1124,9 +1124,9 @@ export function ZeroPontosTab({
               </div>
             </div>
 
-            <div className="py-3 pr-3 sm:px-3 border-b lg:border-b-0 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Jogos gerados</div>
-              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#1D4ED8]">
+            <div className="py-3 pr-3 sm:px-3 border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Jogos gerados</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#1D4ED8] dark:text-blue-400">
                 {generatedGames.length}
               </div>
               <div className="text-[11px] text-slate-400">
@@ -1134,19 +1134,19 @@ export function ZeroPontosTab({
               </div>
             </div>
 
-            <div className="py-3 pl-3 sm:px-3 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Simulações realizadas</div>
-              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923]">
+            <div className="py-3 pl-3 sm:px-3 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Simulações realizadas</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923] dark:text-slate-100">
                 {kpiMetrics.simulationsCount}
               </div>
               <div className="text-[11px] text-slate-400">walk-forward</div>
             </div>
 
-            <div className="py-3 pr-3 sm:px-3 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Zeros históricos</div>
+            <div className="py-3 pr-3 sm:px-3 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Zeros históricos</div>
               <div
                 className={`mt-0.5 font-mono tabular-nums text-base font-bold ${
-                  kpiMetrics.totalHistoricalZeros > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                  kpiMetrics.totalHistoricalZeros > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                 }`}
               >
                 {kpiMetrics.totalHistoricalZeros}
@@ -1155,8 +1155,8 @@ export function ZeroPontosTab({
             </div>
 
             <div className="py-3 pl-3 min-w-0">
-              <div className="text-[11px] text-slate-500">Taxa de 0 pts (testes)</div>
-              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923]">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Taxa de 0 pts (testes)</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base font-bold text-[#141923] dark:text-slate-100">
                 {kpiMetrics.testZeroRate.toFixed(2).replace('.', ',')}%
               </div>
               <div className="text-[11px] text-slate-400">
@@ -1169,16 +1169,16 @@ export function ZeroPontosTab({
 
       {/* LOADING / EMPTY GUARD */}
       {isLoading && effectiveAllDraws.length === 0 ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <Loader2 className="h-6 w-6 animate-spin text-[#1D4ED8] mx-auto" aria-hidden="true" />
-          <p className="mt-3 text-sm font-semibold text-[#141923]">
+        <section className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
+          <Loader2 className="h-6 w-6 animate-spin text-[#1D4ED8] dark:text-blue-400 mx-auto" aria-hidden="true" />
+          <p className="mt-3 text-sm font-semibold text-[#141923] dark:text-slate-100">
             Carregando concursos oficiais para o módulo 0 Pontos…
           </p>
         </section>
       ) : effectiveAllDraws.length === 0 ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-10 text-center">
-          <h2 className="text-base font-bold text-[#141923]">Nenhum concurso carregado ainda</h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+        <section className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center">
+          <h2 className="text-base font-bold text-[#141923] dark:text-slate-100">Nenhum concurso carregado ainda</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             Clique em &ldquo;Carregar histórico oficial&rdquo; para analisar dezenas e gerar estratégias de 0 pontos.
           </p>
           <button
@@ -1200,12 +1200,12 @@ export function ZeroPontosTab({
             {/* LEFT: 10×10 GRADE DEZENAS */}
             <section
               aria-labelledby="zero-grade-heading"
-              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+              className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <h2
                   id="zero-grade-heading"
-                  className="text-base sm:text-lg font-bold text-[#141923]"
+                  className="text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100"
                 >
                   Grade das dezenas (00–99)
                 </h2>
@@ -1214,7 +1214,7 @@ export function ZeroPontosTab({
                   <div
                     role="radiogroup"
                     aria-label="Modo de visualização da grade 0 pontos"
-                    className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+                    className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
                   >
                     <button
                       type="button"
@@ -1224,7 +1224,7 @@ export function ZeroPontosTab({
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'zero'
                           ? 'bg-[#1D4ED8] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-[#1D4ED8]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#1D4ED8]'
                       }`}
                     >
                       <Target className="h-3 w-3" aria-hidden="true" />
@@ -1238,7 +1238,7 @@ export function ZeroPontosTab({
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'frias'
                           ? 'bg-[#141923] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-[#141923]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                       }`}
                     >
                       <Snowflake className="h-3 w-3" aria-hidden="true" />
@@ -1252,7 +1252,7 @@ export function ZeroPontosTab({
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'atraso'
                           ? 'bg-[#9A3412] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-[#9A3412]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#9A3412]'
                       }`}
                     >
                       <Clock className="h-3 w-3" aria-hidden="true" />
@@ -1275,7 +1275,7 @@ export function ZeroPontosTab({
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-55 ${
                       showLatestDraw
                         ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs hover:bg-[#166534]'
-                        : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                        : 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#15803D] dark:text-emerald-400 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50'
                     }`}
                   >
                     <History className="h-3 w-3" aria-hidden="true" />
@@ -1291,7 +1291,7 @@ export function ZeroPontosTab({
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-55 ${
                       excludeRecentDraws === 1
                         ? 'bg-[#DC2626] border-[#B91C1C] text-white shadow-2xs hover:bg-[#B91C1C]'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <Ban className="h-3 w-3" aria-hidden="true" />
@@ -1307,7 +1307,7 @@ export function ZeroPontosTab({
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-55 ${
                       excludeRecentDraws === 2
                         ? 'bg-[#991B1B] border-[#7F1D1D] text-white shadow-2xs hover:bg-[#7F1D1D]'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <Ban className="h-3 w-3" aria-hidden="true" />
@@ -1317,7 +1317,7 @@ export function ZeroPontosTab({
                   <div
                     role="radiogroup"
                     aria-label="Divisão de quadrantes na grade"
-                    className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+                    className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
                   >
                     {GRADE_OPTIONS.map((opt) => (
                       <button
@@ -1328,8 +1328,8 @@ export function ZeroPontosTab({
                         onClick={() => setGradeMode(opt.mode)}
                         className={`px-1.5 py-1 text-[11px] font-mono font-semibold rounded-md ${
                           gradeMode === opt.mode
-                            ? 'bg-white text-[#141923] shadow-2xs'
-                            : 'text-slate-500 hover:text-[#141923]'
+                            ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white'
                         }`}
                       >
                         {opt.mode}×{opt.mode}
@@ -1340,17 +1340,17 @@ export function ZeroPontosTab({
               </div>
 
               {(plottedNums || (showLatestDraw && latestDraw)) && (
-                <div className="mt-3 p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1 text-xs">
+                <div className="mt-3 p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-1 text-xs">
                   {showLatestDraw && latestDraw && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[#14532D] font-semibold">
+                      <span className="text-[#14532D] dark:text-emerald-200 font-semibold">
                         Concurso {latestDraw.concurso} ({latestDraw.data}) · 20 sorteadas
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => onSendDrawToConferidor(latestDraw)}
-                          className="text-slate-600 hover:text-[#141923] underline underline-offset-2"
+                          className="text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                         >
                           Conferir
                         </button>
@@ -1358,7 +1358,7 @@ export function ZeroPontosTab({
                           type="button"
                           onClick={() => setShowLatestDraw(false)}
                           aria-label="Remover destaque do último concurso"
-                          className="p-0.5 text-slate-400 hover:text-[#141923]"
+                          className="p-0.5 text-slate-400 hover:text-[#141923] dark:hover:text-white"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -1367,14 +1367,14 @@ export function ZeroPontosTab({
                   )}
                   {plottedNums && (
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#1D4ED8] truncate">
+                      <span className="font-semibold text-[#1D4ED8] dark:text-blue-400 truncate">
                         Na grade: {plottedNums.label} ({plottedNums.nums.length} nº marcadas ·{' '}
                         {TOTAL_NUMBERS - plottedNums.nums.length} excluídas)
                       </span>
                       <button
                         type="button"
                         onClick={() => setPlottedNums(null)}
-                        className="text-slate-500 hover:text-[#141923] underline underline-offset-2 shrink-0"
+                        className="text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 shrink-0"
                       >
                         Ver mapa térmico
                       </button>
@@ -1384,12 +1384,12 @@ export function ZeroPontosTab({
               )}
 
               {/* 10×10 GRID */}
-              <div className="mt-3 grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 rounded-lg border border-slate-300">
+              <div className="mt-3 grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 dark:bg-slate-700/75 rounded-lg border border-slate-300 dark:border-slate-700">
                 {Array.from({ length: TOTAL_NUMBERS }, (_, n) => {
                   const r = Math.floor(n / 10);
                   const c = n % 10;
-                  const divR = borderEnds.has(c) ? 'border-r-[2.5px] border-r-slate-700' : '';
-                  const divB = borderEnds.has(r) ? 'border-b-[2.5px] border-b-slate-700' : '';
+                  const divR = borderEnds.has(c) ? 'border-r-[2.5px] border-r-slate-700 dark:border-r-slate-500' : '';
+                  const divB = borderEnds.has(r) ? 'border-b-[2.5px] border-b-slate-700 dark:border-b-slate-500' : '';
                   const { bg, sub } = getCellVisualClass(n);
                   const isInspected = inspectedNum === n;
 
@@ -1414,36 +1414,36 @@ export function ZeroPontosTab({
               </div>
 
               {/* Legend */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-[2px] bg-[#1D4ED8]" />
                   {plottedNums ? 'Marcadas (Conjunto A)' : 'Índice alto p/ 0 pts'}
                 </span>
                 {plottedNums && (
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2.5 w-2.5 rounded-[2px] bg-slate-100 border border-slate-300" />
+                    <span className="h-2.5 w-2.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
                     Complementares (Conjunto B)
                   </span>
                 )}
                 {selectedNums.size > 0 && !plottedNums && (
-                  <span className="inline-flex items-center gap-1 text-[#141923] font-medium">
+                  <span className="inline-flex items-center gap-1 text-[#141923] dark:text-slate-100 font-medium">
                     <span className="h-2.5 w-2.5 rounded-[2px] bg-[#141923]" />
                     Fixadas ({selectedNums.size})
                   </span>
                 )}
                 {excludeRecentDraws > 0 && !showLatestDraw && latestDraw && (
-                  <span className="inline-flex items-center gap-1 font-medium text-[#DC2626]">
-                    <span className="h-2.5 w-2.5 rounded-[2px] bg-red-100 border border-red-300" />
+                  <span className="inline-flex items-center gap-1 font-medium text-[#DC2626] dark:text-rose-400">
+                    <span className="h-2.5 w-2.5 rounded-[2px] bg-red-100 dark:bg-rose-900/45 border border-red-300 dark:border-rose-700/70" />
                     Fora da grade ({excludedRecentSet.size} nº)
                   </span>
                 )}
               </div>
 
               {/* Detailed Single-Number Inspector Bar */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600 tabular-nums min-h-[36px]">
+              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-300 tabular-nums min-h-[36px]">
                 {inspectedStat && inspectedDetailed ? (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <strong className="font-mono text-[#141923]">
+                    <strong className="font-mono text-[#141923] dark:text-slate-100">
                       Dezena {formatNum(inspectedStat.num)}
                     </strong>
                     <span>
@@ -1490,10 +1490,10 @@ export function ZeroPontosTab({
               </div>
 
               {/* Top 15 Coldest vs Most Overdue */}
-              <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-2">
-                <div className="pr-3 sm:pr-4 border-r border-slate-200 min-w-0">
+              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2">
+                <div className="pr-3 sm:pr-4 border-r border-slate-200 dark:border-slate-800 min-w-0">
                   <div className="mb-2">
-                    <span className="text-[11px] sm:text-xs font-bold text-[#1D4ED8] inline-flex items-center gap-1">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#1D4ED8] dark:text-blue-400 inline-flex items-center gap-1">
                       <Snowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Top 15 mais frias
                     </span>
@@ -1504,7 +1504,7 @@ export function ZeroPontosTab({
                         key={s.num}
                         type="button"
                         onClick={() => setInspectedNum(s.num)}
-                        className="text-[#141923] hover:text-[#1D4ED8]"
+                        className="text-[#141923] dark:text-slate-100 hover:text-[#1D4ED8]"
                       >
                         <strong className="font-bold">{formatNum(s.num)}</strong>
                         <span className="text-slate-400 text-[10px]">({s.freq})</span>
@@ -1515,7 +1515,7 @@ export function ZeroPontosTab({
 
                 <div className="pl-3 sm:pl-4 min-w-0">
                   <div className="mb-2">
-                    <span className="text-[11px] sm:text-xs font-bold text-[#9A3412] inline-flex items-center gap-1">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#9A3412] dark:text-orange-300 inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Top 15 mais atrasadas
                     </span>
@@ -1526,7 +1526,7 @@ export function ZeroPontosTab({
                         key={s.num}
                         type="button"
                         onClick={() => setInspectedNum(s.num)}
-                        className="text-[#141923] hover:text-[#9A3412]"
+                        className="text-[#141923] dark:text-slate-100 hover:text-[#9A3412]"
                       >
                         <strong className="font-bold">{formatNum(s.num)}</strong>
                         <span className="text-slate-400 text-[10px]">({s.atraso}a)</span>
@@ -1540,16 +1540,16 @@ export function ZeroPontosTab({
             {/* RIGHT: CONFIGURAÇÃO DO GERADOR + AÇÕES PRINCIPAIS */}
             <section
               aria-labelledby="zero-motor-heading"
-              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
+              className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4"
             >
-              <div className="pb-3 border-b border-slate-200">
+              <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
                 <h2
                   id="zero-motor-heading"
-                  className="text-base sm:text-lg font-bold text-[#141923]"
+                  className="text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100"
                 >
                   Configuração do gerador 0 pontos
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Lógica complementar: Conj. A (50 marcadas) + Conj. B (50 excluídas) = 100.
                 </p>
               </div>
@@ -1571,21 +1571,21 @@ export function ZeroPontosTab({
                       onClick={() => setStrategyId(st.id)}
                       className={`text-left p-2.5 rounded-lg border transition-colors ${
                         active
-                          ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#141923]'
-                          : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-white hover:border-slate-300'
+                          ? 'bg-[#EFF6FF] dark:bg-blue-950/40 border-[#1D4ED8] text-[#141923] dark:text-slate-100'
+                          : 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
-                      <div className="text-[10.5px] font-medium text-slate-500">
+                      <div className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
                         {st.objetivo}
                       </div>
                       <div
                         className={`text-xs font-bold mt-0.5 ${
-                          active ? 'text-[#1D4ED8]' : 'text-[#141923]'
+                          active ? 'text-[#1D4ED8] dark:text-blue-400' : 'text-[#141923] dark:text-slate-100'
                         }`}
                       >
                         {st.shortLabel}
                       </div>
-                      <p className="text-[10.5px] text-slate-500 mt-0.5 leading-snug line-clamp-2">
+                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug line-clamp-2">
                         {st.descricao}
                       </p>
                     </button>
@@ -1596,8 +1596,8 @@ export function ZeroPontosTab({
               {/* Quantity & Options */}
               <div className="space-y-3 pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#141923]">Quantidade de jogos:</span>
-                  <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80">
+                  <span className="text-xs font-semibold text-[#141923] dark:text-slate-100">Quantidade de jogos:</span>
+                  <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80">
                     {[1, 5, 6, 10, 20].map((qty) => (
                       <button
                         key={qty}
@@ -1605,8 +1605,8 @@ export function ZeroPontosTab({
                         onClick={() => setGameQty(qty)}
                         className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-md tabular-nums ${
                           gameQty === qty
-                            ? 'bg-white text-[#141923] shadow-2xs'
-                            : 'text-slate-600 hover:text-[#141923]'
+                            ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                         }`}
                       >
                         {qty}
@@ -1617,9 +1617,9 @@ export function ZeroPontosTab({
 
                 {/* Quick GA Parameters Summary if Genetico selected */}
                 {strategyId === 'genetico' && (
-                  <div className="grid grid-cols-2 gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                  <div className="grid grid-cols-2 gap-2 p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
                     <label className="block">
-                      <span className="text-[10.5px] text-slate-500">População ({gaPopSize})</span>
+                      <span className="text-[10.5px] text-slate-500 dark:text-slate-400">População ({gaPopSize})</span>
                       <input
                         type="range"
                         min={16}
@@ -1631,7 +1631,7 @@ export function ZeroPontosTab({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10.5px] text-slate-500">Gerações ({gaGenerations})</span>
+                      <span className="text-[10.5px] text-slate-500 dark:text-slate-400">Gerações ({gaGenerations})</span>
                       <input
                         type="range"
                         min={5}
@@ -1643,7 +1643,7 @@ export function ZeroPontosTab({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10.5px] text-slate-500">
+                      <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
                         Mutação ({Math.round(gaMutationRate * 100)}%)
                       </span>
                       <input
@@ -1657,7 +1657,7 @@ export function ZeroPontosTab({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10.5px] text-slate-500">
+                      <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
                         Cruzamento ({Math.round(gaCrossoverRate * 100)}%)
                       </span>
                       <input
@@ -1680,14 +1680,14 @@ export function ZeroPontosTab({
                     onClick={() => setBalanceQuadrants((v) => !v)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                       balanceQuadrants
-                        ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#1D4ED8]'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'bg-[#EFF6FF] dark:bg-blue-950/40 border-[#1D4ED8] text-[#1D4ED8] dark:text-blue-400'
+                        : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
                     Equilibrar quadrantes (12–13/bloco)
                   </button>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {excludeRecentDraws === 2
                       ? `Bloq. ${excludedRecentSet.size} nº (2 últ.)`
                       : excludeRecentDraws === 1
@@ -1697,7 +1697,7 @@ export function ZeroPontosTab({
                 </div>
 
                 {/* Quick import shortcuts */}
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                   {volanteSelected.size > 0 && (
                     <button
                       type="button"
@@ -1708,7 +1708,7 @@ export function ZeroPontosTab({
                         setSelectedNums(new Set(arr));
                         setPlottedNums(null);
                       }}
-                      className="hover:text-[#141923] underline underline-offset-2"
+                      className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                     >
                       Importar volante ({Math.min(volanteSelected.size, BET_SIZE)})
                     </button>
@@ -1723,7 +1723,7 @@ export function ZeroPontosTab({
                       setSelectedNums(new Set(topZero));
                       setPlottedNums(null);
                     }}
-                    className="hover:text-[#141923] underline underline-offset-2"
+                    className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                   >
                     Fixar Top 50 Alvo 0 pts
                   </button>
@@ -1731,7 +1731,7 @@ export function ZeroPontosTab({
                     <button
                       type="button"
                       onClick={() => setSelectedNums(new Set())}
-                      className="hover:text-[#141923] underline underline-offset-2"
+                      className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                     >
                       Limpar fixadas ({selectedNums.size})
                     </button>
@@ -1759,32 +1759,32 @@ export function ZeroPontosTab({
                       type="button"
                       disabled={isRunningWF}
                       onClick={() => void handleRunWalkForward(false)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
                     >
-                      <Play className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+                      <Play className="h-3.5 w-3.5 text-[#15803D] dark:text-emerald-400" aria-hidden="true" />
                       Iniciar simulação
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOptimizePortfolio(gameQty)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap"
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-[#1D4ED8]" aria-hidden="true" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
                       Otimizar portfólio
                     </button>
                     <button
                       type="button"
                       disabled={isRunningWF}
                       onClick={() => void handleRunWalkForward(true)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
                     >
-                      <BarChart3 className="h-3.5 w-3.5 text-[#EA6A00]" aria-hidden="true" />
+                      <BarChart3 className="h-3.5 w-3.5 text-[#EA6A00] dark:text-orange-400" aria-hidden="true" />
                       Comparar estratégias
                     </button>
                     <button
                       type="button"
                       onClick={handleResetConfigs}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-lg transition-colors whitespace-nowrap"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Limpar configurações
@@ -1820,13 +1820,13 @@ export function ZeroPontosTab({
           <section
             ref={workspaceRef}
             aria-label="Motores estatísticos, algorítmicos e simuladores 0 pontos"
-            className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+            className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div
                 role="tablist"
                 aria-label="Ferramentas avançadas do módulo 0 Pontos"
-                className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/80"
+                className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
               >
                 <button
                   type="button"
@@ -1835,8 +1835,8 @@ export function ZeroPontosTab({
                   onClick={() => setWorkspaceTab('estatisticas')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     workspaceTab === 'estatisticas'
-                      ? 'bg-white text-[#141923] shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Estatística 00–99 & Exclusão
@@ -1848,8 +1848,8 @@ export function ZeroPontosTab({
                   onClick={() => setWorkspaceTab('genetico')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     workspaceTab === 'genetico'
-                      ? 'bg-white text-[#141923] shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Algoritmo Genético & Portfólio
@@ -1861,8 +1861,8 @@ export function ZeroPontosTab({
                   onClick={() => setWorkspaceTab('simulacao')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     workspaceTab === 'simulacao'
-                      ? 'bg-white text-[#141923] shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Simulação Walk-Forward & Comparador
@@ -1874,8 +1874,8 @@ export function ZeroPontosTab({
                   onClick={() => setWorkspaceTab('historico')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     workspaceTab === 'historico'
-                      ? 'bg-white text-[#141923] shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Histórico ({executionHistory.length})
@@ -1890,7 +1890,7 @@ export function ZeroPontosTab({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-7 space-y-2.5">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                         Distribuição por faixas numéricas (00–99)
                       </h3>
                       <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -1906,8 +1906,8 @@ export function ZeroPontosTab({
                             key={r.index}
                             className="grid grid-cols-[54px_1fr_88px] items-center gap-2 text-[11px] font-mono tabular-nums"
                           >
-                            <span className="text-slate-600 font-semibold">{r.label}</span>
-                            <div className="h-4 bg-slate-100 rounded-[3px] overflow-hidden">
+                            <span className="text-slate-600 dark:text-slate-300 font-semibold">{r.label}</span>
+                            <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded-[3px] overflow-hidden">
                               <div
                                 className={`h-full rounded-[3px] ${
                                   isLow ? 'bg-[#1D4ED8]' : 'bg-[#EA6A00]/80'
@@ -1915,8 +1915,8 @@ export function ZeroPontosTab({
                                 style={{ width: `${Math.max(4, widthPct)}%` }}
                               />
                             </div>
-                            <span className="text-right text-slate-600">
-                              <strong className="text-[#141923]">
+                            <span className="text-right text-slate-600 dark:text-slate-300">
+                              <strong className="text-[#141923] dark:text-slate-100">
                                 {r.avgPerDraw.toFixed(2).replace('.', ',')}
                               </strong>{' '}
                               <span className="text-slate-400">
@@ -1929,13 +1929,13 @@ export function ZeroPontosTab({
                     </div>
                   </div>
 
-                  <div className="lg:col-span-5 space-y-4 lg:border-l lg:border-slate-200 lg:pl-6">
+                  <div className="lg:col-span-5 space-y-4 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6">
                     <div>
                       <div className="flex items-baseline justify-between gap-2 mb-2">
-                        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                           Repetições entre concursos seguidos
                         </h3>
-                        <span className="text-[11px] text-[#1D4ED8] font-mono tabular-nums font-semibold">
+                        <span className="text-[11px] text-[#1D4ED8] dark:text-blue-400 font-mono tabular-nums font-semibold">
                           Média: {detailedStats.avgRepeticoes.toFixed(2).replace('.', ',')} / conc.
                         </span>
                       </div>
@@ -1945,8 +1945,8 @@ export function ZeroPontosTab({
                             key={rep.repeats}
                             className="grid grid-cols-[56px_1fr_72px] items-center gap-2 text-[11px] font-mono tabular-nums"
                           >
-                            <span className="text-slate-600">{rep.repeats} rep.</span>
-                            <div className="h-3.5 bg-slate-100 rounded-[3px] overflow-hidden">
+                            <span className="text-slate-600 dark:text-slate-300">{rep.repeats} rep.</span>
+                            <div className="h-3.5 bg-slate-100 dark:bg-slate-800 rounded-[3px] overflow-hidden">
                               <div
                                 className="h-full bg-[#1D4ED8]/80 rounded-[3px]"
                                 style={{
@@ -1954,7 +1954,7 @@ export function ZeroPontosTab({
                                 }}
                               />
                             </div>
-                            <span className="text-right text-slate-600">
+                            <span className="text-right text-slate-600 dark:text-slate-300">
                               {rep.count}× ({rep.pct.toFixed(0)}%)
                             </span>
                           </div>
@@ -1965,20 +1965,20 @@ export function ZeroPontosTab({
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100">
-                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
                         Pares e ímpares nos sorteios
                       </h3>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono tabular-nums text-slate-600">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
                         <span>
                           Média:{' '}
-                          <strong className="text-[#141923]">
+                          <strong className="text-[#141923] dark:text-slate-100">
                             {detailedStats.avgPares.toFixed(1).replace('.', ',')}P /{' '}
                             {detailedStats.avgImpares.toFixed(1).replace('.', ',')}I
                           </strong>
                         </span>
                         {detailedStats.parityDistribution.slice(0, 3).map((p) => (
-                          <span key={p.label} className="text-slate-500">
+                          <span key={p.label} className="text-slate-500 dark:text-slate-400">
                             {p.label}: {p.pct.toFixed(0)}%
                           </span>
                         ))}
@@ -1988,10 +1988,10 @@ export function ZeroPontosTab({
                 </div>
 
                 {/* Individual 00-99 Statistics Table */}
-                <div className="pt-4 border-t border-slate-200 space-y-3">
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                         Analisador individual das 100 dezenas (00–99)
                       </h3>
                       <p className="text-[11px] text-slate-400">
@@ -2008,7 +2008,7 @@ export function ZeroPontosTab({
                         value={statSearch}
                         onChange={(e) => setStatSearch(e.target.value)}
                         placeholder="Filtrar dezena (ex.: 07)"
-                        className="pl-8 pr-3 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                        className="pl-8 pr-3 py-1.5 text-xs font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
                       />
                     </div>
                   </div>
@@ -2016,7 +2016,7 @@ export function ZeroPontosTab({
                   <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                     <table className="w-full text-xs border-collapse font-mono tabular-nums">
                       <thead>
-                        <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                           {(
                             [
                               ['num', 'Dez.'],
@@ -2035,8 +2035,8 @@ export function ZeroPontosTab({
                               <button
                                 type="button"
                                 onClick={() => toggleSort(key)}
-                                className={`font-semibold hover:text-[#141923] whitespace-nowrap ${
-                                  statSortKey === key ? 'text-[#1D4ED8]' : ''
+                                className={`font-semibold hover:text-[#141923] dark:hover:text-white whitespace-nowrap ${
+                                  statSortKey === key ? 'text-[#1D4ED8] dark:text-blue-400' : ''
                                 }`}
                               >
                                 {label}
@@ -2046,7 +2046,7 @@ export function ZeroPontosTab({
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                         {(showAllStatsRows
                           ? sortedDetailedIndicators
                           : sortedDetailedIndicators.slice(0, 20)
@@ -2057,13 +2057,13 @@ export function ZeroPontosTab({
                               key={ind.num}
                               onClick={() => toggleNumber(ind.num)}
                               className={`cursor-pointer transition-colors ${
-                                pinned ? 'bg-[#EFF6FF] font-semibold' : 'hover:bg-slate-50'
+                                pinned ? 'bg-[#EFF6FF] dark:bg-blue-950/40 font-semibold' : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'
                               }`}
                             >
-                              <td className="py-1.5 px-1.5 text-left font-bold text-[#141923]">
+                              <td className="py-1.5 px-1.5 text-left font-bold text-[#141923] dark:text-slate-100">
                                 {formatNum(ind.num)}
                                 {ind.saiuUltimo && (
-                                  <span className="ml-1 text-[10px] font-sans text-[#15803D]">
+                                  <span className="ml-1 text-[10px] font-sans text-[#15803D] dark:text-emerald-400">
                                     últ.
                                   </span>
                                 )}
@@ -2073,16 +2073,16 @@ export function ZeroPontosTab({
                               <td className="py-1.5 px-1.5 text-right">{ind.freq20}</td>
                               <td className="py-1.5 px-1.5 text-right">{ind.freq50}</td>
                               <td className="py-1.5 px-1.5 text-right">{ind.freq100}</td>
-                              <td className="py-1.5 px-1.5 text-right font-semibold text-[#9A3412]">
+                              <td className="py-1.5 px-1.5 text-right font-semibold text-[#9A3412] dark:text-orange-300">
                                 {ind.atrasoAtual}
                               </td>
-                              <td className="py-1.5 px-1.5 text-right text-slate-500">
+                              <td className="py-1.5 px-1.5 text-right text-slate-500 dark:text-slate-400">
                                 {ind.intervaloMedioAusencia.toFixed(1).replace('.', ',')}
                               </td>
-                              <td className="py-1.5 px-1.5 text-right text-slate-500">
+                              <td className="py-1.5 px-1.5 text-right text-slate-500 dark:text-slate-400">
                                 {ind.repeticoesConsecutivas}
                               </td>
-                              <td className="py-1.5 px-1.5 text-right font-bold text-[#1D4ED8]">
+                              <td className="py-1.5 px-1.5 text-right font-bold text-[#1D4ED8] dark:text-blue-400">
                                 {ind.zeroScore}
                               </td>
                             </tr>
@@ -2096,7 +2096,7 @@ export function ZeroPontosTab({
                     <button
                       type="button"
                       onClick={() => setShowAllStatsRows((v) => !v)}
-                      className="text-xs font-semibold text-[#1D4ED8] hover:underline"
+                      className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline"
                     >
                       {showAllStatsRows
                         ? 'Mostrar apenas Top 20'
@@ -2106,19 +2106,19 @@ export function ZeroPontosTab({
                 </div>
 
                 {/* MOTOR DE EXCLUSÃO COMPLEMENTAR (Sec 7) */}
-                <div className="pt-5 border-t border-slate-200 space-y-3">
+                <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                      <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                         Motor de exclusão complementar (Conjunto B → Conjunto A)
                       </h3>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         Selecione 50 dezenas para excluir (Conjunto B) e converta automaticamente no jogo complementar de 50 dezenas (Conjunto A). Sobreposição média entre conjuntos:{' '}
-                        <strong className="font-mono text-[#141923]">
+                        <strong className="font-mono text-[#141923] dark:text-slate-100">
                           {exclusionEngineOutput.pairwiseStats.avgOverlap.toFixed(1).replace('.', ',')} nº
                         </strong>{' '}
                         (diversidade{' '}
-                        <strong className="font-mono text-[#1D4ED8]">
+                        <strong className="font-mono text-[#1D4ED8] dark:text-blue-400">
                           {exclusionEngineOutput.pairwiseStats.avgDiversityPct.toFixed(0)}%
                         </strong>
                         ).
@@ -2127,7 +2127,7 @@ export function ZeroPontosTab({
                     <button
                       type="button"
                       onClick={() => setShowExclusionPicker((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg whitespace-nowrap shrink-0"
                     >
                       <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
                       {showExclusionPicker
@@ -2137,7 +2137,7 @@ export function ZeroPontosTab({
                   </div>
 
                   {showExclusionPicker && (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+                    <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span>
                           Excluídas no Conjunto B: <strong>{manualExcludedSet.size} / 50</strong>
@@ -2149,14 +2149,14 @@ export function ZeroPontosTab({
                               const hot50 = analysis.hottest.slice(0, BET_SIZE).map((s) => s.num);
                               setManualExcludedSet(new Set(hot50));
                             }}
-                            className="text-[#1D4ED8] hover:underline font-medium"
+                            className="text-[#1D4ED8] dark:text-blue-400 hover:underline font-medium"
                           >
                             Preencher c/ Top 50 quentes
                           </button>
                           <button
                             type="button"
                             onClick={() => setManualExcludedSet(new Set())}
-                            className="text-slate-500 hover:text-[#141923] underline"
+                            className="text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white underline"
                           >
                             Limpar
                           </button>
@@ -2180,7 +2180,7 @@ export function ZeroPontosTab({
                               className={`py-1 rounded-[4px] text-[11px] font-mono font-bold border ${
                                 isExcl
                                   ? 'bg-[#DC2626] text-white border-[#B91C1C]'
-                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                                  : 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                               }`}
                             >
                               {formatNum(n)}
@@ -2194,7 +2194,7 @@ export function ZeroPontosTab({
                   <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                     <table className="w-full text-xs border-collapse font-mono tabular-nums">
                       <thead>
-                        <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                           <th className="py-2 pr-3 text-left font-medium">Conjunto complementar</th>
                           <th className="py-2 px-2 text-right font-medium">0 pts</th>
                           <th className="py-2 px-2 text-right font-medium">1 pt</th>
@@ -2204,13 +2204,13 @@ export function ZeroPontosTab({
                           <th className="py-2 pl-2 text-right font-medium">Ação</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                         {exclusionEngineOutput.sets.map((s) => (
-                          <tr key={s.id} className="hover:bg-slate-50">
-                            <td className="py-2 pr-3 font-sans font-semibold text-[#141923]">
+                          <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/80">
+                            <td className="py-2 pr-3 font-sans font-semibold text-[#141923] dark:text-slate-100">
                               {s.titulo}
                             </td>
-                            <td className="py-2 px-2 text-right text-[#15803D] font-bold">
+                            <td className="py-2 px-2 text-right text-[#15803D] dark:text-emerald-400 font-bold">
                               {s.eval.zeroHits}
                             </td>
                             <td className="py-2 px-2 text-right">{s.eval.hit1}</td>
@@ -2229,7 +2229,7 @@ export function ZeroPontosTab({
                                   setPlottedNums({ label: s.titulo, nums: s.nums });
                                   onNotify(`${s.titulo} adicionado aos resultados.`, 'success');
                                 }}
-                                className="px-2.5 py-1 text-[11px] font-sans font-semibold text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md whitespace-nowrap"
+                                className="px-2.5 py-1 text-[11px] font-sans font-semibold text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 rounded-md whitespace-nowrap"
                               >
                                 Usar jogo A
                               </button>
@@ -2250,17 +2250,17 @@ export function ZeroPontosTab({
                   {/* GA Config */}
                   <div className="space-y-4">
                     <div>
-                      <h3 className="text-sm font-bold text-[#141923]">
+                      <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100">
                         Motor de Algoritmo Genético (Execução Assíncrona)
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Separa automaticamente treino interno e validação fora da amostra para evitar sobreajuste puro a zeros históricos.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <label className="block">
-                        <span className="text-slate-600 font-medium">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
                           População inicial ({gaPopSize})
                         </span>
                         <input
@@ -2274,7 +2274,7 @@ export function ZeroPontosTab({
                         />
                       </label>
                       <label className="block">
-                        <span className="text-slate-600 font-medium">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
                           Gerações ({gaGenerations})
                         </span>
                         <input
@@ -2288,7 +2288,7 @@ export function ZeroPontosTab({
                         />
                       </label>
                       <label className="block">
-                        <span className="text-slate-600 font-medium">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
                           Taxa de mutação ({Math.round(gaMutationRate * 100)}%)
                         </span>
                         <input
@@ -2302,7 +2302,7 @@ export function ZeroPontosTab({
                         />
                       </label>
                       <label className="block">
-                        <span className="text-slate-600 font-medium">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
                           Taxa de cruzamento ({Math.round(gaCrossoverRate * 100)}%)
                         </span>
                         <input
@@ -2316,7 +2316,7 @@ export function ZeroPontosTab({
                         />
                       </label>
                       <label className="block">
-                        <span className="text-slate-600 font-medium">Elitismo ({gaElitism})</span>
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">Elitismo ({gaElitism})</span>
                         <input
                           type="range"
                           min={1}
@@ -2328,7 +2328,7 @@ export function ZeroPontosTab({
                         />
                       </label>
                       <label className="block">
-                        <span className="text-slate-600 font-medium">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
                           Diversidade alvo ({Math.round(gaDiversityTarget * 100)}%)
                         </span>
                         <input
@@ -2344,7 +2344,7 @@ export function ZeroPontosTab({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 text-xs">
-                      <span className="font-semibold text-slate-600">Seleção:</span>
+                      <span className="font-semibold text-slate-600 dark:text-slate-300">Seleção:</span>
                       {(['torneio', 'roleta'] as const).map((m) => (
                         <button
                           key={m}
@@ -2353,7 +2353,7 @@ export function ZeroPontosTab({
                           className={`px-3 py-1 rounded-md border font-semibold ${
                             gaSelection === m
                               ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                              : 'bg-white text-slate-700 border-slate-200'
+                              : 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
                           }`}
                         >
                           {m === 'torneio' ? 'Torneio (k=3)' : 'Roleta proporcional'}
@@ -2362,8 +2362,8 @@ export function ZeroPontosTab({
                     </div>
 
                     {/* Adjustable Evaluation Weights */}
-                    <div className="pt-3 border-t border-slate-200 space-y-2">
-                      <span className="text-xs font-bold text-slate-600">
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                         Pesos da função de avaliação (anti-sobreajuste)
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
@@ -2377,7 +2377,7 @@ export function ZeroPontosTab({
                           ] as [keyof GAWeights, string][]
                         ).map(([k, label]) => (
                           <label key={k} className="flex items-center justify-between gap-2">
-                            <span className="text-slate-600">
+                            <span className="text-slate-600 dark:text-slate-300">
                               {label} ({Math.round(gaWeights[k] * 100)}%)
                             </span>
                             <input
@@ -2418,7 +2418,7 @@ export function ZeroPontosTab({
                         <button
                           type="button"
                           onClick={() => gaAbortRef.current?.abort()}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#DC2626] bg-red-50 border border-red-200 hover:bg-red-100 rounded-lg"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#DC2626] dark:text-rose-400 bg-red-50 dark:bg-rose-950/40 border border-red-200 dark:border-rose-800/70 hover:bg-red-100 dark:hover:bg-rose-900/50 rounded-lg"
                         >
                           <Square className="h-3 w-3" aria-hidden="true" />
                           Cancelar
@@ -2428,18 +2428,18 @@ export function ZeroPontosTab({
 
                     {/* Async Progress Bar */}
                     {(isRunningGA || gaProgress) && (
-                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs font-mono tabular-nums">
+                      <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-1.5 text-xs font-mono tabular-nums">
                         <div className="flex items-center justify-between">
-                          <span className="font-sans font-semibold text-[#141923]">
+                          <span className="font-sans font-semibold text-[#141923] dark:text-slate-100">
                             {isRunningGA
                               ? `Geração ${gaProgress?.generation ?? 0} de ${gaProgress?.totalGenerations ?? gaGenerations}`
                               : `Concluído (${gaProgress?.generation ?? 0} gerações)`}
                           </span>
-                          <span className="text-[#1D4ED8]">
+                          <span className="text-[#1D4ED8] dark:text-blue-400">
                             Diversidade: {(gaProgress?.avgDiversityPct ?? 0).toFixed(1)}%
                           </span>
                         </div>
-                        <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                           <div
                             className="h-full bg-[#1D4ED8] transition-all"
                             style={{
@@ -2455,7 +2455,7 @@ export function ZeroPontosTab({
                             }}
                           />
                         </div>
-                        <div className="flex flex-wrap gap-x-4 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap gap-x-4 text-[11px] text-slate-500 dark:text-slate-400">
                           <span>Fitness: {(gaProgress?.bestFitness ?? 0).toFixed(3)}</span>
                           <span>
                             Méd. fora da amostra:{' '}
@@ -2467,18 +2467,18 @@ export function ZeroPontosTab({
                   </div>
 
                   {/* Portfolio Optimizer (Sec 10) */}
-                  <div className="space-y-4 lg:border-l lg:border-slate-200 lg:pl-6">
+                  <div className="space-y-4 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6">
                     <div>
-                      <h3 className="text-sm font-bold text-[#141923]">
+                      <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100">
                         Motor de Otimização de Portfólio
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Seleciona uma carteira com baixa redundância entre jogos, diversidade complementar e equilíbrio entre estratégias.
                       </p>
                     </div>
 
                     <div className="space-y-2">
-                      <span className="text-xs font-semibold text-slate-600 block">
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block">
                         Tamanho da carteira (presets ou personalizado):
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -2490,7 +2490,7 @@ export function ZeroPontosTab({
                               setCustomPortfolioInput(String(sz));
                               handleOptimizePortfolio(sz);
                             }}
-                            className="px-3 py-1.5 text-xs font-mono font-semibold text-[#141923] bg-slate-100 hover:bg-[#1D4ED8] hover:text-white rounded-lg transition-colors tabular-nums"
+                            className="px-3 py-1.5 text-xs font-mono font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-[#1D4ED8] hover:text-white rounded-lg transition-colors tabular-nums"
                           >
                             {sz} {sz === 1 ? 'jogo' : 'jogos'}
                           </button>
@@ -2504,7 +2504,7 @@ export function ZeroPontosTab({
                           max={100}
                           value={customPortfolioInput}
                           onChange={(e) => setCustomPortfolioInput(e.target.value)}
-                          className="w-24 px-3 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                          className="w-24 px-3 py-1.5 text-xs font-mono font-bold border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
                         />
                         <button
                           type="button"
@@ -2518,14 +2518,14 @@ export function ZeroPontosTab({
                     </div>
 
                     {portfolioResult && (
-                      <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs">
-                        <div className="font-bold text-[#141923]">
+                      <div className="p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2 text-xs">
+                        <div className="font-bold text-[#141923] dark:text-slate-100">
                           Resumo do portfólio selecionado ({portfolioResult.games.length} jogos)
                         </div>
                         <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-[11px]">
                           <div>
                             Diversidade média:{' '}
-                            <strong className="text-[#1D4ED8]">
+                            <strong className="text-[#1D4ED8] dark:text-blue-400">
                               {portfolioResult.diversityPct.toFixed(1)}%
                             </strong>
                           </div>
@@ -2541,7 +2541,7 @@ export function ZeroPontosTab({
                             <strong>{portfolioResult.avgComplementOverlap.toFixed(1)} / 50</strong>
                           </div>
                         </div>
-                        <div className="text-[11px] text-slate-600 pt-1 border-t border-slate-200">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200 dark:border-slate-800">
                           Distribuição:{' '}
                           {portfolioResult.strategyBreakdown
                             .map((b) => `${b.label} (${b.count})`)
@@ -2559,10 +2559,10 @@ export function ZeroPontosTab({
               <div className="space-y-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-[#141923]">
+                    <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100">
                       Simulação histórica Walk-Forward (Zero vazamento futuro)
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Para cada concurso testado, o algoritmo enxerga exclusivamente concursos anteriores e mede os acertos reais no concurso seguinte.
                     </p>
                   </div>
@@ -2570,13 +2570,13 @@ export function ZeroPontosTab({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <label className="block">
-                    <span className="text-slate-600 font-medium block mb-1">
+                    <span className="text-slate-600 dark:text-slate-300 font-medium block mb-1">
                       Concursos para testar
                     </span>
                     <select
                       value={wfTestDraws}
                       onChange={(e) => setWfTestDraws(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
                     >
                       <option value={20}>Últimos 20 concursos</option>
                       <option value={50}>Últimos 50 concursos</option>
@@ -2585,13 +2585,13 @@ export function ZeroPontosTab({
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-slate-600 font-medium block mb-1">
+                    <span className="text-slate-600 dark:text-slate-300 font-medium block mb-1">
                       Janela de treino anterior
                     </span>
                     <select
                       value={wfTrainWindow}
                       onChange={(e) => setWfTrainWindow(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
                     >
                       <option value={30}>30 concursos anteriores</option>
                       <option value={50}>50 concursos anteriores</option>
@@ -2599,13 +2599,13 @@ export function ZeroPontosTab({
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-slate-600 font-medium block mb-1">
+                    <span className="text-slate-600 dark:text-slate-300 font-medium block mb-1">
                       Jogos gerados por concurso
                     </span>
                     <select
                       value={wfGamesPerStep}
                       onChange={(e) => setWfGamesPerStep(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
                     >
                       <option value={1}>1 jogo / concurso</option>
                       <option value={2}>2 jogos / concurso</option>
@@ -2616,7 +2616,7 @@ export function ZeroPontosTab({
 
                 {/* Strategy checkboxes */}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-slate-600">Estratégias no teste:</span>
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Estratégias no teste:</span>
                   {ZERO_ADVANCED_STRATEGIES.map((st) => {
                     const checked = wfStrategies.includes(st.id);
                     return (
@@ -2635,7 +2635,7 @@ export function ZeroPontosTab({
                         className={`px-2.5 py-1 rounded-md border font-semibold transition-colors ${
                           checked
                             ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                            : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                         }`}
                       >
                         {st.shortLabel}
@@ -2662,7 +2662,7 @@ export function ZeroPontosTab({
                     type="button"
                     disabled={isRunningWF}
                     onClick={() => void handleRunWalkForward(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-60 rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 rounded-lg"
                   >
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                     Comparar todas as 5 estratégias
@@ -2671,7 +2671,7 @@ export function ZeroPontosTab({
                     <button
                       type="button"
                       onClick={() => wfAbortRef.current?.abort()}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#DC2626] bg-red-50 border border-red-200 rounded-lg"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#DC2626] dark:text-rose-400 bg-red-50 dark:bg-rose-950/40 border border-red-200 dark:border-rose-800/70 rounded-lg"
                     >
                       <Square className="h-3 w-3" aria-hidden="true" />
                       Cancelar
@@ -2680,16 +2680,16 @@ export function ZeroPontosTab({
                 </div>
 
                 {(isRunningWF || wfProgress) && isRunningWF && (
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs font-mono tabular-nums">
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-1.5 text-xs font-mono tabular-nums">
                     <div className="flex items-center justify-between">
-                      <span className="font-sans font-semibold text-[#141923]">
+                      <span className="font-sans font-semibold text-[#141923] dark:text-slate-100">
                         Simulando ({wfProgress?.currentStrategy})…
                       </span>
                       <span>
                         {wfProgress?.completedSteps ?? 0} / {wfProgress?.totalSteps ?? 0} passos
                       </span>
                     </div>
-                    <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-[#15803D] transition-all"
                         style={{
@@ -2708,11 +2708,11 @@ export function ZeroPontosTab({
                 )}
 
                 {wfReport && wfReport.results.length > 0 && (
-                  <div className="space-y-4 pt-2 border-t border-slate-200">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-slate-500">
+                  <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         Resultado Walk-Forward em{' '}
-                        <strong className="text-[#141923]">{wfReport.drawsTested}</strong>{' '}
+                        <strong className="text-[#141923] dark:text-slate-100">{wfReport.drawsTested}</strong>{' '}
                         concursos futuros (janela treino {wfReport.trainWindowSize} ·{' '}
                         {wfReport.gamesPerStep} jg/conc.)
                       </span>
@@ -2724,7 +2724,7 @@ export function ZeroPontosTab({
                     <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                       <table className="w-full text-xs border-collapse font-mono tabular-nums">
                         <thead>
-                          <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                          <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                             <th className="py-2 pr-3 text-left font-medium">Estratégia</th>
                             <th className="py-2 px-1.5 text-right font-medium">Jogos</th>
                             <th className="py-2 px-1.5 text-right font-medium">0 pts</th>
@@ -2737,16 +2737,16 @@ export function ZeroPontosTab({
                             <th className="py-2 pl-1.5 text-right font-medium">Méd. treino</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                           {wfReport.results.map((r) => (
-                            <tr key={r.strategyId} className="hover:bg-slate-50">
-                              <td className="py-2 pr-3 font-sans font-semibold text-[#141923] whitespace-nowrap">
+                            <tr key={r.strategyId} className="hover:bg-slate-50 dark:hover:bg-slate-800/80">
+                              <td className="py-2 pr-3 font-sans font-semibold text-[#141923] dark:text-slate-100 whitespace-nowrap">
                                 {r.label}
                               </td>
                               <td className="py-2 px-1.5 text-right">{r.gamesTested}</td>
                               <td
                                 className={`py-2 px-1.5 text-right font-bold ${
-                                  r.zeroHits > 0 ? 'text-[#15803D]' : ''
+                                  r.zeroHits > 0 ? 'text-[#15803D] dark:text-emerald-400' : ''
                                 }`}
                               >
                                 {r.zeroHits} ({r.zeroRatePct.toFixed(1)}%)
@@ -2754,13 +2754,13 @@ export function ZeroPontosTab({
                               <td className="py-2 px-1.5 text-right">{r.hit1}</td>
                               <td className="py-2 px-1.5 text-right">{r.hit2}</td>
                               <td className="py-2 px-1.5 text-right">{r.hit3}</td>
-                              <td className="py-2 px-1.5 text-right text-slate-500">
+                              <td className="py-2 px-1.5 text-right text-slate-500 dark:text-slate-400">
                                 {r.hit4Plus}
                               </td>
                               <td className="py-2 px-1.5 text-right">
                                 {r.bestMinHits} / {r.worstMaxHits}
                               </td>
-                              <td className="py-2 px-1.5 text-right font-semibold text-[#1D4ED8]">
+                              <td className="py-2 px-1.5 text-right font-semibold text-[#1D4ED8] dark:text-blue-400">
                                 {r.avgHits.toFixed(2).replace('.', ',')}
                               </td>
                               <td className="py-2 pl-1.5 text-right text-slate-400">
@@ -2781,10 +2781,10 @@ export function ZeroPontosTab({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-[#141923]">
+                    <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100">
                       Histórico de execuções e simulações
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Registro local das execuções com parâmetros, quantidade de concursos, zeros e taxa fora da amostra.
                     </p>
                   </div>
@@ -2795,7 +2795,7 @@ export function ZeroPontosTab({
                         setExecutionHistory(clearZeroExecutionHistory());
                         onNotify('Histórico de execuções limpo.', 'info');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Limpar histórico
@@ -2804,14 +2804,14 @@ export function ZeroPontosTab({
                 </div>
 
                 {executionHistory.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 text-center">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
                     Nenhuma execução registrada ainda. Gere jogos, execute o Algoritmo Genético ou inicie uma simulação Walk-Forward.
                   </p>
                 ) : (
                   <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                     <table className="w-full text-xs border-collapse font-mono tabular-nums">
                       <thead>
-                        <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                           <th className="py-2 pr-2 text-left font-medium">Data / Hora</th>
                           <th className="py-2 px-2 text-left font-medium">Estratégia / Tipo</th>
                           <th className="py-2 px-2 text-left font-medium">Parâmetros</th>
@@ -2821,26 +2821,26 @@ export function ZeroPontosTab({
                           <th className="py-2 pl-2 text-right font-medium">Méd.</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                         {executionHistory.map((rec) => (
-                          <tr key={rec.id} className="hover:bg-slate-50">
-                            <td className="py-2 pr-2 text-slate-500 whitespace-nowrap">
+                          <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/80">
+                            <td className="py-2 pr-2 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                               {new Date(rec.timestamp).toLocaleString('pt-BR', {
                                 dateStyle: 'short',
                                 timeStyle: 'short',
                               })}
                             </td>
-                            <td className="py-2 px-2 font-sans font-semibold text-[#141923] whitespace-nowrap">
+                            <td className="py-2 px-2 font-sans font-semibold text-[#141923] dark:text-slate-100 whitespace-nowrap">
                               {rec.strategyLabel}
                             </td>
-                            <td className="py-2 px-2 font-sans text-slate-600">
+                            <td className="py-2 px-2 font-sans text-slate-600 dark:text-slate-300">
                               {rec.paramsSummary}
                             </td>
                             <td className="py-2 px-2 text-right">{rec.gamesCount}</td>
                             <td className="py-2 px-2 text-right">{rec.drawsAnalyzed}</td>
                             <td
                               className={`py-2 px-2 text-right font-bold ${
-                                rec.zeroHitsFound > 0 ? 'text-[#15803D]' : ''
+                                rec.zeroHitsFound > 0 ? 'text-[#15803D] dark:text-emerald-400' : ''
                               }`}
                             >
                               {rec.zeroHitsFound}
@@ -2863,26 +2863,26 @@ export function ZeroPontosTab({
             <section
               ref={gamesRef}
               aria-labelledby="zero-jogos-heading"
-              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+              className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4 border-b border-slate-200">
+              <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h2
                     id="zero-jogos-heading"
-                    className="text-base sm:text-lg font-bold tracking-tight text-[#141923] tabular-nums"
+                    className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100 tabular-nums"
                   >
                     Resultados dos jogos para 0 pontos ({generatedGames.length})
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     Sobreposição média entre jogos:{' '}
-                    <strong className="font-mono text-[#141923]">
+                    <strong className="font-mono text-[#141923] dark:text-slate-100">
                       {computePairwiseOverlapStats(generatedGames.map((g) => g.nums))
                         .avgOverlap.toFixed(1)
                         .replace('.', ',')}{' '}
                       dezenas
                     </strong>{' '}
                     (diversidade{' '}
-                    <strong className="font-mono text-[#1D4ED8]">
+                    <strong className="font-mono text-[#1D4ED8] dark:text-blue-400">
                       {computePairwiseOverlapStats(generatedGames.map((g) => g.nums))
                         .avgDiversityPct.toFixed(0)}
                       %
@@ -2904,7 +2904,7 @@ export function ZeroPontosTab({
                       onSaveManyGames(toSave);
                       onNotify(`${toSave.length} jogos salvos em Meus Jogos.`, 'success');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] rounded-lg whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 border border-[#BFDBFE] dark:border-blue-800/70 rounded-lg whitespace-nowrap shrink-0"
                   >
                     <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
                     Salvar todos
@@ -2917,7 +2917,7 @@ export function ZeroPontosTab({
                         `${generatedGames.length} jogos copiados.`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg whitespace-nowrap shrink-0"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     Copiar todos
@@ -2932,7 +2932,7 @@ export function ZeroPontosTab({
                       );
                       onNotify('Arquivo .TXT exportado.', 'success');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg whitespace-nowrap shrink-0"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     .txt
@@ -2947,7 +2947,7 @@ export function ZeroPontosTab({
                       );
                       onNotify('Planilha .CSV exportada.', 'success');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg whitespace-nowrap shrink-0"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     .csv
@@ -2957,23 +2957,23 @@ export function ZeroPontosTab({
 
               {/* Side-by-side Game Comparison Strip */}
               {comparedGamesPair && (
-                <div className="p-3.5 bg-[#EFF6FF]/60 border border-[#BFDBFE] rounded-lg space-y-2 text-xs">
+                <div className="p-3.5 bg-[#EFF6FF]/60 dark:bg-blue-950/30 border border-[#BFDBFE] dark:border-blue-800/70 rounded-lg space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <strong className="text-[#141923]">
+                    <strong className="text-[#141923] dark:text-slate-100">
                       Comparação: {comparedGamesPair.g1.titulo} × {comparedGamesPair.g2.titulo}
                     </strong>
                     <button
                       type="button"
                       onClick={() => setCompareIds([])}
-                      className="text-slate-500 hover:text-[#141923] underline"
+                      className="text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white underline"
                     >
                       Fechar comparação
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono tabular-nums text-slate-700">
+                  <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono tabular-nums text-slate-700 dark:text-slate-200">
                     <span>
                       Em comum (Conj. A):{' '}
-                      <strong className="text-[#1D4ED8]">{comparedGamesPair.sharedA.length} / 50</strong>
+                      <strong className="text-[#1D4ED8] dark:text-blue-400">{comparedGamesPair.sharedA.length} / 50</strong>
                     </span>
                     <span>
                       Diferentes:{' '}
@@ -2998,17 +2998,17 @@ export function ZeroPontosTab({
                   return (
                     <article
                       key={g.id}
-                      className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0"
+                      className="pt-4 border-t border-slate-200 dark:border-slate-800 first:border-t-0 first:pt-0 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-[#141923] truncate">
+                          <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100 truncate">
                             {g.titulo}
                           </h3>
-                          <p className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
                             <strong
                               className={
-                                g.eval.zeroHits > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                                g.eval.zeroHits > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                               }
                             >
                               {g.eval.zeroHits} zero(s)
@@ -3037,7 +3037,7 @@ export function ZeroPontosTab({
                             className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                               isPlotted
                                 ? 'bg-[#141923] text-white'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             }`}
                           >
                             <Eye className="h-3 w-3" aria-hidden="true" />
@@ -3060,7 +3060,7 @@ export function ZeroPontosTab({
                             className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md whitespace-nowrap shrink-0 ${
                               isCompared
                                 ? 'bg-[#1D4ED8] text-white'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             }`}
                           >
                             <GitCompare className="h-3 w-3" aria-hidden="true" />
@@ -3083,7 +3083,7 @@ export function ZeroPontosTab({
                             }
                             title="Guia linha por linha para preencher o volante"
                             aria-label={`Preencher volante de ${g.titulo}`}
-                            className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
+                            className="p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
                           >
                             <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -3097,7 +3097,7 @@ export function ZeroPontosTab({
                                 nota: `${g.strategyLabel} (${g.eval.zeroHits} zeros em ${g.eval.drawCount} conc.)`,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md whitespace-nowrap shrink-0"
                           >
                             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                             Volante
@@ -3108,7 +3108,7 @@ export function ZeroPontosTab({
                             onClick={() =>
                               onCopyText(formatGameList(g.nums), `${g.titulo} copiado.`)
                             }
-                            className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
+                            className="p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
                             aria-label={`Copiar ${g.titulo}`}
                           >
                             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -3125,7 +3125,7 @@ export function ZeroPontosTab({
                               )
                             }
                             aria-label={`Salvar ${g.titulo}`}
-                            className="p-1.5 text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md"
+                            className="p-1.5 text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 rounded-md"
                           >
                             <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -3152,7 +3152,7 @@ export function ZeroPontosTab({
                           dense
                         />
 
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                           <span className="font-mono tabular-nums">
                             Conj. A (50 marcadas) · P/I {g.distribution.pares}/
                             {g.distribution.impares} · Q {g.distribution.quadrantes.join('·')}
@@ -3167,7 +3167,7 @@ export function ZeroPontosTab({
                                 return next;
                               })
                             }
-                            className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline whitespace-nowrap"
                           >
                             {showComplement ? 'Ocultar Conj. B' : 'Ver 50 complementares (Conj. B)'}
                             {showComplement ? (
@@ -3179,8 +3179,8 @@ export function ZeroPontosTab({
                         </div>
 
                         {showComplement && (
-                          <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                               <span>
                                 Conjunto B — 50 dezenas não marcadas (exige 20/20 aqui para 0 pts em A)
                               </span>
@@ -3192,7 +3192,7 @@ export function ZeroPontosTab({
                                     `Complemento B de ${g.titulo} copiado.`
                                   )
                                 }
-                                className="text-[#1D4ED8] hover:underline"
+                                className="text-[#1D4ED8] dark:text-blue-400 hover:underline"
                               >
                                 Copiar Conj. B
                               </button>
@@ -3211,10 +3211,10 @@ export function ZeroPontosTab({
           {/* 6. TRANSPARÊNCIA MATEMÁTICA (Sec 15) */}
           <section
             aria-label="Transparência matemática"
-            className="text-xs text-[#1E3A8A] bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl px-4 py-3.5 space-y-1.5 leading-relaxed"
+            className="text-xs text-[#1E3A8A] dark:text-blue-100 bg-[#EFF6FF] dark:bg-blue-950/40 border border-[#BFDBFE] dark:border-blue-800/70 rounded-xl px-4 py-3.5 space-y-1.5 leading-relaxed"
           >
             <p className="flex items-center gap-1.5 font-bold">
-              <Check className="h-3.5 w-3.5 text-[#1D4ED8]" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
               Transparência matemática (Regra oficial 00–99)
             </p>
             <p>
@@ -3223,7 +3223,7 @@ export function ZeroPontosTab({
               <span className="font-mono tabular-nums font-semibold">C(50,20) / C(100,20)</span>{' '}
               (aproximadamente <strong>1 em 11.372.635</strong> por aposta).
             </p>
-            <p className="text-[#1E40AF]">
+            <p className="text-[#1E40AF] dark:text-blue-300">
               Separação de métricas: os números <em>históricos</em> refletem o passado dentro da janela analisada; os testes <em>fora da amostra</em> e a simulação <em>Walk-Forward</em> medem desempenho cronológico sem usar resultados futuros; todas as otimizações são estudos estatísticos experimentais e <strong>não garantem</strong> resultados em sorteios futuros.
             </p>
           </section>

@@ -291,17 +291,17 @@ export function VolanteTab({
       {/* LEFT PANEL: INTERACTIVE VOLANTE + LOCKS + QUADRANTES */}
       <section
         aria-labelledby="volante-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
           <div>
             <h1
               id="volante-heading"
-              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Volante interativo
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Escolha quantas dezenas quiser (1 a 100), trave fixas ou exclua números.
             </p>
           </div>
@@ -309,10 +309,10 @@ export function VolanteTab({
             <span
               className={`text-xl sm:text-2xl font-bold ${
                 selected.size === targetCount
-                  ? 'text-[#15803D]'
+                  ? 'text-[#15803D] dark:text-emerald-400'
                   : selected.size > targetCount
-                    ? 'text-[#1D4ED8]'
-                    : 'text-[#B04A00]'
+                    ? 'text-[#1D4ED8] dark:text-blue-400'
+                    : 'text-[#B04A00] dark:text-orange-300'
               }`}
             >
               {selected.size}
@@ -323,7 +323,7 @@ export function VolanteTab({
 
         {/* Hairline completion bar */}
         <div
-          className="h-1 w-full bg-slate-100 rounded-full overflow-hidden mb-3.5"
+          className="h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-3.5"
           aria-hidden="true"
         >
           <div
@@ -340,10 +340,10 @@ export function VolanteTab({
 
         {/* Loaded game origin & title banner */}
         {sourceMeta && (
-          <div className="mb-3.5 px-3 py-2 rounded-lg bg-[#FFF8F1] border border-[#FED7AA] flex items-center justify-between gap-2">
+          <div className="mb-3.5 px-3 py-2 rounded-lg bg-[#FFF8F1] dark:bg-orange-950/35 border border-[#FED7AA] dark:border-orange-800/70 flex items-center justify-between gap-2">
             <div className="min-w-0 text-xs leading-snug">
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#141923]">
-                <span className="font-semibold text-[#B04A00]">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#141923] dark:text-slate-100">
+                <span className="font-semibold text-[#B04A00] dark:text-orange-300">
                   De: {sourceMeta.origemLabel}
                 </span>
                 <span aria-hidden="true" className="text-slate-300">
@@ -352,7 +352,7 @@ export function VolanteTab({
                 <span className="font-semibold truncate">{sourceMeta.titulo}</span>
               </div>
               {sourceMeta.nota && (
-                <p className="text-[11px] text-slate-600 truncate mt-0.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
                   {sourceMeta.nota}
                 </p>
               )}
@@ -362,7 +362,7 @@ export function VolanteTab({
               onClick={onClearSourceMeta}
               title="Desvincular nome e origem deste jogo"
               aria-label="Desvincular origem"
-              className="p-1 text-slate-400 hover:text-[#141923] rounded-md shrink-0"
+              className="p-1 text-slate-400 hover:text-[#141923] dark:hover:text-white rounded-md shrink-0"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -370,21 +370,21 @@ export function VolanteTab({
         )}
 
         {/* Target Total of Numbers Selector (1–100) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80">
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor="volante-target-input"
-              className="text-xs font-semibold text-[#141923] whitespace-nowrap"
+              className="text-xs font-semibold text-[#141923] dark:text-slate-100 whitespace-nowrap"
             >
               Total de dezenas
             </label>
-            <div className="inline-flex items-center rounded-md border border-slate-200 bg-white overflow-hidden">
+            <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131924] overflow-hidden">
               <button
                 type="button"
                 onClick={() => onChangeTargetCount(targetCount - 1)}
                 disabled={targetCount <= 1}
                 aria-label="Diminuir total de dezenas"
-                className="px-2 py-1 text-slate-600 hover:bg-slate-100 hover:text-[#141923] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                className="px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-[#141923] dark:hover:text-white disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
               >
                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -415,14 +415,14 @@ export function VolanteTab({
                     onChangeTargetCount(targetCount - 1);
                   }
                 }}
-                className="w-11 py-1 text-center font-mono tabular-nums text-xs font-bold text-[#141923] border-x border-slate-200 focus:outline-none focus:bg-[#FFF8F1]"
+                className="w-11 py-1 text-center font-mono tabular-nums text-xs font-bold text-[#141923] dark:text-slate-100 border-x border-slate-200 dark:border-slate-800 focus:outline-none focus:bg-[#FFF8F1] dark:focus:bg-orange-950/40"
               />
               <button
                 type="button"
                 onClick={() => onChangeTargetCount(targetCount + 1)}
                 disabled={targetCount >= TOTAL_NUMBERS}
                 aria-label="Aumentar total de dezenas"
-                className="px-2 py-1 text-slate-600 hover:bg-slate-100 hover:text-[#141923] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                className="px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-[#141923] dark:hover:text-white disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -448,7 +448,7 @@ export function VolanteTab({
                     className={`px-2 py-1 rounded-md border font-mono tabular-nums text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-[#141923] border-[#141923] text-white'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-[#141923]'
+                        : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:text-[#141923] dark:hover:text-white'
                     }`}
                   >
                     {qty}
@@ -462,7 +462,7 @@ export function VolanteTab({
             <button
               type="button"
               onClick={onTrimToTarget}
-              className="text-xs font-semibold text-[#B04A00] hover:underline underline-offset-2 whitespace-nowrap shrink-0 tabular-nums"
+              className="text-xs font-semibold text-[#B04A00] dark:text-orange-300 hover:underline underline-offset-2 whitespace-nowrap shrink-0 tabular-nums"
             >
               Reduzir p/ {targetCount} (−{excess})
             </button>
@@ -476,11 +476,11 @@ export function VolanteTab({
         </div>
 
         {/* Brush Mode Row: Marcar / Fixar / Excluir */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80">
           <div
             role="radiogroup"
             aria-label="Modo de clique no volante"
-            className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full"
           >
             <button
               type="button"
@@ -489,8 +489,8 @@ export function VolanteTab({
               onClick={() => setBrushMode('normal')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 brushMode === 'normal'
-                  ? 'bg-white text-[#141923] shadow-2xs'
-                  : 'text-slate-600 hover:text-[#141923]'
+                  ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
               }`}
             >
               <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
@@ -504,7 +504,7 @@ export function VolanteTab({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                 brushMode === 'fixar'
                   ? 'bg-[#9A3412] text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-[#9A3412]'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#9A3412]'
               }`}
             >
               <Lock className="h-3 w-3" aria-hidden="true" />
@@ -518,7 +518,7 @@ export function VolanteTab({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                 brushMode === 'excluir'
                   ? 'bg-[#991B1B] text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-[#991B1B]'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#991B1B]'
               }`}
             >
               <Ban className="h-3 w-3" aria-hidden="true" />
@@ -530,7 +530,7 @@ export function VolanteTab({
             <button
               type="button"
               onClick={onClearLocks}
-              className="text-xs font-medium text-slate-600 hover:text-red-700 underline underline-offset-2 whitespace-nowrap shrink-0"
+              className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-red-700 underline underline-offset-2 whitespace-nowrap shrink-0"
             >
               Limpar travas ({fixed.size + excluded.size})
             </button>
@@ -550,7 +550,7 @@ export function VolanteTab({
           <div
             role="radiogroup"
             aria-label="Divisão da grade do volante"
-            className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full"
           >
             {GRADE_OPTIONS.map((opt) => {
               const active = gradeMode === opt.mode;
@@ -563,8 +563,8 @@ export function VolanteTab({
                   onClick={() => onChangeGrade(opt.mode)}
                   className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00] ${
                     active
-                      ? 'bg-white text-[#141923] shadow-xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   {opt.mode === 2 ? '2×2' : `${opt.mode}×${opt.mode}`}
@@ -586,7 +586,7 @@ export function VolanteTab({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                   showLastDrawMarks
                     ? 'bg-[#15803D] border-[#166534] text-white'
-                    : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                    : 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#15803D] dark:text-emerald-400 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50'
                 }`}
               >
                 <History className="h-3.5 w-3.5" aria-hidden="true" />
@@ -602,8 +602,8 @@ export function VolanteTab({
               aria-pressed={showMirrorOverlay}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1D4ED8] ${
                 showMirrorOverlay
-                  ? 'bg-[#EFF6FF] border-[#93C5FD] text-[#1D4ED8]'
-                  : 'bg-white border-slate-200 text-slate-600 hover:text-[#141923] hover:border-slate-300'
+                  ? 'bg-[#EFF6FF] dark:bg-blue-950/40 border-[#93C5FD] text-[#1D4ED8] dark:text-blue-400'
+                  : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               {showMirrorOverlay ? (
@@ -621,8 +621,8 @@ export function VolanteTab({
               title="Mostrar contagem por linha e coluna"
               className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00] ${
                 showRowColCounts
-                  ? 'bg-slate-100 border-slate-300 text-[#141923]'
-                  : 'bg-white border-slate-200 text-slate-600 hover:text-[#141923]'
+                  ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-[#141923] dark:text-slate-100'
+                  : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
               }`}
             >
               <Grid2x2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -638,7 +638,7 @@ export function VolanteTab({
               showRowColCounts
                 ? 'grid-cols-10 sm:grid-cols-[repeat(10,1fr)_26px]'
                 : 'grid-cols-10'
-            } gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 rounded-lg border border-slate-300`}
+            } gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 dark:bg-slate-700/75 rounded-lg border border-slate-300 dark:border-slate-700`}
           >
             {Array.from({ length: 10 }, (_, r) => (
               <div key={`row-frag-${r}`} className="contents">
@@ -656,11 +656,11 @@ export function VolanteTab({
                   const hasBorderB = borderEnds.has(r);
 
                   let cellClasses =
-                    'bg-white text-[#1F2937] border-slate-200 hover:border-[#EA6A00] hover:text-[#B04A00]';
+                    'bg-white dark:bg-[#131924] text-[#1F2937] dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-[#EA6A00] hover:text-[#B04A00]';
 
                   if (isExcluded) {
                     cellClasses =
-                      'bg-slate-200 text-slate-400 border-slate-300 line-through decoration-[#991B1B]/80 decoration-2 hover:border-[#991B1B]';
+                      'bg-slate-200 dark:bg-slate-700 text-slate-400 border-slate-300 dark:border-slate-700 line-through decoration-[#991B1B]/80 decoration-2 hover:border-[#991B1B]';
                   } else if (isFixed) {
                     cellClasses =
                       'bg-[#9A3412] text-white border-[#7C2D12] ring-1 ring-inset ring-amber-200/80 hover:bg-[#7C2D12]';
@@ -669,14 +669,14 @@ export function VolanteTab({
                       'bg-[#EA6A00] text-white border-[#C95800] shadow-2xs hover:bg-[#C95800]';
                   } else if (showMirrorOverlay) {
                     cellClasses =
-                      'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] hover:border-[#1D4ED8]';
+                      'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1D4ED8] dark:text-blue-400 border-[#BFDBFE] dark:border-blue-800/70 hover:border-[#1D4ED8]';
                   } else if (hasPartialQuads) {
                     if (isQuadFlagged) {
                       cellClasses =
-                        'bg-[#FFF8EB] text-[#78350F] border-[#F59E0B]/70 hover:border-[#EA6A00]';
+                        'bg-[#FFF8EB] dark:bg-orange-950/35 text-[#78350F] dark:text-amber-200 border-[#F59E0B]/70 hover:border-[#EA6A00]';
                     } else {
                       cellClasses =
-                        'bg-slate-50 text-slate-400 border-slate-200/80 hover:text-slate-700 hover:border-slate-300';
+                        'bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200/80 dark:border-slate-800/80 hover:text-slate-700 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600';
                     }
                   }
 
@@ -684,8 +684,8 @@ export function VolanteTab({
                     ? 'ring-2 ring-inset ring-[#EA6A00]/80 z-10'
                     : '';
 
-                  const divR = hasBorderR ? 'border-r-[2.5px] border-r-slate-700' : '';
-                  const divB = hasBorderB ? 'border-b-[2.5px] border-b-slate-700' : '';
+                  const divR = hasBorderR ? 'border-r-[2.5px] border-r-slate-700 dark:border-r-slate-500' : '';
+                  const divB = hasBorderB ? 'border-b-[2.5px] border-b-slate-700 dark:border-b-slate-500' : '';
 
                   const stateLabel = isExcluded
                     ? ', excluída'
@@ -737,8 +737,8 @@ export function VolanteTab({
                     } selecionadas`}
                     className={`hidden sm:flex items-center justify-center font-mono tabular-nums text-[11px] font-semibold select-none ${
                       stats.rowCounts[r] === 10
-                        ? 'text-[#B45309] font-bold'
-                        : 'text-slate-500'
+                        ? 'text-[#B45309] dark:text-amber-400 font-bold'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {stats.rowCounts[r]}
@@ -754,7 +754,7 @@ export function VolanteTab({
                     key={`col-c-${c}`}
                     title={`Coluna ${c}: ${count} selecionadas`}
                     className={`hidden sm:flex items-center justify-center h-5 font-mono tabular-nums text-[11px] font-semibold select-none ${
-                      count === 10 ? 'text-[#B45309] font-bold' : 'text-slate-500'
+                      count === 10 ? 'text-[#B45309] dark:text-amber-400 font-bold' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {count}
@@ -766,7 +766,7 @@ export function VolanteTab({
           </div>
 
           {/* Quiet text legend (zero pills) */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
               Selecionada ({selected.size})
@@ -779,7 +779,7 @@ export function VolanteTab({
             )}
             {excluded.size > 0 && (
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-slate-200 border border-slate-400" />
+                <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-slate-200 dark:bg-slate-700 border border-slate-400 dark:border-slate-600" />
                 Excluída ({excluded.size})
               </span>
             )}
@@ -792,7 +792,7 @@ export function VolanteTab({
             )}
             {showMirrorOverlay && (
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#EFF6FF] border border-[#93C5FD]" />
+                <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#EFF6FF] dark:bg-blue-950/40 border border-[#93C5FD]" />
                 Espelho ({TOTAL_NUMBERS - selected.size})
               </span>
             )}
@@ -803,7 +803,7 @@ export function VolanteTab({
         </div>
 
         {/* Main Volante Actions */}
-        <div className="flex flex-wrap items-center gap-2 mt-4">
+        <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1 max-w-full sm:overflow-visible sm:flex-wrap">
           <button
             type="button"
             onClick={onGenerateBalanced}
@@ -819,7 +819,7 @@ export function VolanteTab({
             type="button"
             onClick={onCompleteRemaining}
             disabled={selected.size >= targetCount}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#141923] tabular-nums"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#141923] tabular-nums"
           >
             <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
             Completar{remaining > 0 && remaining < targetCount ? ` (+${remaining})` : ''}
@@ -834,7 +834,7 @@ export function VolanteTab({
                 ? 'Trocar as 50 selecionadas pelas 50 do espelho'
                 : `Trocar as ${selected.size} selecionadas pelas ${TOTAL_NUMBERS - selected.size} complementares`
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
           >
             <FlipHorizontal2 className="h-3.5 w-3.5" aria-hidden="true" />
             Inverter
@@ -846,7 +846,7 @@ export function VolanteTab({
               onClick={onSelectLast5Draws}
               disabled={isLoadingLast5Draws}
               title="Selecionar na grade todas as dezenas sorteadas nos últimos 5 concursos"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               {isLoadingLast5Draws ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -863,7 +863,7 @@ export function VolanteTab({
               onClick={onGenerateLast5Balanced50}
               disabled={isLoadingLast5Draws}
               title="Gerar 50 dezenas equilibradas: 33–35 dos últimos 5 concursos + 15–17 atrasadas há 5+ concursos (proporção real ~14 recentes + ~6 atrasadas)"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FDBA74] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FDBA74] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               {isLoadingLast5Draws ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -878,7 +878,7 @@ export function VolanteTab({
             type="button"
             onClick={onClearVolante}
             disabled={selected.size === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 sm:ml-auto focus-visible:outline-2 focus-visible:outline-red-600"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-red-700 hover:bg-red-50 dark:hover:bg-rose-950/45 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 sm:ml-auto focus-visible:outline-2 focus-visible:outline-red-600"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Limpar
@@ -886,15 +886,15 @@ export function VolanteTab({
         </div>
 
         {/* Selected numbers live field with Copiar / WhatsApp / .txt */}
-        <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <label
               htmlFor="volante-selected-numbers-field"
-              className="text-xs font-semibold text-[#141923] tabular-nums"
+              className="text-xs font-semibold text-[#141923] dark:text-slate-100 tabular-nums"
             >
               Dezenas selecionadas na grade ({selectedSorted.length})
             </label>
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap shrink-0">
               <button
                 type="button"
                 disabled={selectedSorted.length === 0}
@@ -906,7 +906,7 @@ export function VolanteTab({
                     }`
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 <Copy className="h-3 w-3" aria-hidden="true" />
                 Copiar
@@ -958,7 +958,7 @@ export function VolanteTab({
                   downloadTextFile(filename, content);
                   onNotify?.(`Arquivo ${filename} baixado.`, 'success');
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 <Download className="h-3 w-3" aria-hidden="true" />
                 .txt
@@ -973,7 +973,7 @@ export function VolanteTab({
                       ? 'Selecione de 50 a 100 dezenas para levar para a grade da Alternativa'
                       : `Levar estas ${selectedSorted.length} dezenas para a grade da Alternativa`
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FED7AA] dark:border-orange-800/70 disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap shrink-0"
                 >
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   Grade Alternativa
@@ -992,7 +992,7 @@ export function VolanteTab({
               if (selectedSorted.length > 0) e.currentTarget.select();
             }}
             aria-label="Dezenas selecionadas na grade do volante"
-            className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] resize-none"
+            className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] resize-none"
           />
         </div>
 
@@ -1014,7 +1014,7 @@ export function VolanteTab({
               setSaveTitle('');
             }
           }}
-          className="mt-3 pt-3 border-t border-slate-100 space-y-1.5"
+          className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5"
         >
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -1030,14 +1030,14 @@ export function VolanteTab({
                     }`
               }
               aria-label="Nome opcional para salvar o jogo em Meus Jogos"
-              className="flex-1 min-w-[180px] px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#15803D]"
+              className="flex-1 min-w-[180px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#15803D]"
             />
             <button
               type="submit"
               disabled={selected.size === 0}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed tabular-nums ${
                 isCurrentSelectionSaved
-                  ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D]'
+                  ? 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#15803D] dark:text-emerald-400'
                   : 'bg-[#15803D] hover:bg-[#166534] border-[#15803D] text-white'
               }`}
             >
@@ -1053,19 +1053,19 @@ export function VolanteTab({
             <button
               type="button"
               onClick={() => onGoToTab('salvos')}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap shrink-0 tabular-nums"
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 whitespace-nowrap shrink-0 tabular-nums"
             >
               Meus Jogos ({savedGamesCount})
             </button>
           </div>
           {sourceMeta && (
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Origem:{' '}
-              <span className="font-semibold text-[#141923]">
+              <span className="font-semibold text-[#141923] dark:text-slate-100">
                 {sourceMeta.origemLabel}
               </span>{' '}
               · Categoria ao salvar:{' '}
-              <span className="font-semibold text-[#141923]">
+              <span className="font-semibold text-[#141923] dark:text-slate-100">
                 {ORIGIN_CATEGORY_LABELS[sourceMeta.saveOrigin]}
               </span>
             </p>
@@ -1081,7 +1081,7 @@ export function VolanteTab({
             compact
           />
           {targetCount !== BET_SIZE && generatorFilters.enabled && (
-            <p className="text-[11px] text-slate-500 mt-1.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
               Os filtros numéricos acima se aplicam ao padrão oficial de 50 dezenas; para{' '}
               {targetCount} dezenas o gerador usa equilíbrio proporcional de pares, metades e
               quadrantes.
@@ -1090,26 +1090,26 @@ export function VolanteTab({
         </div>
 
         {/* QUADRANT SELECTOR SECTION */}
-        <div className="border-t border-slate-200 mt-6 pt-5">
+        <div className="border-t border-slate-200 dark:border-slate-800 mt-6 pt-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-[#141923]">
+              <h2 className="text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100">
                 Seleção por quadrantes
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                 {flaggedQuads.size} de {totalQuads} blocos marcados
                 <span aria-hidden="true"> · </span>
                 <span
                   className={
                     availableInFlagged < targetCount
-                      ? 'text-[#B45309] font-semibold'
-                      : 'text-slate-600'
+                      ? 'text-[#B45309] dark:text-amber-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300'
                   }
                 >
                   {availableInFlagged} dezenas disponíveis
                 </span>
                 {availableInFlagged < targetCount && (
-                  <span className="text-[#B45309]"> (mínimo {targetCount})</span>
+                  <span className="text-[#B45309] dark:text-amber-400"> (mínimo {targetCount})</span>
                 )}
               </p>
             </div>
@@ -1117,7 +1117,7 @@ export function VolanteTab({
               <button
                 type="button"
                 onClick={() => onSetAllQuads(true)}
-                className="text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap shrink-0"
+                className="text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 whitespace-nowrap shrink-0"
               >
                 Marcar todos
               </button>
@@ -1127,7 +1127,7 @@ export function VolanteTab({
               <button
                 type="button"
                 onClick={() => onSetAllQuads(false)}
-                className="text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap shrink-0"
+                className="text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 whitespace-nowrap shrink-0"
               >
                 Desmarcar todos
               </button>
@@ -1152,8 +1152,8 @@ export function VolanteTab({
                   onClick={() => onToggleQuad(q.index)}
                   className={`flex items-center justify-between gap-1 px-2 py-2 rounded-md border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#EA6A00] ${
                     checked
-                      ? 'bg-[#FFF4EB] border-[#EA6A00]/70 text-[#7C2D00]'
-                      : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-700'
+                      ? 'bg-[#FFF4EB] dark:bg-orange-950/35 border-[#EA6A00]/70 text-[#7C2D00] dark:text-orange-200'
+                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-700 dark:hover:text-slate-200'
                   }`}
                 >
                   <span className="inline-flex items-center gap-1 min-w-0">
@@ -1162,7 +1162,7 @@ export function VolanteTab({
                       className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${
                         checked
                           ? 'bg-[#EA6A00] border-[#EA6A00] text-white'
-                          : 'bg-white border-slate-300'
+                          : 'bg-white dark:bg-[#131924] border-slate-300 dark:border-slate-700'
                       }`}
                     >
                       {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -1187,7 +1187,7 @@ export function VolanteTab({
               >
                 Gerar {targetCount} nos blocos marcados
               </button>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 Respeita fixas e excluídas · distribuição proporcional.
               </span>
             </div>
@@ -1197,16 +1197,16 @@ export function VolanteTab({
         {/* RIGHT PANEL: BALANCE + ADVANCED STATS + PRINCIPAL / ESPELHO */}
         <section
           aria-labelledby="analise-heading"
-          className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+          className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
         >
-          <div className="flex items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+          <div className="flex items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
             <h2
               id="analise-heading"
-              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Análise de equilíbrio
             </h2>
-            <span className="text-xs text-slate-500 tabular-nums shrink-0">
+            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
               {selected.size === targetCount
                 ? targetCount === BET_SIZE
                   ? 'Jogo completo'
@@ -1218,16 +1218,16 @@ export function VolanteTab({
           </div>
 
         {/* Core 2×2 hairline metrics (always 2 columns, mobile & desktop) */}
-        <div className="grid grid-cols-2 border-b border-slate-200">
-          <div className="py-3 pr-3 sm:py-3.5 sm:pr-5 border-b border-r border-slate-200 min-w-0">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-500">
+        <div className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800">
+          <div className="py-3 pr-3 sm:py-3.5 sm:pr-5 border-b border-r border-slate-200 dark:border-slate-800 min-w-0">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
               Pares / Ímpares
             </div>
-            <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+            <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
               {stats.pares} <span className="text-slate-300 font-normal">/</span>{' '}
               {stats.impares}
             </div>
-            <div className="mt-1.5 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+            <div className="mt-1.5 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
               <div
                 className="bg-[#EA6A00] h-full"
                 style={{
@@ -1243,7 +1243,7 @@ export function VolanteTab({
             </div>
             <div
               className={`mt-1.5 inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium leading-tight ${
-                stats.paresOk ? 'text-[#15803D]' : 'text-[#B45309]'
+                stats.paresOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#B45309] dark:text-amber-400'
               }`}
             >
               {stats.paresOk ? (
@@ -1259,16 +1259,16 @@ export function VolanteTab({
             </div>
           </div>
 
-          <div className="py-3 pl-3 sm:py-3.5 sm:pl-5 border-b border-slate-200 min-w-0">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-500">
+          <div className="py-3 pl-3 sm:py-3.5 sm:pl-5 border-b border-slate-200 dark:border-slate-800 min-w-0">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
               Baixas <span className="hidden sm:inline">(00–49) </span>/ Altas
               <span className="hidden sm:inline"> (50–99)</span>
             </div>
-            <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+            <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
               {stats.baixas} <span className="text-slate-300 font-normal">/</span>{' '}
               {stats.altas}
             </div>
-            <div className="mt-1.5 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+            <div className="mt-1.5 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
               <div
                 className="bg-[#EA6A00] h-full"
                 style={{
@@ -1284,7 +1284,7 @@ export function VolanteTab({
             </div>
             <div
               className={`mt-1.5 inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium leading-tight ${
-                stats.metadesOk ? 'text-[#15803D]' : 'text-[#B45309]'
+                stats.metadesOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#B45309] dark:text-amber-400'
               }`}
             >
               {stats.metadesOk ? (
@@ -1300,11 +1300,11 @@ export function VolanteTab({
             </div>
           </div>
 
-          <div className="py-3 pr-3 sm:py-3.5 sm:pr-5 border-r border-slate-200 min-w-0">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-500">
+          <div className="py-3 pr-3 sm:py-3.5 sm:pr-5 border-r border-slate-200 dark:border-slate-800 min-w-0">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
               Quadrantes (Q1–Q4)
             </div>
-            <div className="mt-1 font-mono tabular-nums text-xs sm:text-base font-bold text-[#141923] flex items-center gap-1 sm:gap-1.5">
+            <div className="mt-1 font-mono tabular-nums text-xs sm:text-base font-bold text-[#141923] dark:text-slate-100 flex items-center gap-1 sm:gap-1.5">
               {stats.quadrantes.map((val, idx) => (
                 <span key={idx} className="inline-flex items-center gap-1 sm:gap-1.5">
                   <span>{val}</span>
@@ -1318,7 +1318,7 @@ export function VolanteTab({
             </div>
             <div
               className={`mt-1.5 inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium leading-tight ${
-                stats.quadrantesOk ? 'text-[#15803D]' : 'text-[#B45309]'
+                stats.quadrantesOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#B45309] dark:text-amber-400'
               }`}
             >
               {stats.quadrantesOk ? (
@@ -1335,17 +1335,17 @@ export function VolanteTab({
           </div>
 
           <div className="py-3 pl-3 sm:py-3.5 sm:pl-5 min-w-0">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-500">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
               Linhas / Col. cheias
             </div>
-            <div className="mt-1 font-mono tabular-nums text-xs sm:text-base font-bold text-[#141923]">
+            <div className="mt-1 font-mono tabular-nums text-xs sm:text-base font-bold text-[#141923] dark:text-slate-100">
               {stats.linhasCheias} lin.{' '}
               <span className="text-slate-300 font-normal">/</span>{' '}
               {stats.colunasCheias} col.
             </div>
             <div
               className={`mt-1.5 inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium leading-tight ${
-                stats.linhasOk ? 'text-[#15803D]' : 'text-[#B45309]'
+                stats.linhasOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#B45309] dark:text-amber-400'
               }`}
             >
               {stats.linhasOk ? (
@@ -1361,20 +1361,20 @@ export function VolanteTab({
         </div>
 
         {/* Advanced Lotomania Metrics (2×2 compact hairline strip) */}
-        <div className="pt-3.5 border-b border-slate-200">
-          <div className="text-xs font-semibold text-[#141923] mb-1">
+        <div className="pt-3.5 border-b border-slate-200 dark:border-slate-800">
+          <div className="text-xs font-semibold text-[#141923] dark:text-slate-100 mb-1">
             Indicadores avançados
           </div>
           <div className="grid grid-cols-2">
-            <div className="py-2.5 pr-3 sm:pr-5 border-b border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Moldura / Miolo</div>
-              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] mt-0.5">
+            <div className="py-2.5 pr-3 sm:pr-5 border-b border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Moldura / Miolo</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] dark:text-slate-100 mt-0.5">
                 {stats.moldura} <span className="text-slate-300 font-normal">/</span>{' '}
                 {stats.miolo}
               </div>
               <div
                 className={`text-[11px] font-medium mt-0.5 ${
-                  stats.molduraOk ? 'text-[#15803D]' : 'text-slate-500'
+                  stats.molduraOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {stats.molduraOk
@@ -1383,15 +1383,15 @@ export function VolanteTab({
               </div>
             </div>
 
-            <div className="py-2.5 pl-3 sm:pl-5 border-b border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Números primos</div>
-              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] mt-0.5">
+            <div className="py-2.5 pl-3 sm:pl-5 border-b border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Números primos</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] dark:text-slate-100 mt-0.5">
                 {stats.primos}{' '}
                 <span className="text-slate-400 text-xs font-normal">de 25</span>
               </div>
               <div
                 className={`text-[11px] font-medium mt-0.5 ${
-                  stats.primosOk ? 'text-[#15803D]' : 'text-slate-500'
+                  stats.primosOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {stats.primosOk
@@ -1400,14 +1400,14 @@ export function VolanteTab({
               </div>
             </div>
 
-            <div className="py-2.5 pr-3 sm:pr-5 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] text-slate-500">Maior sequência</div>
-              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] mt-0.5">
+            <div className="py-2.5 pr-3 sm:pr-5 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Maior sequência</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] dark:text-slate-100 mt-0.5">
                 {stats.maiorSequencia} seguidos
               </div>
               <div
                 className={`text-[11px] font-medium mt-0.5 tabular-nums ${
-                  stats.sequenciaOk ? 'text-[#15803D]' : 'text-[#B45309]'
+                  stats.sequenciaOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#B45309] dark:text-amber-400'
                 }`}
               >
                 {stats.paresConsecutivos} pares consec.
@@ -1417,13 +1417,13 @@ export function VolanteTab({
             </div>
 
             <div className="py-2.5 pl-3 sm:pl-5 min-w-0">
-              <div className="text-[11px] text-slate-500">Soma das dezenas</div>
-              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Soma das dezenas</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#141923] dark:text-slate-100 mt-0.5">
                 {stats.soma.toLocaleString('pt-BR')}
               </div>
               <div
                 className={`text-[11px] font-medium mt-0.5 ${
-                  stats.somaOk ? 'text-[#15803D]' : 'text-slate-500'
+                  stats.somaOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {stats.somaOk
@@ -1434,15 +1434,15 @@ export function VolanteTab({
           </div>
 
           {/* Repeats from latest draw */}
-          <div className="py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="py-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
             {latestDraw && stats.repetidasUltimo !== null ? (
               <>
-                <div className="text-slate-600 tabular-nums">
+                <div className="text-slate-600 dark:text-slate-300 tabular-nums">
                   Repetidas ({latestDraw.label}
                   {latestDraw.data ? ` · ${latestDraw.data}` : ''}):{' '}
                   <strong
                     className={`font-mono ${
-                      stats.repetidasOk ? 'text-[#15803D]' : 'text-[#141923]'
+                      stats.repetidasOk ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                     }`}
                   >
                     {stats.repetidasUltimo} / 20
@@ -1456,7 +1456,7 @@ export function VolanteTab({
                   <button
                     type="button"
                     onClick={() => setShowLastDrawMarks((v) => !v)}
-                    className="text-xs font-medium text-[#15803D] hover:underline whitespace-nowrap shrink-0"
+                    className="text-xs font-medium text-[#15803D] dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     {showLastDrawMarks ? 'Ocultar marcação' : 'Ver no volante'}
                   </button>
@@ -1465,7 +1465,7 @@ export function VolanteTab({
                     onClick={onRefreshLatestDraw}
                     disabled={isRefreshingLatestDraw}
                     title="Verificar se já saiu um concurso mais novo"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#141923] disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <RefreshCw
                       className={`h-3 w-3 ${isRefreshingLatestDraw ? 'animate-spin' : ''}`}
@@ -1477,7 +1477,7 @@ export function VolanteTab({
               </>
             ) : (
               <>
-                <span className="text-slate-500">
+                <span className="text-slate-500 dark:text-slate-400">
                   {isRefreshingLatestDraw
                     ? 'Buscando último concurso oficial…'
                     : 'Repetidas do último concurso: nenhum carregado'}
@@ -1487,7 +1487,7 @@ export function VolanteTab({
                     type="button"
                     onClick={onRefreshLatestDraw}
                     disabled={isRefreshingLatestDraw}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400 hover:underline disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <RefreshCw
                       className={`h-3 w-3 ${isRefreshingLatestDraw ? 'animate-spin' : ''}`}
@@ -1498,7 +1498,7 @@ export function VolanteTab({
                   <button
                     type="button"
                     onClick={onGoToConferidor}
-                    className="text-xs font-semibold text-[#B04A00] hover:underline whitespace-nowrap shrink-0"
+                    className="text-xs font-semibold text-[#B04A00] dark:text-orange-300 hover:underline whitespace-nowrap shrink-0"
                   >
                     Conferidor
                   </button>
@@ -1513,7 +1513,7 @@ export function VolanteTab({
           {principal.length === BET_SIZE ? (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm sm:text-base font-bold text-[#141923]">
+                <h3 className="text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100">
                   Aposta principal e espelho
                 </h3>
                 <button
@@ -1532,7 +1532,7 @@ export function VolanteTab({
                         : undefined
                     );
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FED7AA] dark:border-orange-800/70 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00]"
                 >
                   <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   Salvar par
@@ -1541,9 +1541,9 @@ export function VolanteTab({
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="text-xs sm:text-sm font-semibold text-[#141923]">
+                  <div className="text-xs sm:text-sm font-semibold text-[#141923] dark:text-slate-100">
                     Jogo 1 · Principal{' '}
-                    <span className="font-mono tabular-nums font-bold text-[#15803D]">
+                    <span className="font-mono tabular-nums font-bold text-[#15803D] dark:text-emerald-400">
                       {principal.length} dezenas
                     </span>
                   </div>
@@ -1552,7 +1552,7 @@ export function VolanteTab({
                       type="button"
                       onClick={() => onOpenTicketGuide(ticketPair, 0)}
                       title="Abrir guia linha por linha para preencher o volante"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <ClipboardCheck className="h-3 w-3" aria-hidden="true" />
                       Preencher
@@ -1562,7 +1562,7 @@ export function VolanteTab({
                       onClick={() =>
                         onCopyText(formatGameList(principal), 'Jogo Principal copiado.')
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <Copy className="h-3 w-3" aria-hidden="true" />
                       Copiar
@@ -1581,7 +1581,7 @@ export function VolanteTab({
                           sourceMeta?.nota
                         );
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
                       Salvar
@@ -1591,11 +1591,11 @@ export function VolanteTab({
                 <NumberMatrix nums={principal} />
               </div>
 
-              <div className="pt-4 border-t border-slate-200">
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="text-xs sm:text-sm font-semibold text-[#1D4ED8]">
+                  <div className="text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400">
                     Jogo 2 · Aposta-Espelho{' '}
-                    <span className="font-mono tabular-nums font-bold text-[#15803D]">
+                    <span className="font-mono tabular-nums font-bold text-[#15803D] dark:text-emerald-400">
                       {espelho.length} dezenas
                     </span>
                   </div>
@@ -1604,7 +1604,7 @@ export function VolanteTab({
                       type="button"
                       onClick={() => onOpenTicketGuide(ticketPair, 1)}
                       title="Abrir guia linha por linha para preencher o espelho"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <ClipboardCheck className="h-3 w-3" aria-hidden="true" />
                       Preencher
@@ -1633,7 +1633,7 @@ export function VolanteTab({
                           : undefined;
                         onSaveGame(mirrorTitle, espelho, 'espelho', mirrorNote);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
                       Salvar
@@ -1647,13 +1647,13 @@ export function VolanteTab({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#141923] tabular-nums">
+                  <h3 className="text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100 tabular-nums">
                     Seleção atual{' '}
-                    <span className="font-mono font-bold text-[#15803D]">
+                    <span className="font-mono font-bold text-[#15803D] dark:text-emerald-400">
                       {selected.size} {selected.size === 1 ? 'dezena' : 'dezenas'}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {selected.size > BET_SIZE
                       ? 'Salve em Meus Jogos ou desdobre em apostas de 50 nº no Fechamento ou 19 pontos.'
                       : 'Você pode salvar este grupo em Meus Jogos ou completar para 50 nº (aposta oficial).'}
@@ -1668,7 +1668,7 @@ export function VolanteTab({
                         `${selected.size} dezenas copiadas.`
                       )
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                   >
                     <Copy className="h-3 w-3" aria-hidden="true" />
                     Copiar
@@ -1689,7 +1689,7 @@ export function VolanteTab({
                     }
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       isCurrentSelectionSaved
-                        ? 'bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC]'
+                        ? 'bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-400 border border-[#86EFAC] dark:border-emerald-700/70'
                         : 'bg-[#15803D] hover:bg-[#166534] text-white'
                     }`}
                   >
@@ -1714,7 +1714,7 @@ export function VolanteTab({
                     <button
                       type="button"
                       onClick={onTrimToTarget}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FED7AA] dark:border-orange-800/70 rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums"
                     >
                       Reduzir p/ {targetCount}
                     </button>
@@ -1725,7 +1725,7 @@ export function VolanteTab({
               <NumberMatrix nums={selectedSorted} />
 
               {/* Direct actions for custom pool */}
-              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200">
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 {matchingFechamentos.map((preset) => (
                   <button
                     key={preset.id}
@@ -1741,7 +1741,7 @@ export function VolanteTab({
                   <button
                     type="button"
                     onClick={() => onGoToTab('fechamento')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     Fechamento
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1751,7 +1751,7 @@ export function VolanteTab({
                   <button
                     type="button"
                     onClick={() => onGoToTab('pontos19')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FED7AA] dark:border-orange-800/70 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     19 pontos
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1761,7 +1761,7 @@ export function VolanteTab({
                   <button
                     type="button"
                     onClick={() => onSendPoolToAlternativa(selectedSorted)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FED7AA] dark:border-orange-800/70 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     Grade Alternativa
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1770,7 +1770,7 @@ export function VolanteTab({
                 <button
                   type="button"
                   onClick={() => onGoToTab('analisador')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   Analisar grupo
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1779,7 +1779,7 @@ export function VolanteTab({
                   <button
                     type="button"
                     onClick={() => setShowComplementMatrix((v) => !v)}
-                    className="ml-auto text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 tabular-nums"
+                    className="ml-auto text-xs font-medium text-[#1D4ED8] dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 tabular-nums"
                   >
                     {showComplementMatrix
                       ? 'Ocultar complemento'
@@ -1789,11 +1789,11 @@ export function VolanteTab({
               </div>
 
               {showComplementMatrix && complemento.length > 0 && (
-                <div className="pt-3 border-t border-slate-200">
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="text-xs sm:text-sm font-semibold text-[#1D4ED8] tabular-nums">
+                    <div className="text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400 tabular-nums">
                       Complemento{' '}
-                      <span className="font-normal text-slate-500">
+                      <span className="font-normal text-slate-500 dark:text-slate-400">
                         ({complemento.length}{' '}
                         {complemento.length === 1 ? 'dezena' : 'dezenas'} fora)
                       </span>
@@ -1823,7 +1823,7 @@ export function VolanteTab({
                             'espelho'
                           )
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 rounded-md transition-colors whitespace-nowrap shrink-0"
                       >
                         <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
                         Salvar
@@ -1836,10 +1836,10 @@ export function VolanteTab({
             </div>
           ) : (
             <div className="py-10 text-center">
-              <p className="text-sm font-semibold text-[#141923] tabular-nums">
+              <p className="text-sm font-semibold text-[#141923] dark:text-slate-100 tabular-nums">
                 Nenhuma dezena marcada (meta: {targetCount})
               </p>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
                 Clique nas dezenas do volante (de 1 a 100) ou gere automaticamente conforme o
                 total escolhido.
               </p>

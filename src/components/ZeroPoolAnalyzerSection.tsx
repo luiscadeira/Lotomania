@@ -460,20 +460,20 @@ export function ZeroPoolAnalyzerSection({
   return (
     <section
       aria-labelledby="zero-analisador-total-heading"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+      className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h2
             id="zero-analisador-total-heading"
-            className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+            className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
           >
             Analisador por total de dezenas (Foco 0 Pontos)
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             Teste conjuntos de 10 a 95 dezenas e seu complemento nos últimos{' '}
-            <strong className="text-[#141923]">
+            <strong className="text-[#141923] dark:text-slate-100">
               {analysis.drawCount.toLocaleString('pt-BR')}
             </strong>{' '}
             concursos buscando zero ou poucos acertos.
@@ -488,7 +488,7 @@ export function ZeroPoolAnalyzerSection({
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">
               Total de dezenas no conjunto analisado
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -502,14 +502,14 @@ export function ZeroPoolAnalyzerSection({
                     className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                        : 'bg-white text-[#141923] border-slate-200 hover:border-slate-400'
+                        : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                     }`}
                   >
                     {sz}
                     {sz === 50 && (
                       <span
                         className={`ml-1 text-[10px] font-sans ${
-                          active ? 'text-blue-100' : 'text-[#1D4ED8]'
+                          active ? 'text-blue-100' : 'text-[#1D4ED8] dark:text-blue-400'
                         }`}
                       >
                         •
@@ -524,17 +524,17 @@ export function ZeroPoolAnalyzerSection({
           <div className="shrink-0">
             <label
               htmlFor="zero-pool-size-input"
-              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5"
             >
               Quantidade personalizada ({MIN_POOL_SIZE}–{MAX_POOL_SIZE})
             </label>
-            <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+            <div className="inline-flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-[#131924]">
               <button
                 type="button"
                 onClick={() => applyPoolSize(poolSize - 1)}
                 disabled={poolSize <= MIN_POOL_SIZE}
                 aria-label="Diminuir dezenas"
-                className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 transition-colors"
+                className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 transition-colors"
               >
                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -564,14 +564,14 @@ export function ZeroPoolAnalyzerSection({
                   const parsed = Number.parseInt(sizeInput, 10);
                   applyPoolSize(clampPoolSize(parsed));
                 }}
-                className="w-14 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none focus:bg-blue-50/40"
+                className="w-14 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] dark:text-slate-100 border-x border-slate-200 dark:border-slate-800 focus:outline-none focus:bg-blue-50/40 dark:focus:bg-blue-950/35"
               />
               <button
                 type="button"
                 onClick={() => applyPoolSize(poolSize + 1)}
                 disabled={poolSize >= MAX_POOL_SIZE}
                 aria-label="Aumentar dezenas"
-                className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 transition-colors"
+                className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -580,18 +580,18 @@ export function ZeroPoolAnalyzerSection({
         </div>
 
         {/* Criterion bar */}
-        <div className="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Critério das {activeNums.length} dezenas (foco 0 acertos)
             </span>
             {blockedRecentSet.size > 0 && (
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={respectBlocked}
                   onChange={(e) => setRespectBlocked(e.target.checked)}
-                  className="rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                  className="rounded border-slate-300 dark:border-slate-700 text-[#1D4ED8] dark:text-blue-400 focus:ring-[#1D4ED8]"
                 />
                 <span>Respeitar bloqueio recente ({blockedRecentSet.size} excluídas)</span>
               </label>
@@ -610,7 +610,7 @@ export function ZeroPoolAnalyzerSection({
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -624,8 +624,8 @@ export function ZeroPoolAnalyzerSection({
               onClick={handleOpenEditor}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
                 criterion === 'manual' || showEditor
-                  ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#93C5FD]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1D4ED8] dark:text-blue-400 border-[#93C5FD]'
+                  : 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80'
               }`}
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -637,7 +637,7 @@ export function ZeroPoolAnalyzerSection({
             <button
               type="button"
               onClick={handleSaveAllCriteria}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 transition-colors whitespace-nowrap shrink-0"
             >
               <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
               Salvar todos
@@ -645,7 +645,7 @@ export function ZeroPoolAnalyzerSection({
           </div>
 
           {/* Quick source & complement actions */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             {gridSelected.size >= MIN_POOL_SIZE && (
               <button
                 type="button"
@@ -678,11 +678,11 @@ export function ZeroPoolAnalyzerSection({
 
       {/* Collapsible Manual Editor */}
       {showEditor && (
-        <div className="border-t border-b border-slate-200 py-4 space-y-3 bg-slate-50/60 -mx-4 px-4 sm:-mx-6 sm:px-6">
+        <div className="border-t border-b border-slate-200 dark:border-slate-800 py-4 space-y-3 bg-slate-50/60 dark:bg-slate-800/50 -mx-4 px-4 sm:-mx-6 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs text-slate-700 tabular-nums">
-              <strong className="text-[#141923]">{manualNums.length}</strong> de{' '}
-              <strong className="text-[#141923]">{poolSize}</strong> dezenas selecionadas
+            <div className="text-xs text-slate-700 dark:text-slate-200 tabular-nums">
+              <strong className="text-[#141923] dark:text-slate-100">{manualNums.length}</strong> de{' '}
+              <strong className="text-[#141923] dark:text-slate-100">{poolSize}</strong> dezenas selecionadas
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {manualNums.length < poolSize && (
@@ -701,7 +701,7 @@ export function ZeroPoolAnalyzerSection({
                   setManualSourceLabel('Seleção manual');
                   setManualNums([]);
                 }}
-                className="px-2.5 py-1 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-md"
+                className="px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md"
               >
                 Limpar
               </button>
@@ -709,7 +709,7 @@ export function ZeroPoolAnalyzerSection({
                 type="button"
                 onClick={() => setShowEditor(false)}
                 aria-label="Fechar editor manual"
-                className="p-1 text-slate-400 hover:text-[#141923]"
+                className="p-1 text-slate-400 hover:text-[#141923] dark:hover:text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -732,8 +732,8 @@ export function ZeroPoolAnalyzerSection({
                         ? 'bg-[#15803D] text-white border-[#166534]'
                         : 'bg-[#1D4ED8] text-white border-[#1E40AF]'
                       : inLatest
-                        ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                        ? 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 border-[#86EFAC] dark:border-emerald-700/70'
+                        : 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                   }`}
                 >
                   {formatNum(n)}
@@ -748,13 +748,13 @@ export function ZeroPoolAnalyzerSection({
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="Ou cole dezenas separadas por espaço/vírgula (ex.: 01 05 14 29...)"
-              className="flex-1 px-3 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+              className="flex-1 px-3 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
             />
             <button
               type="button"
               onClick={handleApplyPasted}
               disabled={!pasteText.trim()}
-              className="px-3.5 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-45 rounded-lg whitespace-nowrap"
+              className="px-3.5 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-45 rounded-lg whitespace-nowrap"
             >
               Aplicar coladas
             </button>
@@ -764,26 +764,26 @@ export function ZeroPoolAnalyzerSection({
 
       {/* KPI Strip focused on 0 Pontos + Complement */}
       {activeNums.length === 0 ? (
-        <div className="py-6 text-center text-xs text-slate-500 border-t border-slate-100">
+        <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80">
           Selecione ao menos {MIN_POOL_SIZE} dezenas ou escolha um critério automático acima.
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pt-4 border-t border-slate-200">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
             <div>
-              <p className="text-[11px] font-medium text-slate-500">Média de acertos (menor = melhor)</p>
-              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Média de acertos (menor = melhor)</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
                 {formatPtDec(activeEval.avgHits, 2)}
                 <span className="text-xs font-normal text-slate-400"> / 20</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 Acaso: {formatPtDec(expectedRandom, 1)}{' '}
                 <span
                   className={
                     deltaFromRandom <= -0.05
-                      ? 'text-[#1D4ED8] font-semibold'
+                      ? 'text-[#1D4ED8] dark:text-blue-400 font-semibold'
                       : deltaFromRandom >= 0.05
-                        ? 'text-[#9A3412] font-semibold'
+                        ? 'text-[#9A3412] dark:text-orange-300 font-semibold'
                         : 'text-slate-400'
                   }
                 >
@@ -794,44 +794,44 @@ export function ZeroPoolAnalyzerSection({
             </div>
 
             <div>
-              <p className="text-[11px] font-medium text-slate-500">Concursos com 0 acertos</p>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Concursos com 0 acertos</p>
               <p
                 className={`mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums ${
-                  activeEval.zeroHits > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                  activeEval.zeroHits > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                 }`}
               >
                 {activeEval.zeroHits.toLocaleString('pt-BR')}
-                <span className="ml-1.5 text-xs font-medium text-slate-500">
+                <span className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   ({formatPct(activeEval.zeroHits, activeEval.drawCount)})
                 </span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 Menor: {activeEval.minHits} pt · Maior: {activeEval.maxHits} pts
               </p>
             </div>
 
             <div>
-              <p className="text-[11px] font-medium text-slate-500">Faixa crítica 0–2 acertos</p>
-              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#1D4ED8]">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Faixa crítica 0–2 acertos</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#1D4ED8] dark:text-blue-400">
                 {lowHitCount.toLocaleString('pt-BR')}
-                <span className="ml-1.5 text-xs font-medium text-slate-500">
+                <span className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   ({formatPct(lowHitCount, activeEval.drawCount)})
                 </span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 1 pt: {activeEval.hit1}× · 2 pts: {activeEval.hit2}×
               </p>
             </div>
 
             <div>
-              <p className="text-[11px] font-medium text-slate-500">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Complemento B ({complementNums.length} nº)
               </p>
-              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
                 {formatPtDec(complementEval.avgHits, 2)}
                 <span className="text-xs font-normal text-slate-400"> méd.</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 {complementEval.zeroHits}× zero · 20/20 em B = 0 em A
               </p>
             </div>
@@ -883,7 +883,7 @@ export function ZeroPoolAnalyzerSection({
                   `${activeNums.length} dezenas (${poolDisplayLabel}) copiadas.`
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               Copiar {activeNums.length} nº
@@ -896,7 +896,7 @@ export function ZeroPoolAnalyzerSection({
                 onSaveGame(title, activeNums, 'principal', `Analisador 0 Pontos (${activeEval.zeroHits}× zero)`);
                 onNotify(`Conjunto "${title}" salvo em Meus Jogos.`, 'success');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 bg-[#EFF6FF] dark:bg-blue-950/40 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/55 border border-[#BFDBFE] dark:border-blue-800/70 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
               Salvar
@@ -912,7 +912,7 @@ export function ZeroPoolAnalyzerSection({
                     nota: `Analisador 0 Pontos (${activeEval.zeroHits}× zero)`,
                   })
                 }
-                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg whitespace-nowrap shrink-0"
               >
                 Volante
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -922,7 +922,7 @@ export function ZeroPoolAnalyzerSection({
             <button
               type="button"
               onClick={() => setShowNumbersList((v) => !v)}
-              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-600 hover:text-[#141923] ml-auto whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white ml-auto whitespace-nowrap shrink-0"
             >
               {showNumbersList ? 'Ocultar dezenas' : `Ver ${activeNums.length} dezenas`}
               {showNumbersList ? (
@@ -934,7 +934,7 @@ export function ZeroPoolAnalyzerSection({
           </div>
 
           {showNumbersList && (
-            <div className="pt-3 border-t border-slate-100 space-y-2">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
               <div className="grid grid-cols-10 gap-1 max-w-[560px]">
                 {activeNums.map((n) => {
                   const inLatest = latestDrawSet.has(n);
@@ -944,7 +944,7 @@ export function ZeroPoolAnalyzerSection({
                       className={`py-1 rounded-[4px] text-center text-[11px] sm:text-xs font-mono font-semibold tabular-nums border ${
                         inLatest
                           ? 'bg-[#15803D] text-white border-[#166534]'
-                          : 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
+                          : 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1D4ED8] dark:text-blue-400 border-[#BFDBFE] dark:border-blue-800/70'
                       }`}
                     >
                       {formatNum(n)}
@@ -953,7 +953,7 @@ export function ZeroPoolAnalyzerSection({
                 })}
               </div>
               {activeDraws.length > 0 && (
-                <p className="text-[11px] text-slate-500 tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Em verde: <strong>{latestHits ?? 0}</strong> dezena(s) presentes no último concurso ({activeDraws[0].concurso}).
                 </p>
               )}
@@ -961,10 +961,10 @@ export function ZeroPoolAnalyzerSection({
           )}
 
           {/* Histogram & Balance */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-200">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-200 dark:border-slate-800">
             <div className="lg:col-span-7 space-y-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Distribuição de acertos ({activeNums.length} dezenas)
                 </h3>
                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -983,15 +983,15 @@ export function ZeroPoolAnalyzerSection({
                       <span
                         className={`text-right font-semibold ${
                           isZeroZone
-                            ? 'text-[#15803D]'
+                            ? 'text-[#15803D] dark:text-emerald-400'
                             : isNearZero
-                              ? 'text-[#1D4ED8]'
-                              : 'text-slate-600'
+                              ? 'text-[#1D4ED8] dark:text-blue-400'
+                              : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {row.hits} pts
                       </span>
-                      <div className="h-4 bg-slate-100 rounded-[3px] overflow-hidden relative flex items-center">
+                      <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded-[3px] overflow-hidden relative flex items-center">
                         {row.count > 0 && (
                           <div
                             className={`h-full rounded-[3px] ${
@@ -1005,8 +1005,8 @@ export function ZeroPoolAnalyzerSection({
                           />
                         )}
                       </div>
-                      <span className="text-right text-slate-600 whitespace-nowrap">
-                        <strong className="text-[#141923]">{row.count}</strong>{' '}
+                      <span className="text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <strong className="text-[#141923] dark:text-slate-100">{row.count}</strong>{' '}
                         <span className="text-slate-400">
                           ({formatPct(row.count, activeEval.drawCount)})
                         </span>
@@ -1017,9 +1017,9 @@ export function ZeroPoolAnalyzerSection({
               </div>
             </div>
 
-            <div className="lg:col-span-5 space-y-2.5 lg:border-l lg:border-slate-200 lg:pl-6">
+            <div className="lg:col-span-5 space-y-2.5 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Equilíbrio do conjunto
                 </h3>
                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -1027,28 +1027,28 @@ export function ZeroPoolAnalyzerSection({
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-1">
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Pares / Ímpares</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Pares / Ímpares</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.pares} / {balance.impares}
                   </p>
                 </div>
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Baixas / Altas</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Baixas / Altas</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.baixas} / {balance.altas}
                   </p>
                 </div>
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Moldura / Miolo</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Moldura / Miolo</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.moldura} / {balance.miolo}
                   </p>
                   <p className="text-[10.5px] text-slate-400 font-mono">Ref. ≈ {expectedMoldura}</p>
                 </div>
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Primos · Soma</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Primos · Soma</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.primos} · {balance.soma}
                   </p>
                   <p className="text-[10.5px] text-slate-400 font-mono">
@@ -1057,7 +1057,7 @@ export function ZeroPoolAnalyzerSection({
                 </div>
               </div>
               <div className="pt-1">
-                <div className="flex items-baseline justify-between text-[11px] text-slate-500 mb-1.5">
+                <div className="flex items-baseline justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
                   <span>Quadrantes 2×2</span>
                   <span className="text-[10.5px] text-slate-400 font-mono">
                     ideal ≈ {formatPtDec(expectedQuad, 1)} / Q
@@ -1067,10 +1067,10 @@ export function ZeroPoolAnalyzerSection({
                   {balance.quadrantes.map((qVal, idx) => (
                     <div
                       key={idx}
-                      className="py-1.5 bg-slate-50 border border-slate-200 rounded-md"
+                      className="py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md"
                     >
                       <span className="block text-[10px] text-slate-400">Q{idx + 1}</span>
-                      <span className="text-xs font-bold text-[#141923]">{qVal}</span>
+                      <span className="text-xs font-bold text-[#141923] dark:text-slate-100">{qVal}</span>
                     </div>
                   ))}
                 </div>
@@ -1079,9 +1079,9 @@ export function ZeroPoolAnalyzerSection({
           </div>
 
           {/* Comparison table across all 5 criteria for current poolSize */}
-          <div className="pt-4 border-t border-slate-200 space-y-2">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                 Comparativo para {poolSize} dezenas (Foco 0 pontos)
               </h3>
               <span className="text-[11px] text-slate-400">
@@ -1091,7 +1091,7 @@ export function ZeroPoolAnalyzerSection({
             <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
               <table className="w-full text-xs border-collapse font-mono tabular-nums">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                     <th className="py-2 pr-3 text-left font-medium">Critério</th>
                     <th className="py-2 px-2 text-right font-medium">Média</th>
                     <th className="py-2 px-2 text-right font-medium">Mín.</th>
@@ -1100,7 +1100,7 @@ export function ZeroPoolAnalyzerSection({
                     <th className="py-2 pl-2 text-right font-medium">0–2 pts</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {ZERO_POOL_CRITERIA.map((meta) => {
                     const ev = autoPools[meta.id].eval;
                     const isSelected = criterion === meta.id;
@@ -1111,8 +1111,8 @@ export function ZeroPoolAnalyzerSection({
                         onClick={() => handleSelectCriterion(meta.id)}
                         className={`cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-[#EFF6FF]/75 font-semibold text-[#141923]'
-                            : 'hover:bg-slate-50 text-slate-700'
+                            ? 'bg-[#EFF6FF]/75 dark:bg-blue-950/35 font-semibold text-[#141923] dark:text-slate-100'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         <td className="py-2 pr-3 font-sans text-left whitespace-nowrap">
@@ -1122,28 +1122,28 @@ export function ZeroPoolAnalyzerSection({
                         <td className="py-2 px-2 text-right">{ev.minHits}</td>
                         <td
                           className={`py-2 px-2 text-right ${
-                            ev.zeroHits > 0 ? 'text-[#15803D] font-bold' : ''
+                            ev.zeroHits > 0 ? 'text-[#15803D] dark:text-emerald-400 font-bold' : ''
                           }`}
                         >
                           {ev.zeroHits}
                         </td>
                         <td className="py-2 px-2 text-right">{ev.hit1}</td>
-                        <td className="py-2 pl-2 text-right text-[#1D4ED8]">{low}</td>
+                        <td className="py-2 pl-2 text-right text-[#1D4ED8] dark:text-blue-400">{low}</td>
                       </tr>
                     );
                   })}
                   {criterion === 'manual' && (
-                    <tr className="bg-[#EFF6FF]/75 font-semibold text-[#141923]">
+                    <tr className="bg-[#EFF6FF]/75 dark:bg-blue-950/35 font-semibold text-[#141923] dark:text-slate-100">
                       <td className="py-2 pr-3 font-sans text-left whitespace-nowrap">
                         {manualSourceLabel} ({activeNums.length} nº)
                       </td>
                       <td className="py-2 px-2 text-right">{formatPtDec(activeEval.avgHits, 2)}</td>
                       <td className="py-2 px-2 text-right">{activeEval.minHits}</td>
-                      <td className="py-2 px-2 text-right text-[#15803D]">
+                      <td className="py-2 px-2 text-right text-[#15803D] dark:text-emerald-400">
                         {activeEval.zeroHits}
                       </td>
                       <td className="py-2 px-2 text-right">{activeEval.hit1}</td>
-                      <td className="py-2 pl-2 text-right text-[#1D4ED8]">{lowHitCount}</td>
+                      <td className="py-2 pl-2 text-right text-[#1D4ED8] dark:text-blue-400">{lowHitCount}</td>
                     </tr>
                   )}
                 </tbody>

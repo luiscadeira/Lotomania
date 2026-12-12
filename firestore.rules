@@ -43,12 +43,42 @@ service cloud.firestore {
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
     }
 
-    function isValidBolao(data) {
-      return data.keys().hasAll(['id', 'userId', 'titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'userId', 'titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'nota', 'createdAt']) &&
+    function isValidLotofacilGame(data) {
+      return data.keys().hasAll(['id', 'userId', 'titulo', 'nums', 'stake', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'titulo', 'nums', 'stake', 'origin', 'nota', 'createdAt']) &&
         isValidId(data.id) &&
         data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
         data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 120 &&
+        data.nums is list && data.nums.size() >= 15 && data.nums.size() <= 23 &&
+        data.nums[0] is int &&
+        data.stake is number && data.stake >= 0 && data.stake <= 100000 &&
+        (!('origin' in data) || data.origin in ['lotinha', 'desdobramento', 'surpresinha', 'manual']) &&
+        (!('nota' in data) || (data.nota is string && data.nota.size() <= 250)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidMegaSenaGame(data) {
+      return data.keys().hasAll(['id', 'userId', 'titulo', 'nums', 'stake', 'kind', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'titulo', 'nums', 'stake', 'kind', 'origin', 'nota', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 120 &&
+        data.nums is list && data.nums.size() >= 6 && data.nums.size() <= 45 &&
+        data.nums[0] is int &&
+        data.stake is number && data.stake >= 0 && data.stake <= 100000 &&
+        data.kind in ['oficial', 'alternativa'] &&
+        (!('origin' in data) || data.origin in ['manual', 'equilibrado', 'surpresinha', 'fechamento']) &&
+        (!('nota' in data) || (data.nota is string && data.nota.size() <= 250)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidBolao(data) {
+      return data.keys().hasAll(['id', 'userId', 'titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'titulo', 'modalidade', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'nota', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 120 &&
+        (!('modalidade' in data) || data.modalidade in ['lotomania', 'lotofacil', 'megasena']) &&
         data.concurso is string && data.concurso.size() <= 40 &&
         data.data is string && data.data.size() <= 40 &&
         data.jogosCount is number && data.jogosCount >= 1 && data.jogosCount <= 500 &&
@@ -97,6 +127,42 @@ service cloud.firestore {
       allow delete: if isVerifiedOwner(userId);
     }
 
+    match /users/{userId}/lotofacilGames/{gameId} {
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(gameId) &&
+        isValidLotofacilGame(incoming()) &&
+        incoming().id == gameId &&
+        incoming().userId == userId;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(gameId) &&
+        isValidLotofacilGame(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'nums', 'stake', 'origin', 'nota']);
+      allow delete: if isVerifiedOwner(userId);
+    }
+
+    match /users/{userId}/megaSenaGames/{gameId} {
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(gameId) &&
+        isValidMegaSenaGame(incoming()) &&
+        incoming().id == gameId &&
+        incoming().userId == userId;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(gameId) &&
+        isValidMegaSenaGame(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'nums', 'stake', 'kind', 'origin', 'nota']);
+      allow delete: if isVerifiedOwner(userId);
+    }
+
     match /users/{userId}/boloes/{bolaoId} {
       allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
       allow get: if isOwner(userId);
@@ -111,7 +177,7 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'nota']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'modalidade', 'concurso', 'data', 'jogosCount', 'incluirEspelho', 'valorAposta', 'premioRecebido', 'participantes', 'nota']);
       allow delete: if isVerifiedOwner(userId);
     }
 

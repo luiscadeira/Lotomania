@@ -739,20 +739,20 @@ export function CustomPoolAnalyzerSection({
   return (
     <section
       aria-labelledby="analisador-total-dezenas-heading"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+      className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h2
             id="analisador-total-dezenas-heading"
-            className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+            className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
           >
             Analisador por total de dezenas
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             Escolha quantas dezenas deseja cercar (ex.: 55, 65, 70) e veja o desempenho nos últimos{' '}
-            <strong className="text-[#141923]">
+            <strong className="text-[#141923] dark:text-slate-100">
               {analysis.drawCount.toLocaleString('pt-BR')}
             </strong>{' '}
             concursos.
@@ -767,7 +767,7 @@ export function CustomPoolAnalyzerSection({
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">
               Total de dezenas
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -782,7 +782,7 @@ export function CustomPoolAnalyzerSection({
                     className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors ${
                       active
                         ? 'bg-[#EA6A00] text-white border-[#EA6A00]'
-                        : 'bg-white text-[#141923] border-slate-200 hover:border-slate-400'
+                        : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                     }`}
                     title={
                       hasClosure
@@ -796,7 +796,7 @@ export function CustomPoolAnalyzerSection({
                     {hasClosure && (
                       <span
                         className={`ml-1 text-[9px] font-sans font-medium ${
-                          active ? 'text-orange-100' : 'text-[#15803D]'
+                          active ? 'text-orange-100' : 'text-[#15803D] dark:text-emerald-400'
                         }`}
                       >
                         •
@@ -811,17 +811,17 @@ export function CustomPoolAnalyzerSection({
           <div className="shrink-0">
             <label
               htmlFor="pool-size-input"
-              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5"
             >
               Outra quantidade ({MIN_POOL_SIZE}–{MAX_POOL_SIZE})
             </label>
-            <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+            <div className="inline-flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-[#131924]">
               <button
                 type="button"
                 onClick={() => applyPoolSize(poolSize - 1)}
                 disabled={poolSize <= MIN_POOL_SIZE}
                 aria-label="Diminuir total de dezenas"
-                className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 transition-colors"
+                className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 transition-colors"
               >
                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -852,14 +852,14 @@ export function CustomPoolAnalyzerSection({
                   const clamped = clampPoolSize(parsed);
                   applyPoolSize(clamped);
                 }}
-                className="w-14 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none focus:bg-orange-50/40"
+                className="w-14 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] dark:text-slate-100 border-x border-slate-200 dark:border-slate-800 focus:outline-none focus:bg-orange-50/40 dark:focus:bg-orange-950/30"
               />
               <button
                 type="button"
                 onClick={() => applyPoolSize(poolSize + 1)}
                 disabled={poolSize >= MAX_POOL_SIZE}
                 aria-label="Aumentar total de dezenas"
-                className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 transition-colors"
+                className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -868,14 +868,14 @@ export function CustomPoolAnalyzerSection({
         </div>
 
         <p className="text-[11px] text-slate-400">
-          <span className="text-[#15803D] font-bold">•</span> Tamanhos com fechamento matemático de garantia mínima de 15 acertos (55, 60, 65, 70 e 75).
+          <span className="text-[#15803D] dark:text-emerald-400 font-bold">•</span> Tamanhos com fechamento matemático de garantia mínima de 15 acertos (55, 60, 65, 70 e 75).
         </p>
 
         {/* Criterion bar */}
-        <div className="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Critério das {activeNums.length} dezenas
               </span>
               <button
@@ -889,12 +889,12 @@ export function CustomPoolAnalyzerSection({
               </button>
             </div>
             {hasLocks && (
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={useLocks}
                   onChange={(e) => setUseLocks(e.target.checked)}
-                  className="rounded border-slate-300 text-[#EA6A00] focus:ring-[#EA6A00]"
+                  className="rounded border-slate-300 dark:border-slate-700 text-[#EA6A00] dark:text-orange-400 focus:ring-[#EA6A00]"
                 />
                 <span>
                   Usar travas do volante ({volanteFixed.size} fixas · {volanteExcluded.size} excl.)
@@ -917,7 +917,7 @@ export function CustomPoolAnalyzerSection({
                       ? meta.isCold
                         ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
                         : 'bg-[#141923] text-white border-[#141923]'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -931,8 +931,8 @@ export function CustomPoolAnalyzerSection({
               onClick={handleOpenEditor}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                 criterion === 'manual' || showEditor
-                  ? 'bg-[#FFF4EB] text-[#B04A00] border-[#FDBA74]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#B04A00] dark:text-orange-300 border-[#FDBA74]'
+                  : 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80'
               }`}
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -945,7 +945,7 @@ export function CustomPoolAnalyzerSection({
               type="button"
               onClick={handleSaveAllCriteria}
               title={`Salvar todos os ${AUTO_CRITERIA.length} critérios de ${poolSize} dezenas em Meus Jogos`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 transition-colors whitespace-nowrap shrink-0"
             >
               <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
               Salvar todos
@@ -953,7 +953,7 @@ export function CustomPoolAnalyzerSection({
           </div>
 
           {/* Quick source imports */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             {fechamento && (
               <button
                 type="button"
@@ -985,7 +985,7 @@ export function CustomPoolAnalyzerSection({
           </div>
 
           {excludedOverflow && (
-            <p className="text-[11px] text-[#B45309]">
+            <p className="text-[11px] text-[#B45309] dark:text-amber-400">
               Como há {volanteExcluded.size} excluídas no volante, parte delas foi incluída para completar as {poolSize} dezenas.
             </p>
           )}
@@ -994,13 +994,13 @@ export function CustomPoolAnalyzerSection({
 
       {/* Collapsible interactive manual editor */}
       {showEditor && (
-        <div className="border-t border-b border-slate-200 py-4 space-y-3 bg-slate-50/60 -mx-4 px-4 sm:-mx-6 sm:px-6">
+        <div className="border-t border-b border-slate-200 dark:border-slate-800 py-4 space-y-3 bg-slate-50/60 dark:bg-slate-800/50 -mx-4 px-4 sm:-mx-6 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs text-slate-700 tabular-nums">
-              <strong className="text-[#141923]">{manualNums.length}</strong> de{' '}
-              <strong className="text-[#141923]">{poolSize}</strong> dezenas selecionadas
+            <div className="text-xs text-slate-700 dark:text-slate-200 tabular-nums">
+              <strong className="text-[#141923] dark:text-slate-100">{manualNums.length}</strong> de{' '}
+              <strong className="text-[#141923] dark:text-slate-100">{poolSize}</strong> dezenas selecionadas
               {manualNums.length < MIN_POOL_SIZE && (
-                <span className="ml-1.5 text-[#B45309]">
+                <span className="ml-1.5 text-[#B45309] dark:text-amber-400">
                   (mínimo {MIN_POOL_SIZE} para avaliar)
                 </span>
               )}
@@ -1022,7 +1022,7 @@ export function CustomPoolAnalyzerSection({
                   setManualSourceLabel('Seleção manual');
                   setManualNums([]);
                 }}
-                className="px-2.5 py-1 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-md transition-colors"
+                className="px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-colors"
               >
                 Limpar
               </button>
@@ -1030,7 +1030,7 @@ export function CustomPoolAnalyzerSection({
                 type="button"
                 onClick={() => setShowEditor(false)}
                 aria-label="Fechar editor de dezenas"
-                className="p-1 text-slate-400 hover:text-[#141923]"
+                className="p-1 text-slate-400 hover:text-[#141923] dark:hover:text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1054,8 +1054,8 @@ export function CustomPoolAnalyzerSection({
                         ? 'bg-[#15803D] text-white border-[#166534]'
                         : 'bg-[#EA6A00] text-white border-[#C95800]'
                       : inLatest
-                        ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] hover:bg-[#BBF7D0]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                        ? 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 border-[#86EFAC] dark:border-emerald-700/70 hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60'
+                        : 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                   }`}
                 >
                   {formatNum(n)}
@@ -1064,7 +1064,7 @@ export function CustomPoolAnalyzerSection({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
               Selecionada
@@ -1074,7 +1074,7 @@ export function CustomPoolAnalyzerSection({
               Selecionada + último concurso
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-[#DCFCE7] border border-[#86EFAC]" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-[#DCFCE7] dark:bg-emerald-900/40 border border-[#86EFAC] dark:border-emerald-700/70" />
               Último concurso
             </span>
           </div>
@@ -1086,13 +1086,13 @@ export function CustomPoolAnalyzerSection({
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="Ou cole dezenas separadas por espaço/vírgula (ex.: 01 04 07 12...)"
-              className="flex-1 px-3 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#EA6A00]"
+              className="flex-1 px-3 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#EA6A00]"
             />
             <button
               type="button"
               onClick={handleApplyPasted}
               disabled={!pasteText.trim()}
-              className="px-3.5 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-45 rounded-lg transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-45 rounded-lg transition-colors whitespace-nowrap"
             >
               Aplicar coladas
             </button>
@@ -1102,26 +1102,26 @@ export function CustomPoolAnalyzerSection({
 
       {/* Primary KPI Strip: 2-col on mobile, 4-col on desktop */}
       {activeNums.length === 0 ? (
-        <div className="py-6 text-center text-xs text-slate-500 border-t border-slate-100">
+        <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80">
           Selecione ao menos {MIN_POOL_SIZE} dezenas ou escolha um critério automático acima para ver a análise.
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pt-4 border-t border-slate-200">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
             <div>
-              <p className="text-[11px] font-medium text-slate-500">Média de acertos</p>
-              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Média de acertos</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
                 {formatPtDec(activeEval.avgHits, 2)}
                 <span className="text-xs font-normal text-slate-400"> / 20</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 Acaso: {formatPtDec(activeEval.expectedRandom, 1)}{' '}
                 <span
                   className={
                     deltaFromRandom >= 0.05
-                      ? 'text-[#15803D] font-semibold'
+                      ? 'text-[#15803D] dark:text-emerald-400 font-semibold'
                       : deltaFromRandom <= -0.05
-                        ? 'text-[#1D4ED8] font-semibold'
+                        ? 'text-[#1D4ED8] dark:text-blue-400 font-semibold'
                         : 'text-slate-400'
                   }
                 >
@@ -1132,18 +1132,18 @@ export function CustomPoolAnalyzerSection({
             </div>
 
             <div>
-              <p className="text-[11px] font-medium text-slate-500">Melhor / Menor</p>
-              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
-                <span className={activeEval.maxHits >= 15 ? 'text-[#15803D]' : ''}>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Melhor / Menor</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
+                <span className={activeEval.maxHits >= 15 ? 'text-[#15803D] dark:text-emerald-400' : ''}>
                   {activeEval.maxHits}
                 </span>
                 <span className="text-slate-300 mx-1">/</span>
-                <span className={activeEval.minHits === 0 ? 'text-[#15803D]' : ''}>
+                <span className={activeEval.minHits === 0 ? 'text-[#15803D] dark:text-emerald-400' : ''}>
                   {activeEval.minHits}
                 </span>
                 <span className="text-xs font-normal text-slate-400"> pts</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums truncate">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
                 {activeEval.bestConcurso !== null
                   ? `Conc. ${activeEval.bestConcurso} · ${activeEval.worstConcurso}`
                   : '—'}
@@ -1151,20 +1151,20 @@ export function CustomPoolAnalyzerSection({
             </div>
 
             <div>
-              <p className="text-[11px] font-medium text-slate-500">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Concursos c/ 15+ no grupo
               </p>
               <p
                 className={`mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums ${
-                  activeEval.hits15Plus > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                  activeEval.hits15Plus > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                 }`}
               >
                 {activeEval.hits15Plus.toLocaleString('pt-BR')}
-                <span className="ml-1.5 text-xs font-medium text-slate-500">
+                <span className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   ({formatPct(activeEval.hits15Plus, activeEval.drawCount)})
                 </span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 {activeEval.hits0 > 0
                   ? `${activeEval.hits0}× zero ponto · `
                   : ''}
@@ -1177,36 +1177,36 @@ export function CustomPoolAnalyzerSection({
             <div>
               {bestClosurePreset ? (
                 <>
-                  <p className="text-[11px] font-medium text-slate-500">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Garantia 15+ (fech. {activeNums.length})
                   </p>
                   <p
                     className={`mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums ${
-                      bestClosureCount > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                      bestClosureCount > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                     }`}
                   >
                     {bestClosureCount.toLocaleString('pt-BR')}
-                    <span className="ml-1.5 text-xs font-medium text-slate-500">
+                    <span className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                       ({formatPct(bestClosureCount, activeEval.drawCount)})
                     </span>
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     Com ≥ {bestClosurePreset.minAcertosPara15}/20 nas {activeNums.length}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-[11px] font-medium text-slate-500">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     18+ / 20 no grupo
                   </p>
-                  <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+                  <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
                     {activeEval.hits18Plus.toLocaleString('pt-BR')}
                     <span className="text-slate-300 mx-1">/</span>
-                    <span className={activeEval.hits20 > 0 ? 'text-[#15803D]' : ''}>
+                    <span className={activeEval.hits20 > 0 ? 'text-[#15803D] dark:text-emerald-400' : ''}>
                       {activeEval.hits20.toLocaleString('pt-BR')}
                     </span>
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     18+: {formatPct(activeEval.hits18Plus, activeEval.drawCount)} · 19+:{' '}
                     {activeEval.hits19Plus}
                   </p>
@@ -1217,14 +1217,14 @@ export function CustomPoolAnalyzerSection({
 
           {/* Matching mathematical closures (55, 60, 65, 70, 75) */}
           {matchingPresets.length > 0 && (
-            <div className="border-t border-slate-200 pt-4 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#141923]">
-                <Layers className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100">
+                <Layers className="h-3.5 w-3.5 text-[#15803D] dark:text-emerald-400" aria-hidden="true" />
                 <span>
                   Fechamento matemático disponível para {activeNums.length} dezenas (garantia mín. 15 pts)
                 </span>
               </div>
-              <div className="divide-y divide-slate-100 border-y border-slate-200">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-y border-slate-200 dark:border-slate-800">
                 {matchingPresets.map((preset) => {
                   const guaranteedDraws = countAtLeast(
                     activeEval.hitCounts,
@@ -1235,20 +1235,20 @@ export function CustomPoolAnalyzerSection({
                       key={preset.id}
                       className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
-                      <div className="text-xs text-slate-600 tabular-nums">
-                        <strong className="text-[#141923] font-semibold">
+                      <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                        <strong className="text-[#141923] dark:text-slate-100 font-semibold">
                           {preset.shortLabel}
                         </strong>
                         <span aria-hidden="true"> · </span>
-                        Garante <strong className="text-[#15803D]">≥ 15 pts</strong> ao acertar{' '}
-                        <span className="font-mono font-semibold text-[#141923]">
+                        Garante <strong className="text-[#15803D] dark:text-emerald-400">≥ 15 pts</strong> ao acertar{' '}
+                        <span className="font-mono font-semibold text-[#141923] dark:text-slate-100">
                           {preset.minAcertosPara15}/20
                         </span>
                         <span aria-hidden="true"> · </span>
                         Na janela:{' '}
                         <strong
                           className={`font-mono ${
-                            guaranteedDraws > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                            guaranteedDraws > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                           }`}
                         >
                           {guaranteedDraws}× ({formatPct(guaranteedDraws, activeEval.drawCount)})
@@ -1301,7 +1301,7 @@ export function CustomPoolAnalyzerSection({
                   `${activeNums.length} dezenas (${poolDisplayLabel}) copiadas.`
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               Copiar {activeNums.length} nº
@@ -1327,7 +1327,7 @@ export function CustomPoolAnalyzerSection({
               type="button"
               onClick={handleSaveAllCriteria}
               title={`Salvar todos os ${AUTO_CRITERIA.length} critérios (${poolSize} dezenas cada) em Meus Jogos`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
               Salvar todos ({AUTO_CRITERIA.length} critérios)
@@ -1347,7 +1347,7 @@ export function CustomPoolAnalyzerSection({
                     nota: `Criado no Analisador por total de dezenas (${poolDisplayLabel})`,
                   });
                 }}
-                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg transition-colors"
               >
                 Abrir no volante
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1357,7 +1357,7 @@ export function CustomPoolAnalyzerSection({
             <button
               type="button"
               onClick={() => setShowNumbersList((v) => !v)}
-              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-600 hover:text-[#141923] ml-auto"
+              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white ml-auto"
             >
               {showNumbersList ? 'Ocultar dezenas' : `Ver ${activeNums.length} dezenas`}
               {showNumbersList ? (
@@ -1370,7 +1370,7 @@ export function CustomPoolAnalyzerSection({
 
           {/* Collapsible compact number matrix */}
           {showNumbersList && (
-            <div className="pt-3 border-t border-slate-100 space-y-2">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
               <div className="grid grid-cols-10 gap-1 max-w-[560px]">
                 {activeNums.map((n) => {
                   const inLatest = latestDrawSet.has(n);
@@ -1381,8 +1381,8 @@ export function CustomPoolAnalyzerSection({
                         inLatest
                           ? 'bg-[#15803D] text-white border-[#166534]'
                           : activeCriterionMeta?.isCold
-                            ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-                            : 'bg-[#FFF4EB] text-[#9A3412] border-[#FED7AA]'
+                            ? 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1D4ED8] dark:text-blue-400 border-[#BFDBFE] dark:border-blue-800/70'
+                            : 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#9A3412] dark:text-orange-300 border-[#FED7AA] dark:border-orange-800/70'
                       }`}
                       title={
                         inLatest
@@ -1396,8 +1396,8 @@ export function CustomPoolAnalyzerSection({
                 })}
               </div>
               {activeDraws.length > 0 && (
-                <p className="text-[11px] text-slate-500 tabular-nums">
-                  Em verde: <strong className="text-[#15803D]">{activeEval.latestHits ?? 0}</strong>{' '}
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  Em verde: <strong className="text-[#15803D] dark:text-emerald-400">{activeEval.latestHits ?? 0}</strong>{' '}
                   dezena(s) que saíram no último concurso ({activeDraws[0].concurso}).
                 </p>
               )}
@@ -1405,11 +1405,11 @@ export function CustomPoolAnalyzerSection({
           )}
 
           {/* Detail row: Histogram + Balance of the N numbers */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-200">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-200 dark:border-slate-800">
             {/* Hit distribution histogram */}
             <div className="lg:col-span-7 space-y-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Distribuição de acertos ({activeNums.length} dezenas)
                 </h3>
                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -1430,12 +1430,12 @@ export function CustomPoolAnalyzerSection({
                     >
                       <span
                         className={`text-right font-semibold ${
-                          isPrizeZone ? 'text-[#15803D]' : 'text-slate-600'
+                          isPrizeZone ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {row.hits} pts
                       </span>
-                      <div className="h-4 bg-slate-100 rounded-[3px] overflow-hidden relative flex items-center">
+                      <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded-[3px] overflow-hidden relative flex items-center">
                         {row.count > 0 && (
                           <div
                             className={`h-full rounded-[3px] transition-all ${
@@ -1449,13 +1449,13 @@ export function CustomPoolAnalyzerSection({
                           />
                         )}
                         {isClosureThreshold && (
-                          <span className="ml-1.5 text-[9.5px] font-sans font-semibold text-[#15803D] whitespace-nowrap pr-1">
+                          <span className="ml-1.5 text-[9.5px] font-sans font-semibold text-[#15803D] dark:text-emerald-400 whitespace-nowrap pr-1">
                             garante 15+
                           </span>
                         )}
                       </div>
-                      <span className="text-right text-slate-600 whitespace-nowrap">
-                        <strong className="text-[#141923]">{row.count}</strong>{' '}
+                      <span className="text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <strong className="text-[#141923] dark:text-slate-100">{row.count}</strong>{' '}
                         <span className="text-slate-400">
                           ({formatPct(row.count, activeEval.drawCount)})
                         </span>
@@ -1467,9 +1467,9 @@ export function CustomPoolAnalyzerSection({
             </div>
 
             {/* Balance of the N selected numbers (2-column compact grid on mobile) */}
-            <div className="lg:col-span-5 space-y-2.5 lg:border-l lg:border-slate-200 lg:pl-6">
+            <div className="lg:col-span-5 space-y-2.5 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Equilíbrio do grupo
                 </h3>
                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -1478,9 +1478,9 @@ export function CustomPoolAnalyzerSection({
               </div>
 
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-1">
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Pares / Ímpares</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Pares / Ímpares</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.pares} / {balance.impares}
                   </p>
                   <p className="text-[10.5px] text-slate-400 font-mono tabular-nums">
@@ -1488,17 +1488,17 @@ export function CustomPoolAnalyzerSection({
                   </p>
                 </div>
 
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Baixas / Altas</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Baixas / Altas</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.baixas} / {balance.altas}
                   </p>
                   <p className="text-[10.5px] text-slate-400">00–49 / 50–99</p>
                 </div>
 
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Moldura / Miolo</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Moldura / Miolo</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.moldura} / {balance.miolo}
                   </p>
                   <p className="text-[10.5px] text-slate-400 font-mono tabular-nums">
@@ -1506,9 +1506,9 @@ export function CustomPoolAnalyzerSection({
                   </p>
                 </div>
 
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Primos</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Primos</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.primos}
                   </p>
                   <p className="text-[10.5px] text-slate-400 font-mono tabular-nums">
@@ -1516,9 +1516,9 @@ export function CustomPoolAnalyzerSection({
                   </p>
                 </div>
 
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">Soma total</p>
-                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] mt-0.5">
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Soma total</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100 mt-0.5">
                     {balance.soma.toLocaleString('pt-BR')}
                   </p>
                   <p className="text-[10.5px] text-slate-400 font-mono tabular-nums">
@@ -1526,14 +1526,14 @@ export function CustomPoolAnalyzerSection({
                   </p>
                 </div>
 
-                <div className="pb-2 border-b border-slate-100">
-                  <p className="text-[11px] text-slate-500">No último conc.</p>
+                <div className="pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">No último conc.</p>
                   <p
                     className={`text-sm font-bold font-mono tabular-nums mt-0.5 ${
                       activeEval.latestHits !== null &&
                       (activeEval.latestHits >= 15 || activeEval.latestHits === 0)
-                        ? 'text-[#15803D]'
-                        : 'text-[#141923]'
+                        ? 'text-[#15803D] dark:text-emerald-400'
+                        : 'text-[#141923] dark:text-slate-100'
                     }`}
                   >
                     {activeEval.latestHits !== null ? `${activeEval.latestHits} / 20` : '—'}
@@ -1546,7 +1546,7 @@ export function CustomPoolAnalyzerSection({
 
               {/* 4 quadrants bar */}
               <div className="pt-1">
-                <div className="flex items-baseline justify-between text-[11px] text-slate-500 mb-1.5">
+                <div className="flex items-baseline justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
                   <span>Quadrantes 2×2</span>
                   <span className="text-[10.5px] text-slate-400 font-mono tabular-nums">
                     ideal ≈ {formatPtDec(expectedQuad, 1)} / Q
@@ -1556,10 +1556,10 @@ export function CustomPoolAnalyzerSection({
                   {balance.quadrantes.map((qVal, idx) => (
                     <div
                       key={idx}
-                      className="py-1.5 bg-slate-50 border border-slate-200 rounded-md"
+                      className="py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md"
                     >
                       <span className="block text-[10px] text-slate-400">Q{idx + 1}</span>
-                      <span className="text-xs font-bold text-[#141923]">{qVal}</span>
+                      <span className="text-xs font-bold text-[#141923] dark:text-slate-100">{qVal}</span>
                     </div>
                   ))}
                 </div>
@@ -1568,16 +1568,16 @@ export function CustomPoolAnalyzerSection({
           </div>
 
           {/* Comparison table across all 5 criteria for current poolSize */}
-          <div className="pt-4 border-t border-slate-200 space-y-2">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Comparativo rápido para {poolSize} dezenas
                 </h3>
                 <button
                   type="button"
                   onClick={handleSaveAllCriteria}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#86EFAC] rounded-md transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                 >
                   <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
                   Salvar todos
@@ -1591,7 +1591,7 @@ export function CustomPoolAnalyzerSection({
             <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
               <table className="w-full text-xs border-collapse font-mono tabular-nums">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                     <th className="py-2 pr-3 text-left font-medium">Critério</th>
                     <th className="py-2 px-2 text-right font-medium">Média</th>
                     <th className="py-2 px-2 text-right font-medium">Máx.</th>
@@ -1600,7 +1600,7 @@ export function CustomPoolAnalyzerSection({
                     <th className="py-2 pl-2 text-right font-medium">20/20</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {AUTO_CRITERIA.map((meta) => {
                     const rowEval = autoPools[meta.id].eval;
                     const isSelected = criterion === meta.id;
@@ -1610,8 +1610,8 @@ export function CustomPoolAnalyzerSection({
                         onClick={() => handleSelectCriterion(meta.id)}
                         className={`cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-[#FFF4EB]/70 font-semibold text-[#141923]'
-                            : 'hover:bg-slate-50 text-slate-700'
+                            ? 'bg-[#FFF4EB]/70 dark:bg-orange-950/30 font-semibold text-[#141923] dark:text-slate-100'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         <td className="py-2 pr-3 font-sans text-left whitespace-nowrap">
@@ -1622,7 +1622,7 @@ export function CustomPoolAnalyzerSection({
                                   ? meta.isCold
                                     ? 'bg-[#1D4ED8]'
                                     : 'bg-[#EA6A00]'
-                                  : 'bg-slate-300'
+                                  : 'bg-slate-300 dark:bg-slate-600'
                               }`}
                             />
                             {meta.label}
@@ -1634,7 +1634,7 @@ export function CustomPoolAnalyzerSection({
                         <td className="py-2 px-2 text-right">{rowEval.maxHits}</td>
                         <td
                           className={`py-2 px-2 text-right ${
-                            rowEval.hits15Plus > 0 ? 'text-[#15803D]' : ''
+                            rowEval.hits15Plus > 0 ? 'text-[#15803D] dark:text-emerald-400' : ''
                           }`}
                         >
                           {rowEval.hits15Plus}
@@ -1642,7 +1642,7 @@ export function CustomPoolAnalyzerSection({
                         <td className="py-2 px-2 text-right">{rowEval.hits18Plus}</td>
                         <td
                           className={`py-2 pl-2 text-right ${
-                            rowEval.hits20 > 0 ? 'text-[#15803D] font-bold' : ''
+                            rowEval.hits20 > 0 ? 'text-[#15803D] dark:text-emerald-400 font-bold' : ''
                           }`}
                         >
                           {rowEval.hits20}
@@ -1651,7 +1651,7 @@ export function CustomPoolAnalyzerSection({
                     );
                   })}
                   {criterion === 'manual' && (
-                    <tr className="bg-[#FFF4EB]/70 font-semibold text-[#141923]">
+                    <tr className="bg-[#FFF4EB]/70 dark:bg-orange-950/30 font-semibold text-[#141923] dark:text-slate-100">
                       <td className="py-2 pr-3 font-sans text-left whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#EA6A00]" />
@@ -1664,7 +1664,7 @@ export function CustomPoolAnalyzerSection({
                       <td className="py-2 px-2 text-right">{activeEval.maxHits}</td>
                       <td
                         className={`py-2 px-2 text-right ${
-                          activeEval.hits15Plus > 0 ? 'text-[#15803D]' : ''
+                          activeEval.hits15Plus > 0 ? 'text-[#15803D] dark:text-emerald-400' : ''
                         }`}
                       >
                         {activeEval.hits15Plus}
@@ -1672,7 +1672,7 @@ export function CustomPoolAnalyzerSection({
                       <td className="py-2 px-2 text-right">{activeEval.hits18Plus}</td>
                       <td
                         className={`py-2 pl-2 text-right ${
-                          activeEval.hits20 > 0 ? 'text-[#15803D] font-bold' : ''
+                          activeEval.hits20 > 0 ? 'text-[#15803D] dark:text-emerald-400 font-bold' : ''
                         }`}
                       >
                         {activeEval.hits20}

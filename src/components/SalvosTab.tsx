@@ -58,8 +58,18 @@ import {
   formatNum,
   getFaixaPremio,
 } from '../utils/lotomania';
-import { getAlternativaPrize } from '../utils/alternativaSimulator';
-import { BolaoWalletSection } from './BolaoWalletSection';
+import {
+  ALTERNATIVA_PRIZES,
+  ALTERNATIVA_TIERS,
+  getAlternativaPrize,
+  getAlternativaPrizeProfile,
+  isAlternativaSavedGame,
+  isAlternativaSavedGrade,
+} from '../utils/alternativaSimulator';
+import {
+  BolaoWalletSection,
+  type BolaoModalityFilter,
+} from './BolaoWalletSection';
 import { ImportBackupModal } from './ImportBackupModal';
 import { NumberMatrix } from './NumberMatrix';
 
@@ -76,20 +86,13 @@ const ORIGIN_LABELS: Record<SavedGameOrigin, string> = {
   manual: 'Manual',
 };
 
-function isAlternativaGame(game: SavedGame): boolean {
-  return (
-    /\balternativa\b/i.test(game.titulo) ||
-    /\balternativa\b/i.test(game.nota ?? '')
-  );
-}
+const isAlternativaGame = isAlternativaSavedGame;
+const isAlternativaGrade = isAlternativaSavedGrade;
 
-function isAlternativaGrade(game: SavedGame): boolean {
-  if (!isAlternativaGame(game)) return false;
-  return (
-    /\bgrade\b/i.test(game.titulo) ||
-    /\bgrade\b/i.test(game.nota ?? '') ||
-    game.nums.length > 90
-  );
+function parseBRLInput(raw: string): number {
+  const clean = raw.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
+  const n = Number.parseFloat(clean);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 interface SalvosTabProps {
@@ -121,6 +124,12 @@ interface SalvosTabProps {
   onUpdateBolao: (record: BolaoRecord) => void;
   onDeleteBolao: (id: string) => void;
   onOpenTicketGuide: (items: TicketFillItem[], initialIndex?: number) => void;
+  subTab?: SalvosSubTab;
+  onChangeSubTab?: (next: SalvosSubTab) => void;
+  boloesModalityFilter?: BolaoModalityFilter;
+  onChangeBoloesModalityFilter?: (next: BolaoModalityFilter) => void;
+  boloesReturnModule?: 'lotomania' | 'lotofacil' | 'megasena' | null;
+  onReturnFromBoloes?: (mod: 'lotomania' | 'lotofacil' | 'megasena') => void;
 }
 
 export function SalvosTab({
@@ -152,9 +161,17 @@ export function SalvosTab({
   onUpdateBolao,
   onDeleteBolao,
   onOpenTicketGuide,
+  subTab: controlledSubTab,
+  onChangeSubTab,
+  boloesModalityFilter,
+  onChangeBoloesModalityFilter,
+  boloesReturnModule,
+  onReturnFromBoloes,
 }: SalvosTabProps) {
   const isOnline = useOnlineStatus();
-  const [subTab, setSubTab] = useState<SalvosSubTab>('jogos');
+  const [internalSubTab, setInternalSubTab] = useState<SalvosSubTab>('jogos');
+  const subTab = controlledSubTab ?? internalSubTab;
+  const setSubTab = onChangeSubTab ?? setInternalSubTab;
   const [showImportModal, setShowImportModal] = useState(false);
   const [query, setQuery] = useState('');
   const [originFilter, setOriginFilter] = useState<OriginFilter>('todos');
@@ -175,6 +192,10 @@ export function SalvosTab({
   const [onlyWinners, setOnlyWinners] = useState(false);
   const [savedSelectedPrizeTier, setSavedSelectedPrizeTier] = useState<number | null>(null);
   const [printAlternativaOnly, setPrintAlternativaOnly] = useState(false);
+  const [showAltPrizeTable, setShowAltPrizeTable] = useState(false);
+  const [showContestBolaoForm, setShowContestBolaoForm] = useState(false);
+  const [contestStdPrizeDraft, setContestStdPrizeDraft] = useState('0,00');
+  const [launchedBolaoKeys, setLaunchedBolaoKeys] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const handleAfterPrint = () => setPrintAlternativaOnly(false);
@@ -422,6 +443,7 @@ export function SalvosTab({
     const hitsById = new Map<string, number[]>();
     let premiados = 0;
     let max = -1;
+    let maxIsWinner = false;
     let min = DRAW_SIZE + 1;
     let sum = 0;
 
@@ -429,10 +451,16 @@ export function SalvosTab({
       const matched = g.nums.filter((n) => activeContestSet.has(n));
       hitsById.set(g.id, matched);
       const count = matched.length;
-      if (isGameWinner(g, count)) {
+      const winner = isGameWinner(g, count);
+      if (winner) {
         premiados += 1;
       }
-      if (count > max) max = count;
+      if (count > max) {
+        max = count;
+        maxIsWinner = winner;
+      } else if (count === max && winner) {
+        maxIsWinner = true;
+      }
       if (count < min) min = count;
       sum += count;
     }
@@ -442,6 +470,7 @@ export function SalvosTab({
       total: filteredGames.length,
       premiados,
       max,
+      maxIsWinner,
       min,
       avg: sum / filteredGames.length,
     };
@@ -477,18 +506,249 @@ export function SalvosTab({
   const savedAwardedTierCards = useMemo(() => {
     if (!contestSummary || filteredGames.length === 0) return [];
     const counts = new Map<number, number>();
+    const altPrizeTotals = new Map<number, number>();
     for (const g of filteredGames) {
       const hits = contestSummary.hitsById.get(g.id)?.length ?? 0;
       if (isGameWinner(g, hits)) {
         counts.set(hits, (counts.get(hits) ?? 0) + 1);
+        if (isAlternativaGame(g) && !isAlternativaGrade(g)) {
+          const prize = getAlternativaPrize(g.nums.length, hits);
+          if (prize > 0) {
+            altPrizeTotals.set(hits, (altPrizeTotals.get(hits) ?? 0) + prize);
+          }
+        }
       }
     }
     return PRIZE_TIER_ORDER.map((hits) => ({
       hits,
       count: counts.get(hits) ?? 0,
+      altPrizeTotal: altPrizeTotals.get(hits) ?? 0,
       label: hits === 0 ? '0 acertos' : `${hits} acertos`,
     })).filter((item) => item.count > 0);
   }, [contestSummary, filteredGames]);
+
+  const filteredAlternativaBets = useMemo(
+    () =>
+      filteredGames.filter((g) => isAlternativaGame(g) && !isAlternativaGrade(g)),
+    [filteredGames]
+  );
+
+  const alternativaPrizeBrackets = useMemo(() => {
+    const byBracket = new Map<
+      number,
+      {
+        matchedSize: number;
+        betCount: number;
+        sizesSet: Set<number>;
+        entries: { hits: number; prizeValue: number }[];
+      }
+    >();
+    for (const g of filteredAlternativaBets) {
+      const profile = getAlternativaPrizeProfile(g.nums.length);
+      if (!profile) continue;
+      const existing = byBracket.get(profile.matchedSize);
+      if (existing) {
+        existing.betCount += 1;
+        existing.sizesSet.add(g.nums.length);
+      } else {
+        byBracket.set(profile.matchedSize, {
+          matchedSize: profile.matchedSize,
+          betCount: 1,
+          sizesSet: new Set([g.nums.length]),
+          entries: profile.entries,
+        });
+      }
+    }
+    return Array.from(byBracket.values())
+      .sort((a, b) => a.matchedSize - b.matchedSize)
+      .map((item) => ({
+        matchedSize: item.matchedSize,
+        betCount: item.betCount,
+        exactSizes: Array.from(item.sizesSet).sort((a, b) => a - b),
+        entries: item.entries,
+      }));
+  }, [filteredAlternativaBets]);
+
+  const alternativaContestSummary = useMemo(() => {
+    if (!contestSummary || !activeContest || filteredAlternativaBets.length === 0) {
+      return null;
+    }
+    let premiados = 0;
+    let totalPrizeValue = 0;
+    let maxHits = 0;
+    const tierMap = new Map<number, { count: number; totalValue: number }>();
+
+    for (const g of filteredAlternativaBets) {
+      const hits = contestSummary.hitsById.get(g.id)?.length ?? 0;
+      if (hits > maxHits) maxHits = hits;
+      const prize = getAlternativaPrize(g.nums.length, hits);
+      if (prize > 0) {
+        premiados += 1;
+        totalPrizeValue += prize;
+        const prev = tierMap.get(hits) ?? { count: 0, totalValue: 0 };
+        tierMap.set(hits, {
+          count: prev.count + 1,
+          totalValue: prev.totalValue + prize,
+        });
+      }
+    }
+
+    const totalCost = filteredAlternativaBets.length * 1.0;
+    const netProfit = totalPrizeValue - totalCost;
+    const tierCards = ALTERNATIVA_TIERS.map((hits) => {
+      const entry = tierMap.get(hits);
+      return {
+        hits,
+        count: entry?.count ?? 0,
+        totalValue: entry?.totalValue ?? 0,
+      };
+    }).filter((item) => item.count > 0);
+
+    return {
+      betCount: filteredAlternativaBets.length,
+      totalCost,
+      premiados,
+      totalPrizeValue,
+      netProfit,
+      maxHits,
+      tierCards,
+    };
+  }, [contestSummary, activeContest, filteredAlternativaBets]);
+
+  const contestFinancials = useMemo(() => {
+    if (!contestSummary || !activeContest) return null;
+    let stdBetCount = 0;
+    let stdWinnerCount = 0;
+    let altBetCount = 0;
+    let altWinnerCount = 0;
+    let altPrizeTotal = 0;
+
+    for (const g of filteredGames) {
+      const hits = contestSummary.hitsById.get(g.id)?.length ?? 0;
+      if (isAlternativaGame(g)) {
+        if (isAlternativaGrade(g)) continue;
+        altBetCount += 1;
+        const prize = getAlternativaPrize(g.nums.length, hits);
+        if (prize > 0) {
+          altWinnerCount += 1;
+          altPrizeTotal += prize;
+        }
+      } else {
+        stdBetCount += 1;
+        if (g.nums.length === BET_SIZE && getFaixaPremio(hits).premiado) {
+          stdWinnerCount += 1;
+        }
+      }
+    }
+
+    const totalPlayableCount = stdBetCount + altBetCount;
+    const stdCost = stdBetCount * betPrice;
+    const altCost = altBetCount * 1.0;
+    const totalCostPlayable = stdCost + altCost;
+
+    return {
+      stdBetCount,
+      stdWinnerCount,
+      stdCost,
+      altBetCount,
+      altWinnerCount,
+      altCost,
+      altPrizeTotal,
+      totalPlayableCount,
+      totalCostPlayable,
+    };
+  }, [contestSummary, activeContest, filteredGames, betPrice]);
+
+  const mainBolaoKey = activeContest && contestFinancials
+    ? `main:${activeContest.id}:${originFilter}:${contestFinancials.stdBetCount}:${contestFinancials.altBetCount}:${contestFinancials.altPrizeTotal}`
+    : '';
+  const altBolaoKey = activeContest && alternativaContestSummary
+    ? `alt:${activeContest.id}:${alternativaContestSummary.betCount}:${alternativaContestSummary.totalPrizeValue}`
+    : '';
+
+  function handleSendAlternativaSummaryToBolao() {
+    if (!activeContest || !alternativaContestSummary || alternativaContestSummary.betCount === 0) {
+      return;
+    }
+    const contestNum = activeContest.concurso !== null ? String(activeContest.concurso) : '';
+    onAddBolao({
+      modalidade: 'lotomania',
+      titulo: `Alternativa · ${activeContest.label}`,
+      concurso: contestNum,
+      data: activeContest.data || new Date().toLocaleDateString('pt-BR'),
+      jogosCount: alternativaContestSummary.betCount,
+      incluirEspelho: false,
+      valorAposta: 1.0,
+      premioRecebido: alternativaContestSummary.totalPrizeValue,
+      participantes: [],
+      nota: `${alternativaContestSummary.premiados} premiado(s) · ${alternativaContestSummary.betCount} aposta(s) Alternativa`,
+    });
+    if (altBolaoKey) {
+      setLaunchedBolaoKeys((prev) => ({ ...prev, [altBolaoKey]: true }));
+    }
+  }
+
+  function commitMainContestToBolao(stdPrizeValue: number) {
+    if (!activeContest || !contestFinancials || contestFinancials.totalPlayableCount === 0) {
+      return;
+    }
+    const contestNum = activeContest.concurso !== null ? String(activeContest.concurso) : '';
+    const dateStr = activeContest.data || new Date().toLocaleDateString('pt-BR');
+
+    if (contestFinancials.stdBetCount > 0) {
+      onAddBolao({
+        modalidade: 'lotomania',
+        titulo:
+          contestFinancials.altBetCount > 0
+            ? `Lotomania · ${activeContest.label}`
+            : `Conferência · ${activeContest.label}`,
+        concurso: contestNum,
+        data: dateStr,
+        jogosCount: contestFinancials.stdBetCount,
+        incluirEspelho: false,
+        valorAposta: betPrice,
+        premioRecebido: Math.max(0, stdPrizeValue),
+        participantes: [],
+        nota:
+          contestFinancials.stdWinnerCount > 0
+            ? `${contestFinancials.stdWinnerCount} jogo(s) premiado(s) em Meus Jogos`
+            : `Conferência de ${contestFinancials.stdBetCount} aposta(s) em Meus Jogos`,
+      });
+    }
+
+    if (contestFinancials.altBetCount > 0) {
+      onAddBolao({
+        modalidade: 'lotomania',
+        titulo: `Alternativa · ${activeContest.label}`,
+        concurso: contestNum,
+        data: dateStr,
+        jogosCount: contestFinancials.altBetCount,
+        incluirEspelho: false,
+        valorAposta: 1.0,
+        premioRecebido: contestFinancials.altPrizeTotal,
+        participantes: [],
+        nota: `${contestFinancials.altWinnerCount} premiado(s) · ${contestFinancials.altBetCount} aposta(s) Alternativa`,
+      });
+    }
+
+    if (mainBolaoKey) {
+      setLaunchedBolaoKeys((prev) => ({ ...prev, [mainBolaoKey]: true }));
+    }
+    if (altBolaoKey && contestFinancials.altBetCount > 0) {
+      setLaunchedBolaoKeys((prev) => ({ ...prev, [altBolaoKey]: true }));
+    }
+    setShowContestBolaoForm(false);
+    setContestStdPrizeDraft('0,00');
+  }
+
+  function handleQuickSendMainToBolao() {
+    if (!contestFinancials || contestFinancials.totalPlayableCount === 0) return;
+    if (contestFinancials.stdWinnerCount > 0) {
+      setShowContestBolaoForm((v) => !v);
+      return;
+    }
+    commitMainContestToBolao(0);
+  }
 
   const coverage = useMemo(
     () => calcularCobertura(filteredGames),
@@ -650,17 +910,17 @@ export function SalvosTab({
   function getHeatClass(freq: number, maxFreq: number, isInspected: boolean): string {
     const ring = isInspected ? 'ring-2 ring-[#141923] z-10' : '';
     if (freq === 0) {
-      return `bg-slate-50 text-slate-400 border-slate-200 hover:border-slate-400 ${ring}`;
+      return `bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 ${ring}`;
     }
     if (maxFreq <= 1) {
-      return `bg-[#FFF4EB] text-[#7C2D00] border-[#FDBA74] hover:border-[#EA6A00] ${ring}`;
+      return `bg-[#FFF4EB] dark:bg-orange-950/35 text-[#7C2D00] dark:text-orange-200 border-[#FDBA74] hover:border-[#EA6A00] ${ring}`;
     }
     const ratio = freq / maxFreq;
     if (ratio <= 0.34) {
-      return `bg-[#FFF4EB] text-[#7C2D00] border-[#FED7AA] hover:border-[#EA6A00] ${ring}`;
+      return `bg-[#FFF4EB] dark:bg-orange-950/35 text-[#7C2D00] dark:text-orange-200 border-[#FED7AA] dark:border-orange-800/70 hover:border-[#EA6A00] ${ring}`;
     }
     if (ratio <= 0.67) {
-      return `bg-[#FDBA74] text-[#431407] border-[#FB923C] hover:border-[#C95800] ${ring}`;
+      return `bg-[#FDBA74] dark:bg-orange-800/80 text-[#431407] dark:text-orange-100 border-[#FB923C] dark:border-orange-600 hover:border-[#C95800] ${ring}`;
     }
     return `bg-[#EA6A00] text-white border-[#C95800] hover:bg-[#C95800] ${ring}`;
   }
@@ -693,14 +953,14 @@ export function SalvosTab({
   const topControlsBar = (
     <section
       aria-label="Navegação e sincronização de Meus Jogos"
-      className="no-print bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3"
+      className="no-print bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3"
     >
       {/* Row 1: Sub-tabs + Backup/Import */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div
           role="tablist"
           aria-label="Seção de Meus Jogos"
-          className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 max-w-full overflow-x-auto"
+          className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 max-w-full overflow-x-auto"
         >
           <button
             type="button"
@@ -710,7 +970,7 @@ export function SalvosTab({
             className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               subTab === 'jogos'
                 ? 'bg-[#141923] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-[#141923]'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
             }`}
           >
             Jogos salvos ({savedGames.length})
@@ -723,7 +983,7 @@ export function SalvosTab({
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               subTab === 'boloes'
                 ? 'bg-[#141923] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-[#141923]'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
             }`}
           >
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
@@ -731,11 +991,11 @@ export function SalvosTab({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0">
           <button
             type="button"
             onClick={() => setShowImportModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-50 border border-slate-200 hover:border-[#EA6A00] hover:bg-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 hover:border-[#EA6A00] hover:bg-white dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             Importar / Restaurar
@@ -743,7 +1003,7 @@ export function SalvosTab({
           <button
             type="button"
             onClick={onExportBackup}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
             Backup (.json)
@@ -754,26 +1014,26 @@ export function SalvosTab({
       {/* Row 2: Cloud sync compact strip */}
       <div
         className={`pt-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-          cloudUser ? 'border-[#DCFCE7]' : 'border-slate-100'
+          cloudUser ? 'border-[#DCFCE7] dark:border-emerald-800/60' : 'border-slate-100 dark:border-slate-800/80'
         }`}
       >
         <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
           {cloudUser ? (
-            <Cloud className="h-4 w-4 text-[#15803D] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            <Cloud className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
           ) : (
-            <CloudOff className="h-4 w-4 text-[#EA6A00] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            <CloudOff className="h-4 w-4 text-[#EA6A00] dark:text-orange-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
           )}
           <div className="min-w-0 text-xs">
             {cloudUser ? (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="font-semibold text-[#141923]">
+                <span className="font-semibold text-[#141923] dark:text-slate-100">
                   Sincronizado em todos os dispositivos
                 </span>
-                <span className="text-slate-500 truncate">
+                <span className="text-slate-500 dark:text-slate-400 truncate">
                   ({cloudUser.email ?? cloudUser.displayName ?? 'Google'} · cache offline ativo)
                 </span>
                 {isCloudSyncing && (
-                  <span className="inline-flex items-center gap-1 text-[#15803D] font-medium">
+                  <span className="inline-flex items-center gap-1 text-[#15803D] dark:text-emerald-400 font-medium">
                     <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                     Atualizando…
                   </span>
@@ -781,10 +1041,10 @@ export function SalvosTab({
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="font-semibold text-[#141923]">
+                <span className="font-semibold text-[#141923] dark:text-slate-100">
                   Sincronizar online, app e desktop
                 </span>
-                <span className="text-slate-500">
+                <span className="text-slate-500 dark:text-slate-400">
                   Conecte sua conta Google para manter seus jogos salvos em qualquer dispositivo.
                 </span>
               </div>
@@ -799,7 +1059,7 @@ export function SalvosTab({
                 type="button"
                 onClick={onForceSyncCloud}
                 disabled={isCloudSyncing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#86EFAC] hover:bg-[#DCFCE7] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 border border-[#86EFAC] dark:border-emerald-700/70 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`}
@@ -811,7 +1071,7 @@ export function SalvosTab({
                 type="button"
                 onClick={onSignOutCloud}
                 disabled={isAuthLoading}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:text-[#141923] hover:bg-slate-50 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:text-[#141923] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/80 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Sair
@@ -845,6 +1105,10 @@ export function SalvosTab({
           boloes={boloes}
           betPrice={betPrice}
           defaultGamesCount={savedGames.length || 6}
+          modalityFilter={boloesModalityFilter}
+          onChangeModalityFilter={onChangeBoloesModalityFilter}
+          returnModule={boloesReturnModule}
+          onReturnToModule={onReturnFromBoloes}
           onAddBolao={onAddBolao}
           onUpdateBolao={onUpdateBolao}
           onDeleteBolao={onDeleteBolao}
@@ -867,23 +1131,23 @@ export function SalvosTab({
       <div className="space-y-4">
         {topControlsBar}
         {cloudUser && isCloudSyncing ? (
-          <section className="bg-white border border-slate-200 rounded-xl p-10 sm:p-14 text-center">
-            <Loader2 className="h-6 w-6 animate-spin text-[#EA6A00] mx-auto" aria-hidden="true" />
-            <h1 className="text-base font-bold text-[#141923] mt-3">
+          <section className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-10 sm:p-14 text-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#EA6A00] dark:text-orange-400 mx-auto" aria-hidden="true" />
+            <h1 className="text-base font-bold text-[#141923] dark:text-slate-100 mt-3">
               Carregando jogos sincronizados…
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               Buscando apostas salvas na sua conta Google ({cloudUser.email ?? 'nuvem'}).
             </p>
           </section>
         ) : (
-          <section className="bg-white border border-slate-200 rounded-xl p-10 sm:p-14 text-center">
-            <h1 className="text-lg font-bold text-[#141923]">
+          <section className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-10 sm:p-14 text-center">
+            <h1 className="text-lg font-bold text-[#141923] dark:text-slate-100">
               {cloudUser
                 ? 'Nenhum jogo salvo na sua conta ainda'
                 : 'Nenhum jogo salvo neste dispositivo'}
             </h1>
-            <p className="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
               {cloudUser
                 ? 'Salve apostas do Volante, Fechamento, Analisador, Alternativa ou 0 Pontos para vê-las automaticamente no navegador online, app e desktop.'
                 : 'Salve apostas do Volante, Fechamento ou Analisador — ou conecte sua conta Google acima para acessar jogos salvos em outros dispositivos.'}
@@ -899,7 +1163,7 @@ export function SalvosTab({
               <button
                 type="button"
                 onClick={() => setShowImportModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 Importar jogos / backup
@@ -907,7 +1171,7 @@ export function SalvosTab({
               <button
                 type="button"
                 onClick={() => onGoToTab('fechamento')}
-                className="px-4 py-2 text-xs sm:text-sm font-medium text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs sm:text-sm font-medium text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 Gerar Fechamento
               </button>
@@ -933,20 +1197,20 @@ export function SalvosTab({
       {filteredGames.length > 0 && (
         <section
           aria-labelledby="cobertura-heading"
-          className="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3"
+          className="no-print bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <h2
                 id="cobertura-heading"
-                className="text-sm sm:text-base font-bold text-[#141923] inline-flex items-center gap-1.5"
+                className="text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100 inline-flex items-center gap-1.5"
               >
-                <BarChart2 className="h-4 w-4 text-[#EA6A00]" aria-hidden="true" />
+                <BarChart2 className="h-4 w-4 text-[#EA6A00] dark:text-orange-400" aria-hidden="true" />
                 Resumo e cobertura
               </h2>
-              <span className="text-xs text-slate-500 tabular-nums">
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 {filteredGames.length} {filteredGames.length === 1 ? 'jogo' : 'jogos'} · Custo estimado:{' '}
-                <strong className="font-mono text-[#141923]">
+                <strong className="font-mono text-[#141923] dark:text-slate-100">
                   {formatCurrencyBRL(totalCost)}
                 </strong>
               </span>
@@ -955,33 +1219,33 @@ export function SalvosTab({
               type="button"
               onClick={() => setShowCoverage((v) => !v)}
               aria-expanded={showCoverage}
-              className="px-2.5 py-1 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               {showCoverage ? 'Ocultar mapa 00–99' : 'Ver mapa 00–99'}
             </button>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-200 pt-2">
-            <div className="py-1.5 pr-3 border-b lg:border-b-0 border-r border-slate-200">
-              <div className="text-[11px] text-slate-500">Cobertura total</div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-200 dark:border-slate-800 pt-2">
+            <div className="py-1.5 pr-3 border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Cobertura total</div>
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                 {coverage.coveredCount}
                 <span className="text-xs font-normal text-slate-400"> / 100</span>
               </div>
             </div>
-            <div className="py-1.5 pl-3 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200">
-              <div className="text-[11px] text-slate-500">Dezenas de fora</div>
+            <div className="py-1.5 pl-3 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Dezenas de fora</div>
               <div
                 className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold ${
-                  coverage.uncoveredNumbers.length === 0 ? 'text-[#15803D]' : 'text-[#B04A00]'
+                  coverage.uncoveredNumbers.length === 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#B04A00] dark:text-orange-300'
                 }`}
               >
                 {coverage.uncoveredNumbers.length}
               </div>
             </div>
-            <div className="py-1.5 pr-3 lg:px-4 border-r border-slate-200">
-              <div className="text-[11px] text-slate-500">Mais repetida</div>
-              <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-bold text-[#141923] truncate">
+            <div className="py-1.5 pr-3 lg:px-4 border-r border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Mais repetida</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100 truncate">
                 {coverage.mostFrequentNumbers.length > 0
                   ? `${coverage.mostFrequentNumbers
                       .slice(0, 3)
@@ -993,8 +1257,8 @@ export function SalvosTab({
               </div>
             </div>
             <div className="py-1.5 pl-3 lg:pl-4">
-              <div className="text-[11px] text-slate-500">Sobreposição média</div>
-              <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-bold text-[#141923]">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">Sobreposição média</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100">
                 {coverage.avgOverlap !== null
                   ? `${coverage.avgOverlap.toFixed(1).replace('.', ',')} nº`
                   : '—'}
@@ -1008,7 +1272,7 @@ export function SalvosTab({
           </div>
 
           {showCoverage && (
-            <div className="pt-3 border-t border-slate-200 space-y-4">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-4">
               {/* 10×10 Heatmap Matrix */}
               <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-5 items-start">
                 <div>
@@ -1041,17 +1305,17 @@ export function SalvosTab({
                       );
                     })}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-500">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-[2px] bg-slate-50 border border-slate-300" />
+                      <span className="h-2.5 w-2.5 rounded-[2px] bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700" />
                       0× (fora)
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FFF4EB] border border-[#FED7AA]" />
+                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FFF4EB] dark:bg-orange-950/35 border border-[#FED7AA] dark:border-orange-800/70" />
                       Baixa
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FDBA74] border border-[#FB923C]" />
+                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FDBA74] dark:bg-orange-800/80 border border-[#FB923C] dark:border-orange-600" />
                       Média
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -1063,8 +1327,8 @@ export function SalvosTab({
 
                 {/* Right detail readout: hovered number + uncovered numbers */}
                 <div className="space-y-4 text-xs">
-                  <div className="pb-3 border-b border-slate-200">
-                    <div className="font-semibold text-[#141923]">
+                  <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div className="font-semibold text-[#141923] dark:text-slate-100">
                       {inspectedNum !== null
                         ? `Dezena ${formatNum(inspectedNum)} · ${
                             coverage.frequencies[inspectedNum]
@@ -1073,17 +1337,17 @@ export function SalvosTab({
                     </div>
                     {inspectedNum !== null ? (
                       inspectedGames.length > 0 ? (
-                        <p className="text-slate-600 mt-1 leading-relaxed">
+                        <p className="text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                           Presente em:{' '}
                           {inspectedGames.map((g) => g.titulo).join(', ')}.
                         </p>
                       ) : (
-                        <p className="text-[#B45309] mt-1">
+                        <p className="text-[#B45309] dark:text-amber-400 mt-1">
                           Esta dezena não aparece em nenhum dos jogos exibidos.
                         </p>
                       )
                     ) : (
-                      <p className="text-slate-500 mt-1">
+                      <p className="text-slate-500 dark:text-slate-400 mt-1">
                         Veja em quais apostas salvas cada número está presente.
                       </p>
                     )}
@@ -1091,7 +1355,7 @@ export function SalvosTab({
 
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#141923]">
+                      <span className="font-semibold text-[#141923] dark:text-slate-100">
                         Dezenas de fora ({coverage.uncoveredNumbers.length})
                       </span>
                       {coverage.uncoveredNumbers.length > 0 && (
@@ -1103,25 +1367,25 @@ export function SalvosTab({
                               'Dezenas de fora copiadas.'
                             )
                           }
-                          className="text-[#B04A00] font-medium hover:underline whitespace-nowrap shrink-0"
+                          className="text-[#B04A00] dark:text-orange-300 font-medium hover:underline whitespace-nowrap shrink-0"
                         >
                           Copiar lista
                         </button>
                       )}
                     </div>
                     {coverage.uncoveredNumbers.length === 0 ? (
-                      <p className="text-[#15803D] font-medium mt-1">
+                      <p className="text-[#15803D] dark:text-emerald-400 font-medium mt-1">
                         Cobertura total! Todas as 100 dezenas (00 a 99) aparecem ao menos uma vez.
                       </p>
                     ) : (
                       <>
-                        <p className="mt-1.5 font-mono tabular-nums text-slate-600 leading-relaxed break-words">
+                        <p className="mt-1.5 font-mono tabular-nums text-slate-600 dark:text-slate-300 leading-relaxed break-words">
                           {formatGameList(coverage.uncoveredNumbers)}
                         </p>
                         <button
                           type="button"
                           onClick={handleUseUncoveredInVolante}
-                          className="mt-2.5 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                          className="mt-2.5 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                           Montar jogo com as de fora
@@ -1139,25 +1403,25 @@ export function SalvosTab({
       {/* SAVED GAMES LIST PANEL */}
       <section
         aria-labelledby="salvos-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4"
       >
         {/* Header: Title + Primary Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h1
               id="salvos-heading"
-              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Meus jogos salvos
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {savedGames.length}{' '}
               {savedGames.length === 1 ? 'aposta salva' : 'apostas salvas'} ·{' '}
               {cloudUser ? 'sincronizado na nuvem + offline' : 'salvo neste dispositivo · offline'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 no-print">
+          <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0 no-print">
             <button
               type="button"
               onClick={handleToggleContestChecker}
@@ -1165,7 +1429,7 @@ export function SalvosTab({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                 showContestChecker
                   ? 'bg-[#15803D] border-[#166534] text-white'
-                  : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                  : 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#15803D] dark:text-emerald-400 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50'
               }`}
             >
               <History className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1179,7 +1443,7 @@ export function SalvosTab({
               type="button"
               onClick={() => openGuideForFiltered(0)}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Preencher volantes
@@ -1195,8 +1459,8 @@ export function SalvosTab({
         </div>
 
         {/* Utility / Export Strip */}
-        <div className="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0">
             <button
               type="button"
               onClick={handleCopyWhatsApp}
@@ -1210,7 +1474,7 @@ export function SalvosTab({
               type="button"
               onClick={handleCopyAll}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               Copiar todos
@@ -1220,7 +1484,7 @@ export function SalvosTab({
               onClick={handleCopySystem}
               disabled={filteredGames.length === 0}
               title="Gerar e copiar jogos no formato de leitura do sistema (apenas números, sem títulos ou textos)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FDBA74] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FDBA74] disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
               Jogo Sistema
@@ -1229,7 +1493,7 @@ export function SalvosTab({
               type="button"
               onClick={handleExportTxt}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               .txt
@@ -1238,7 +1502,7 @@ export function SalvosTab({
               type="button"
               onClick={handleExportCsv}
               disabled={filteredGames.length === 0}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-45 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               .csv
@@ -1246,7 +1510,7 @@ export function SalvosTab({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               Imprimir
@@ -1254,7 +1518,7 @@ export function SalvosTab({
           </div>
 
           {confirmClearAll ? (
-            <div className="inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5 self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => {
@@ -1268,7 +1532,7 @@ export function SalvosTab({
               <button
                 type="button"
                 onClick={() => setConfirmClearAll(false)}
-                className="px-2 py-1.5 text-xs font-medium text-slate-600 hover:text-[#141923] whitespace-nowrap shrink-0"
+                className="px-2 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white whitespace-nowrap shrink-0"
               >
                 Cancelar
               </button>
@@ -1277,7 +1541,7 @@ export function SalvosTab({
             <button
               type="button"
               onClick={() => setConfirmClearAll(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-rose-950/45 rounded-md transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Limpar tudo
@@ -1287,15 +1551,15 @@ export function SalvosTab({
 
         {/* Inline Contest Checker Strip */}
         {showContestChecker && (
-          <div className="pb-4 border-b border-slate-200 space-y-3.5">
-            <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
+          <div className="pb-4 border-b border-slate-200 dark:border-slate-800 space-y-3.5">
+            <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <form
                 onSubmit={handleContestSubmit}
                 className="flex flex-wrap items-center gap-1.5"
               >
                 <label
                   htmlFor="salvos-concurso-input"
-                  className="text-xs font-semibold text-[#141923] mr-0.5"
+                  className="text-xs font-semibold text-[#141923] dark:text-slate-100 mr-0.5"
                 >
                   Conferir concurso
                 </label>
@@ -1309,7 +1573,7 @@ export function SalvosTab({
                     }
                     title="Concurso anterior"
                     aria-label="Concurso anterior"
-                    className="p-1.5 text-slate-600 hover:text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-l-md border border-slate-200 transition-colors"
+                    className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 rounded-l-md border border-slate-200 dark:border-slate-800 transition-colors"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1324,7 +1588,7 @@ export function SalvosTab({
                     placeholder={
                       latestDraw?.concurso ? String(latestDraw.concurso) : 'Ex: 3008'
                     }
-                    className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-center bg-white border-y border-slate-200 text-[#141923] placeholder:text-slate-400 focus:outline-none focus:border-[#15803D]"
+                    className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-center bg-white dark:bg-[#131924] border-y border-slate-200 dark:border-slate-800 text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#15803D]"
                   />
                   <button
                     type="button"
@@ -1332,7 +1596,7 @@ export function SalvosTab({
                     disabled={isLoadingContest}
                     title="Próximo concurso"
                     aria-label="Próximo concurso"
-                    className="p-1.5 text-slate-600 hover:text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-r-md border border-slate-200 transition-colors"
+                    className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 rounded-r-md border border-slate-200 dark:border-slate-800 transition-colors"
                   >
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1356,7 +1620,7 @@ export function SalvosTab({
                       type="button"
                       onClick={() => void loadContest(latestDraw.concurso!, false)}
                       disabled={isLoadingContest}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#15803D] bg-[#F0FDF4] border border-[#86EFAC] hover:bg-[#DCFCE7] rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 border border-[#86EFAC] dark:border-emerald-700/70 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums"
                     >
                       Último ({latestDraw.concurso})
                     </button>
@@ -1366,7 +1630,7 @@ export function SalvosTab({
                   onClick={() => void loadContest(undefined, true)}
                   disabled={isLoadingContest}
                   title="Buscar o resultado oficial mais recente"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
                 >
                   <RefreshCw
                     className={`h-3 w-3 ${isLoadingContest ? 'animate-spin' : ''}`}
@@ -1376,7 +1640,7 @@ export function SalvosTab({
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0">
                 {activeContest && (
                   <>
                     <button
@@ -1386,7 +1650,7 @@ export function SalvosTab({
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                         sortByHits
                           ? 'bg-[#141923] border-[#141923] text-white'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                       }`}
                     >
                       <ArrowDownWideNarrow className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1400,7 +1664,7 @@ export function SalvosTab({
                         className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                           onlyWinners
                             ? 'bg-[#15803D] border-[#166534] text-white'
-                            : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                            : 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#15803D] dark:text-emerald-400 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50'
                         }`}
                       >
                         <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1412,7 +1676,7 @@ export function SalvosTab({
                 <button
                   type="button"
                   onClick={handleToggleContestChecker}
-                  className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-slate-500 hover:text-[#141923] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white whitespace-nowrap shrink-0"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Fechar
@@ -1421,36 +1685,57 @@ export function SalvosTab({
             </div>
 
             {contestError && (
-              <p className="text-xs text-[#B45309] font-medium no-print">
+              <p className="text-xs text-[#B45309] dark:text-amber-400 font-medium no-print">
                 {contestError}
               </p>
             )}
 
             {isLoadingContest && !activeContest && (
-              <p className="text-xs text-slate-500 inline-flex items-center gap-1.5 no-print">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#15803D]" aria-hidden="true" />
+              <p className="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5 no-print">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#15803D] dark:text-emerald-400" aria-hidden="true" />
                 Buscando resultado oficial da Lotomania…
               </p>
             )}
 
             {activeContest && (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <span className="font-bold text-[#15803D] tabular-nums">
+                    <span className="font-bold text-[#15803D] dark:text-emerald-400 tabular-nums">
                       {activeContest.label}
                     </span>
                     {activeContest.data && (
-                      <span className="text-slate-500 tabular-nums">
+                      <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                         {' '}
                         · {activeContest.data}
                       </span>
                     )}
-                    <p className="mt-1 font-mono tabular-nums text-[12px] sm:text-[13px] font-semibold text-[#141923] tracking-tight break-words">
+                    <p className="mt-1 font-mono tabular-nums text-[12px] sm:text-[13px] font-semibold text-[#141923] dark:text-slate-100 tracking-tight break-words">
                       {activeContest.dezenas.map(formatNum).join(' ')}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0 no-print">
+                  <div className="flex items-center gap-2.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0 sm:shrink-0 no-print">
+                    {contestFinancials && contestFinancials.totalPlayableCount > 0 && (
+                      launchedBolaoKeys[mainBolaoKey] ? (
+                        <button
+                          type="button"
+                          onClick={() => setSubTab('boloes')}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          Lançado · Ver saldo
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleQuickSendMainToBolao}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FDBA74] rounded-md transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                          Enviar p/ Bolões e saldo
+                        </button>
+                      )
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -1459,48 +1744,102 @@ export function SalvosTab({
                           `Dezenas do ${activeContest.label} copiadas.`
                         )
                       }
-                      className="text-xs font-medium text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap"
+                      className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 whitespace-nowrap shrink-0"
                     >
                       Copiar sorteio
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenDrawInConferidor(activeContest)}
-                      className="text-xs font-semibold text-[#B04A00] hover:underline whitespace-nowrap"
+                      className="text-xs font-semibold text-[#B04A00] dark:text-orange-300 hover:underline whitespace-nowrap shrink-0"
                     >
                       Abrir no Conferidor
                     </button>
                   </div>
                 </div>
 
+                {showContestBolaoForm && contestFinancials && !launchedBolaoKeys[mainBolaoKey] && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      commitMainContestToBolao(parseBRLInput(contestStdPrizeDraft));
+                    }}
+                    className="no-print rounded-lg border border-[#FDBA74] bg-[#FFF8F1] dark:bg-orange-950/35 p-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 text-xs"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="font-bold text-[#141923] dark:text-slate-100">
+                        Lançar resultado em Bolões e saldo
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                        Custo: <strong>{formatCurrencyBRL(contestFinancials.totalCostPlayable)}</strong> ({contestFinancials.totalPlayableCount} aposta{contestFinancials.totalPlayableCount === 1 ? '' : 's'})
+                        {contestFinancials.altPrizeTotal > 0 && (
+                          <> · Alternativa apurada: <strong className="text-[#15803D] dark:text-emerald-400">{formatCurrencyBRL(contestFinancials.altPrizeTotal)}</strong></>
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-slate-700 dark:text-slate-200 mb-0.5">
+                          Prêmio Lotomania ({contestFinancials.stdWinnerCount} premiado{contestFinancials.stdWinnerCount === 1 ? '' : 's'}) R$
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={contestStdPrizeDraft}
+                          onChange={(e) => setContestStdPrizeDraft(e.target.value)}
+                          placeholder="0,00"
+                          className="w-28 px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#131924] border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none focus:border-[#EA6A00]"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md whitespace-nowrap shrink-0"
+                      >
+                        Confirmar lançamento
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowContestBolaoForm(false)}
+                        className="px-2 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white whitespace-nowrap"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                )}
+
                 {contestSummary && (
-                  <div className="space-y-3 pt-2.5 border-t border-slate-200">
+                  <div className="space-y-3 pt-2.5 border-t border-slate-200 dark:border-slate-800">
                     <div className="grid grid-cols-2 lg:grid-cols-4">
-                      <div className="py-1.5 pr-4 border-b lg:border-b-0 border-r border-slate-200">
-                        <div className="text-[11px] text-slate-500">Jogos conferidos</div>
-                        <div className="font-mono tabular-nums text-lg font-bold text-[#141923]">
+                      <div className="py-1.5 pr-4 border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Jogos conferidos</div>
+                        <div className="font-mono tabular-nums text-lg font-bold text-[#141923] dark:text-slate-100">
                           {contestSummary.total}
                         </div>
                       </div>
-                      <div className="py-1.5 pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200">
-                        <div className="text-[11px] text-slate-500">Premiados (15–20 ou 0)</div>
+                      <div className="py-1.5 pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {filteredStandardCount === 0 && filteredAltBetCount > 0
+                            ? 'Premiados (Alternativa)'
+                            : 'Premiados (15–20 ou 0)'}
+                        </div>
                         <div
                           className={`font-mono tabular-nums text-lg font-bold ${
                             contestSummary.premiados > 0
-                              ? 'text-[#15803D]'
-                              : 'text-[#141923]'
+                              ? 'text-[#15803D] dark:text-emerald-400'
+                              : 'text-[#141923] dark:text-slate-100'
                           }`}
                         >
                           {contestSummary.premiados}
                         </div>
                       </div>
-                      <div className="py-1.5 pr-4 lg:px-4 border-r border-slate-200">
-                        <div className="text-[11px] text-slate-500">Melhor acerto</div>
+                      <div className="py-1.5 pr-4 lg:px-4 border-r border-slate-200 dark:border-slate-800">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Melhor acerto</div>
                         <div
                           className={`font-mono tabular-nums text-lg font-bold ${
-                            getFaixaPremio(contestSummary.max).premiado
-                              ? 'text-[#15803D]'
-                              : 'text-[#141923]'
+                            contestSummary.maxIsWinner
+                              ? 'text-[#15803D] dark:text-emerald-400'
+                              : 'text-[#141923] dark:text-slate-100'
                           }`}
                         >
                           {contestSummary.max}
@@ -1508,8 +1847,8 @@ export function SalvosTab({
                         </div>
                       </div>
                       <div className="py-1.5 pl-4">
-                        <div className="text-[11px] text-slate-500">Média de acertos</div>
-                        <div className="font-mono tabular-nums text-lg font-bold text-[#141923]">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Média de acertos</div>
+                        <div className="font-mono tabular-nums text-lg font-bold text-[#141923] dark:text-slate-100">
                           {contestSummary.avg.toFixed(1).replace('.', ',')}
                           <span className="text-xs font-normal text-slate-400">
                             {' '}
@@ -1522,11 +1861,11 @@ export function SalvosTab({
                     {savedAwardedTierCards.length > 0 && (
                       <div
                         aria-label="Total de jogos salvos premiados por faixa"
-                        className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4]/65 p-3 sm:p-3.5 space-y-2"
+                        className="rounded-xl border border-[#86EFAC] dark:border-emerald-700/70 bg-[#F0FDF4]/65 dark:bg-emerald-950/30 p-3 sm:p-3.5 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14532D]">
-                            <Trophy className="h-3.5 w-3.5 text-[#15803D] shrink-0" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14532D] dark:text-emerald-200">
+                            <Trophy className="h-3.5 w-3.5 text-[#15803D] dark:text-emerald-400 shrink-0" aria-hidden="true" />
                             Premiação por faixa ({contestSummary.premiados}{' '}
                             {contestSummary.premiados === 1 ? 'jogo premiado' : 'jogos premiados'})
                           </span>
@@ -1534,7 +1873,7 @@ export function SalvosTab({
                             <button
                               type="button"
                               onClick={() => setSavedSelectedPrizeTier(null)}
-                              className="text-xs font-semibold text-[#15803D] hover:underline"
+                              className="text-xs font-semibold text-[#15803D] dark:text-emerald-400 hover:underline"
                             >
                               Mostrar todas as faixas
                             </button>
@@ -1560,12 +1899,12 @@ export function SalvosTab({
                                 className={`text-left rounded-lg border p-2 transition-colors ${
                                   isActiveTier
                                     ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs'
-                                    : 'bg-white border-[#86EFAC] text-[#141923] hover:border-[#15803D]'
+                                    : 'bg-white dark:bg-[#131924] border-[#86EFAC] dark:border-emerald-700/70 text-[#141923] dark:text-slate-100 hover:border-[#15803D]'
                                 }`}
                               >
                                 <div
                                   className={`text-[10px] font-bold uppercase tracking-wide ${
-                                    isActiveTier ? 'text-emerald-100' : 'text-[#15803D]'
+                                    isActiveTier ? 'text-emerald-100' : 'text-[#15803D] dark:text-emerald-400'
                                   }`}
                                 >
                                   {tier.label}
@@ -1573,6 +1912,15 @@ export function SalvosTab({
                                 <div className="mt-0.5 font-mono tabular-nums text-lg font-bold leading-none">
                                   {tier.count}
                                 </div>
+                                {tier.altPrizeTotal > 0 && (
+                                  <div
+                                    className={`mt-1 font-mono tabular-nums text-[10px] font-semibold ${
+                                      isActiveTier ? 'text-emerald-100' : 'text-[#0F766E] dark:text-teal-400'
+                                    }`}
+                                  >
+                                    {formatCurrencyBRL(tier.altPrizeTotal)} Alt.
+                                  </div>
+                                )}
                               </button>
                             );
                           })}
@@ -1587,8 +1935,8 @@ export function SalvosTab({
         )}
 
         {/* Search & Origin Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 no-print">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
             <Search
               className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -1598,14 +1946,14 @@ export function SalvosTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar por nome, nota ou dezena (ex: 07)"
-              className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
             />
           </div>
 
           <div
             role="tablist"
             aria-label="Filtrar por tipo de aposta"
-            className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full w-full sm:w-auto justify-between sm:justify-start"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full w-full sm:w-auto justify-between sm:justify-start"
           >
             {(
               [
@@ -1629,10 +1977,10 @@ export function SalvosTab({
                     active
                       ? key === 'alternativa'
                         ? 'bg-[#0F766E] text-white font-semibold shadow-2xs'
-                        : 'bg-white text-[#141923] font-semibold shadow-2xs'
+                        : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 font-semibold shadow-2xs'
                       : key === 'alternativa'
-                        ? 'text-[#0F766E] hover:text-[#115E59]'
-                        : 'text-slate-600 hover:text-[#141923]'
+                        ? 'text-[#0F766E] dark:text-teal-400 hover:text-[#115E59]'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -1643,7 +1991,7 @@ export function SalvosTab({
         </div>
 
         {displayedGames.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">
+          <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
             {onlyWinners && activeContest
               ? `Nenhum jogo salvo foi premiado no ${activeContest.label}.`
               : query.trim()
@@ -1661,13 +2009,20 @@ export function SalvosTab({
                 const matchedNums = contestSummary?.hitsById.get(game.id) ?? null;
                 const hitCount = matchedNums !== null ? matchedNums.length : null;
                 const hitTier = hitCount !== null ? getFaixaPremio(hitCount) : null;
+                const altProfile =
+                  isAlt && !isGradePool
+                    ? getAlternativaPrizeProfile(game.nums.length)
+                    : null;
                 const altPrize =
-                  isAlt && !isGradePool && hitCount !== null && game.nums.length >= BET_SIZE && game.nums.length <= 90
+                  altProfile && hitCount !== null
                     ? getAlternativaPrize(game.nums.length, hitCount)
                     : 0;
                 const isAltWin = altPrize > 0;
                 const isStdWin =
                   !isAlt && hitTier !== null && game.nums.length === BET_SIZE && hitTier.premiado;
+                const isCheckingContest = Boolean(activeContest && hitCount !== null);
+                const hasPrize = isStdWin || isAltWin;
+                const isMutedNoPrize = isCheckingContest && !hasPrize;
 
                 const isNumericSearch = /^\d{1,2}$/.test(query.trim());
                 const searchedNumber = isNumericSearch ? parseInt(query.trim(), 10) : null;
@@ -1680,14 +2035,18 @@ export function SalvosTab({
                       ? new Set([inspectedNum])
                       : undefined;
 
+                const cardFrameClass = isCheckingContest
+                  ? hasPrize
+                    ? 'border-2 border-[#22C55E] border-l-4 border-l-[#15803D] bg-[#F0FDF4]/60 dark:bg-emerald-950/30 shadow-2xs'
+                    : 'border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80'
+                  : isAlt
+                    ? 'border border-[#5EEAD4] dark:border-teal-600/70 border-l-4 border-l-[#0F766E] bg-white dark:bg-[#131924] shadow-2xs'
+                    : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131924]';
+
                 return (
                   <article
                     key={game.id}
-                    className={`rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 print-break-inside-avoid ${
-                      isAlt
-                        ? 'border border-[#5EEAD4] border-l-4 border-l-[#0F766E] bg-white shadow-2xs'
-                        : 'border border-slate-200 bg-white'
-                    }`}
+                    className={`rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 print-break-inside-avoid ${cardFrameClass}`}
                   >
                     <div className="space-y-2.5">
                       {isEditing ? (
@@ -1697,7 +2056,7 @@ export function SalvosTab({
                             value={editTitle}
                             onChange={(e) => setEditTitle(e.target.value)}
                             placeholder="Nome do jogo"
-                            className={`w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 rounded-md focus:outline-none ${
+                            className={`w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none ${
                               isAlt ? 'focus:border-[#0F766E]' : 'focus:border-[#EA6A00]'
                             }`}
                           />
@@ -1707,7 +2066,7 @@ export function SalvosTab({
                               value={editNote}
                               onChange={(e) => setEditNote(e.target.value)}
                               placeholder="Nota opcional (ex: Concurso 2710)"
-                              className={`flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:outline-none ${
+                              className={`flex-1 px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none ${
                                 isAlt ? 'focus:border-[#0F766E]' : 'focus:border-[#EA6A00]'
                               }`}
                             />
@@ -1724,7 +2083,7 @@ export function SalvosTab({
                               type="button"
                               onClick={() => setEditingId(null)}
                               aria-label="Cancelar edição"
-                              className="p-1 text-slate-500 hover:text-slate-800"
+                              className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100"
                             >
                               <X className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -1732,35 +2091,57 @@ export function SalvosTab({
                         </div>
                       ) : (
                         <div className="space-y-1">
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-2">
                             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                               {isAlt && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded bg-[#CCFBF1] text-[#115E59] border border-[#99F6E4] shrink-0">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border shrink-0 ${
+                                    isCheckingContest
+                                      ? hasPrize
+                                        ? 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#15803D] dark:text-emerald-400 border-[#86EFAC] dark:border-emerald-700/70'
+                                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                                      : 'bg-[#CCFBF1] dark:bg-teal-900/45 text-[#115E59] dark:text-teal-300 border-[#99F6E4] dark:border-teal-700/70'
+                                  }`}
+                                >
                                   {isGradePool ? 'Grade' : 'Alternativa'}
                                 </span>
                               )}
                               <h3
                                 className={`text-sm font-bold leading-snug break-words min-w-0 ${
-                                  isAlt
-                                    ? 'text-[#115E59]'
-                                    : game.origem === 'espelho'
-                                      ? 'text-[#1D4ED8]'
-                                      : 'text-[#141923]'
+                                  isCheckingContest
+                                    ? hasPrize
+                                      ? 'text-[#14532D] dark:text-emerald-200'
+                                      : 'text-slate-600 dark:text-slate-300'
+                                    : isAlt
+                                      ? 'text-[#115E59] dark:text-teal-300'
+                                      : game.origem === 'espelho'
+                                        ? 'text-[#1D4ED8] dark:text-blue-400'
+                                        : 'text-[#141923] dark:text-slate-100'
                                 }`}
                               >
                                 {game.titulo}
                               </h3>
                             </div>
                             <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-xs font-bold whitespace-nowrap">
-                              <span className={isAlt ? 'text-[#0F766E]' : 'text-[#15803D]'}>
+                              <span
+                                className={
+                                  isCheckingContest
+                                    ? hasPrize
+                                      ? 'text-[#15803D] dark:text-emerald-400'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                    : isAlt
+                                      ? 'text-[#0F766E] dark:text-teal-400'
+                                      : 'text-[#15803D] dark:text-emerald-400'
+                                }
+                              >
                                 {game.nums.length} nº
                               </span>
                               {hitCount !== null && hitTier && (
                                 <span
                                   className={
-                                    isStdWin || isAltWin || (isGradePool && hitCount === DRAW_SIZE)
-                                      ? 'text-[#15803D]'
-                                      : 'text-[#141923]'
+                                    hasPrize
+                                      ? 'text-[#15803D] dark:text-emerald-400'
+                                      : 'text-slate-500 dark:text-slate-400'
                                   }
                                 >
                                   · {hitCount}/20
@@ -1778,7 +2159,11 @@ export function SalvosTab({
                             </div>
                           </div>
 
-                          <p className="text-xs text-slate-500 tabular-nums">
+                          <p
+                            className={`text-xs tabular-nums ${
+                              isMutedNoPrize ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
                             <span>
                               {isAlt
                                 ? isGradePool
@@ -1801,7 +2186,65 @@ export function SalvosTab({
                             </span>
                           </p>
                           {game.nota && (
-                            <p className="text-xs text-slate-600 leading-snug">{game.nota}</p>
+                            <p
+                              className={`text-xs leading-snug ${
+                                isMutedNoPrize ? 'text-slate-400' : 'text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {game.nota}
+                            </p>
+                          )}
+
+                          {altProfile && altProfile.entries.length > 0 && (
+                            <div
+                              className={`mt-1.5 rounded-md border px-2.5 py-1.5 text-[11px] tabular-nums space-y-1 ${
+                                isCheckingContest
+                                  ? hasPrize
+                                    ? 'bg-[#DCFCE7]/65 dark:bg-emerald-900/35 border-[#86EFAC] dark:border-emerald-700/70'
+                                    : 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200 dark:border-slate-800'
+                                  : 'bg-[#F0FDFA]/80 dark:bg-teal-950/35 border-[#CCFBF1] dark:border-teal-800/60'
+                              }`}
+                            >
+                              {isAltWin && activeContest && (
+                                <div className="flex items-center justify-between gap-2 font-bold text-[#15803D] dark:text-emerald-400">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    Premiado ({hitCount} acertos)
+                                  </span>
+                                  <span className="font-mono">{formatCurrencyBRL(altPrize)}</span>
+                                </div>
+                              )}
+                              <div
+                                className={`flex flex-wrap items-center gap-x-2.5 gap-y-0.5 ${
+                                  isMutedNoPrize ? 'text-slate-500 dark:text-slate-400' : 'text-[#115E59] dark:text-teal-300'
+                                }`}
+                              >
+                                <span
+                                  className={`font-semibold text-[10px] uppercase tracking-wide ${
+                                    isMutedNoPrize ? 'text-slate-500 dark:text-slate-400' : 'text-[#0F766E] dark:text-teal-400'
+                                  }`}
+                                >
+                                  Prêmios ({altProfile.matchedSize} nº):
+                                </span>
+                                {altProfile.entries.map((entry) => {
+                                  const hitMatched = isAltWin && hitCount === entry.hits;
+                                  return (
+                                    <span
+                                      key={entry.hits}
+                                      className={`font-mono ${
+                                        hitMatched
+                                          ? 'font-bold text-[#15803D] dark:text-emerald-400 underline underline-offset-2'
+                                          : isMutedNoPrize
+                                            ? 'text-slate-500 dark:text-slate-400'
+                                            : 'text-[#115E59] dark:text-teal-300'
+                                      }`}
+                                    >
+                                      {entry.hits}p: {formatCurrencyBRL(entry.prizeValue)}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
                           )}
                         </div>
                       )}
@@ -1809,11 +2252,15 @@ export function SalvosTab({
                       <NumberMatrix
                         nums={game.nums}
                         variant={
-                          isAlt
-                            ? 'alternativa'
-                            : game.origem === 'espelho'
-                              ? 'mirror'
-                              : 'default'
+                          isCheckingContest
+                            ? hasPrize
+                              ? 'winner'
+                              : 'muted'
+                            : isAlt
+                              ? 'alternativa'
+                              : game.origem === 'espelho'
+                                ? 'mirror'
+                                : 'default'
                         }
                         highlights={matrixHighlights}
                         dense
@@ -1822,7 +2269,13 @@ export function SalvosTab({
 
                     <div
                       className={`space-y-2 pt-2 border-t ${
-                        isAlt ? 'border-[#CCFBF1]' : 'border-slate-100'
+                        isCheckingContest
+                          ? hasPrize
+                            ? 'border-[#BBF7D0] dark:border-emerald-800/70'
+                            : 'border-slate-200 dark:border-slate-800'
+                          : isAlt
+                            ? 'border-[#CCFBF1] dark:border-teal-800/60'
+                            : 'border-slate-100 dark:border-slate-800/80'
                       }`}
                     >
                       {matchedNums !== null && activeContest && (
@@ -1831,8 +2284,8 @@ export function SalvosTab({
                             <span
                               className={`font-semibold ${
                                 !isAlt && game.nums.length === BET_SIZE
-                                  ? 'text-[#15803D]'
-                                  : 'text-slate-500'
+                                  ? 'text-[#15803D] dark:text-emerald-400'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {!isAlt && game.nums.length === BET_SIZE
@@ -1841,10 +2294,18 @@ export function SalvosTab({
                             </span>
                           ) : (
                             <>
-                              <span className="font-semibold text-[#15803D]">
+                              <span
+                                className={`font-semibold ${
+                                  hasPrize ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                                }`}
+                              >
                                 Acertadas ({matchedNums.length}):
                               </span>{' '}
-                              <span className="font-mono text-slate-700">
+                              <span
+                                className={`font-mono ${
+                                  hasPrize ? 'text-[#14532D] dark:text-emerald-200' : 'text-slate-500 dark:text-slate-400'
+                                }`}
+                              >
                                 {matchedNums.map(formatNum).join(' ')}
                               </span>
                             </>
@@ -1855,7 +2316,7 @@ export function SalvosTab({
                       {searchedNumber !== null && (
                         <p
                           className={`text-[11px] font-medium ${
-                            isAlt ? 'text-[#0F766E]' : 'text-[#15803D]'
+                            isAlt ? 'text-[#0F766E] dark:text-teal-400' : 'text-[#15803D] dark:text-emerald-400'
                           }`}
                         >
                           {activeContestSet
@@ -1869,7 +2330,7 @@ export function SalvosTab({
                       )}
 
                       <div className="flex items-center justify-between gap-1.5 no-print">
-                        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
+                        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0 min-w-0">
                           <button
                             type="button"
                             onClick={() =>
@@ -1878,7 +2339,7 @@ export function SalvosTab({
                               )
                             }
                             title="Modo preencher volante (linha por linha)"
-                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                           >
                             <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             Preencher
@@ -1888,7 +2349,7 @@ export function SalvosTab({
                               type="button"
                               onClick={() => onSendToAlternativa(game.nums)}
                               title="Abrir estas dezenas na grade da página Alternativa"
-                              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#0F766E] dark:text-teal-400 bg-[#F0FDFA] dark:bg-teal-950/40 hover:bg-[#CCFBF1] dark:hover:bg-teal-900/55 border border-[#99F6E4] dark:border-teal-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                             >
                               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                               Alternativa
@@ -1905,7 +2366,7 @@ export function SalvosTab({
                                     `Carregado de Meus Jogos (${ORIGIN_LABELS[game.origem]})`,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                             >
                               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                               Volante
@@ -1916,7 +2377,7 @@ export function SalvosTab({
                             onClick={() =>
                               onCopyText(formatGameList(game.nums), `${game.titulo} copiado.`)
                             }
-                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                           >
                             <Copy className="h-3 w-3" aria-hidden="true" />
                             Copiar
@@ -1929,7 +2390,7 @@ export function SalvosTab({
                             onClick={() => startEdit(game)}
                             title="Renomear ou adicionar nota"
                             aria-label={`Editar ${game.titulo}`}
-                            className="p-1.5 text-slate-500 hover:text-[#141923] hover:bg-slate-100 rounded-md transition-colors"
+                            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-colors"
                           >
                             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -1938,7 +2399,7 @@ export function SalvosTab({
                             onClick={() => onDeleteGame(game.id)}
                             title="Excluir jogo salvo"
                             aria-label={`Excluir ${game.titulo}`}
-                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
+                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-rose-950/45 rounded-md transition-colors"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -1957,10 +2418,10 @@ export function SalvosTab({
                     >
                       {displayedAlternativaGames.length > 0 && (
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h2 className="text-xs sm:text-sm font-bold text-[#141923] uppercase tracking-wide">
+                          <h2 className="text-xs sm:text-sm font-bold text-[#141923] dark:text-slate-100 uppercase tracking-wide">
                             Lotomania tradicional ({displayedStandardGames.length})
                           </h2>
-                          <span className="text-xs text-slate-500 font-mono tabular-nums">
+                          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                             {formatCurrencyBRL(displayedStandardGames.length * betPrice)}
                           </span>
                         </div>
@@ -1974,9 +2435,9 @@ export function SalvosTab({
                   {displayedAlternativaGames.length > 0 && (
                     <section
                       aria-labelledby="salvos-alternativa-heading"
-                      className="rounded-xl border-2 border-[#99F6E4] bg-[#F0FDFA]/70 p-3.5 sm:p-5 space-y-3.5"
+                      className="rounded-xl border-2 border-[#99F6E4] dark:border-teal-700/70 bg-[#F0FDFA]/70 dark:bg-teal-950/30 p-3.5 sm:p-5 space-y-3.5"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#99F6E4]/80">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 border-b border-[#99F6E4]/80">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <span className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-[#0F766E] text-white shrink-0">
                             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1984,11 +2445,11 @@ export function SalvosTab({
                           <div className="min-w-0">
                             <h2
                               id="salvos-alternativa-heading"
-                              className="text-sm sm:text-base font-bold text-[#115E59] leading-tight"
+                              className="text-sm sm:text-base font-bold text-[#115E59] dark:text-teal-300 leading-tight"
                             >
                               Loterias Alternativa ({displayedAlternativaGames.length})
                             </h2>
-                            <p className="text-[11px] sm:text-xs text-[#0F766E] tabular-nums">
+                            <p className="text-[11px] sm:text-xs text-[#0F766E] dark:text-teal-400 tabular-nums">
                               {displayedAltBetCount > 0 && (
                                 <>
                                   {displayedAltBetCount}{' '}
@@ -2013,14 +2474,14 @@ export function SalvosTab({
                         <button
                           type="button"
                           onClick={() => onGoToTab('alternativa')}
-                          className="no-print inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#5EEAD4] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                          className="no-print self-start sm:self-auto inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#115E59] dark:text-teal-300 bg-white dark:bg-[#131924] hover:bg-[#CCFBF1] dark:hover:bg-teal-900/55 border border-[#5EEAD4] dark:border-teal-600/70 rounded-lg transition-colors whitespace-nowrap shrink-0"
                         >
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                           Ir para Alternativa
                         </button>
                       </div>
 
-                      <div className="no-print flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-[#99F6E4]/60">
+                      <div className="no-print flex items-center gap-1.5 overflow-x-auto max-w-full pb-2.5 sm:overflow-visible sm:flex-wrap border-b border-[#99F6E4]/60">
                         <button
                           type="button"
                           onClick={handleCopyAltWhatsApp}
@@ -2032,7 +2493,7 @@ export function SalvosTab({
                         <button
                           type="button"
                           onClick={handleCopyAltAll}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#115E59] dark:text-teal-300 bg-white dark:bg-[#131924] hover:bg-[#CCFBF1] dark:hover:bg-teal-900/55 border border-[#99F6E4] dark:border-teal-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                           Copiar todos
@@ -2041,7 +2502,7 @@ export function SalvosTab({
                           type="button"
                           onClick={handleCopyAltSystem}
                           title="Gerar e copiar jogos da Alternativa no formato de leitura do sistema (apenas números, sem títulos ou textos)"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F766E] bg-[#CCFBF1] hover:bg-[#99F6E4] border border-[#5EEAD4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F766E] dark:text-teal-400 bg-[#CCFBF1] dark:bg-teal-900/45 hover:bg-[#99F6E4] dark:hover:bg-teal-800/60 border border-[#5EEAD4] dark:border-teal-600/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
                           Jogo Sistema
@@ -2049,7 +2510,7 @@ export function SalvosTab({
                         <button
                           type="button"
                           onClick={handleExportAltTxt}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] dark:text-teal-300 bg-white dark:bg-[#131924] hover:bg-[#CCFBF1] dark:hover:bg-teal-900/55 border border-[#99F6E4] dark:border-teal-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           .txt
@@ -2057,7 +2518,7 @@ export function SalvosTab({
                         <button
                           type="button"
                           onClick={handleExportAltCsv}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] dark:text-teal-300 bg-white dark:bg-[#131924] hover:bg-[#CCFBF1] dark:hover:bg-teal-900/55 border border-[#99F6E4] dark:border-teal-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           .csv
@@ -2065,12 +2526,284 @@ export function SalvosTab({
                         <button
                           type="button"
                           onClick={handlePrintAlternativaOnly}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] bg-white hover:bg-[#CCFBF1] border border-[#99F6E4] rounded-md transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#115E59] dark:text-teal-300 bg-white dark:bg-[#131924] hover:bg-[#CCFBF1] dark:hover:bg-teal-900/55 border border-[#99F6E4] dark:border-teal-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
                         >
                           <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                           Imprimir
                         </button>
                       </div>
+
+                      {/* Contest Payout Summary for Loterias Alternativa */}
+                      {alternativaContestSummary && activeContest && (
+                        <div
+                          aria-label="Premiação e valores apurados na Loterias Alternativa"
+                          className={`rounded-xl border p-3 sm:p-4 space-y-3 ${
+                            alternativaContestSummary.totalPrizeValue > 0
+                              ? 'bg-white dark:bg-[#131924] border-[#86EFAC] dark:border-emerald-700/70'
+                              : 'bg-white/90 dark:bg-[#131924]/90 border-[#99F6E4] dark:border-teal-700/70'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#115E59] dark:text-teal-300">
+                              <Trophy
+                                className={`h-4 w-4 shrink-0 ${
+                                  alternativaContestSummary.totalPrizeValue > 0
+                                    ? 'text-[#15803D] dark:text-emerald-400'
+                                    : 'text-[#0F766E] dark:text-teal-400'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              Premiação Alternativa — {activeContest.label}
+                            </span>
+                            <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0 no-print">
+                              {launchedBolaoKeys[altBolaoKey] ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setSubTab('boloes')}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                                >
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Lançado · Ver saldo
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={handleSendAlternativaSummaryToBolao}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-md transition-colors whitespace-nowrap shrink-0"
+                                >
+                                  <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Lançar em Bolões e saldo
+                                </button>
+                              )}
+                              {savedSelectedPrizeTier !== null && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSavedSelectedPrizeTier(null)}
+                                  className="text-xs font-semibold text-[#0F766E] dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
+                                >
+                                  Mostrar todas as faixas
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-200/80 dark:border-slate-800/80 pt-2">
+                            <div className="py-1.5 pr-3 border-b lg:border-b-0 border-r border-slate-200/80 dark:border-slate-800/80">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">Jogos premiados</div>
+                              <div
+                                className={`font-mono tabular-nums text-base sm:text-lg font-bold ${
+                                  alternativaContestSummary.premiados > 0
+                                    ? 'text-[#15803D] dark:text-emerald-400'
+                                    : 'text-[#141923] dark:text-slate-100'
+                                }`}
+                              >
+                                {alternativaContestSummary.premiados}
+                                <span className="text-xs font-normal text-slate-400">
+                                  {' '}
+                                  / {alternativaContestSummary.betCount}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="py-1.5 pl-3 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-slate-800/80">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">Total em prêmios</div>
+                              <div
+                                className={`font-mono tabular-nums text-base sm:text-lg font-bold ${
+                                  alternativaContestSummary.totalPrizeValue > 0
+                                    ? 'text-[#15803D] dark:text-emerald-400'
+                                    : 'text-[#141923] dark:text-slate-100'
+                                }`}
+                              >
+                                {formatCurrencyBRL(alternativaContestSummary.totalPrizeValue)}
+                              </div>
+                            </div>
+                            <div className="py-1.5 pr-3 lg:px-4 border-r border-slate-200/80 dark:border-slate-800/80">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">Investimento</div>
+                              <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
+                                {formatCurrencyBRL(alternativaContestSummary.totalCost)}
+                              </div>
+                            </div>
+                            <div className="py-1.5 pl-3 lg:pl-4">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">Saldo líquido</div>
+                              <div
+                                className={`font-mono tabular-nums text-base sm:text-lg font-bold ${
+                                  alternativaContestSummary.netProfit >= 0
+                                    ? 'text-[#15803D] dark:text-emerald-400'
+                                    : 'text-[#141923] dark:text-slate-100'
+                                }`}
+                              >
+                                {alternativaContestSummary.netProfit >= 0 ? '+' : ''}
+                                {formatCurrencyBRL(alternativaContestSummary.netProfit)}
+                              </div>
+                            </div>
+                          </div>
+
+                          {alternativaContestSummary.tierCards.length > 0 && (
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                              {alternativaContestSummary.tierCards.map((tier) => {
+                                const isActiveTier = savedSelectedPrizeTier === tier.hits;
+                                return (
+                                  <button
+                                    key={tier.hits}
+                                    type="button"
+                                    onClick={() => {
+                                      if (isActiveTier) {
+                                        setSavedSelectedPrizeTier(null);
+                                      } else {
+                                        setSavedSelectedPrizeTier(tier.hits);
+                                        setOnlyWinners(true);
+                                      }
+                                    }}
+                                    aria-pressed={isActiveTier}
+                                    className={`text-left rounded-lg border p-2.5 transition-colors ${
+                                      isActiveTier
+                                        ? 'bg-[#0F766E] border-[#115E59] text-white shadow-2xs'
+                                        : 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#141923] dark:text-slate-100 hover:border-[#15803D]'
+                                    }`}
+                                  >
+                                    <div
+                                      className={`text-[10px] font-bold uppercase tracking-wide ${
+                                        isActiveTier ? 'text-teal-100' : 'text-[#15803D] dark:text-emerald-400'
+                                      }`}
+                                    >
+                                      {tier.hits} acertos · {tier.count}{' '}
+                                      {tier.count === 1 ? 'jogo' : 'jogos'}
+                                    </div>
+                                    <div className="mt-0.5 font-mono tabular-nums text-base font-bold leading-tight">
+                                      {formatCurrencyBRL(tier.totalValue)}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Prize reference strip according to saved Alternativa sizes & values */}
+                      {alternativaPrizeBrackets.length > 0 && (
+                        <div className="rounded-xl border border-[#99F6E4] dark:border-teal-700/70 bg-white/95 dark:bg-[#131924]/95 p-3 sm:p-3.5 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#115E59] dark:text-teal-300">
+                              Premiação conforme tamanho do jogo e valores (R$ 1,00/aposta)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowAltPrizeTable((v) => !v)}
+                              aria-expanded={showAltPrizeTable}
+                              className="no-print text-[11px] font-semibold text-[#0F766E] dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
+                            >
+                              {showAltPrizeTable
+                                ? 'Ocultar tabela completa'
+                                : 'Tabela completa (50–90 nº)'}
+                            </button>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            {alternativaPrizeBrackets.map((bracket) => (
+                              <div
+                                key={bracket.matchedSize}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F0FDFA] dark:bg-teal-950/40 border border-[#CCFBF1] dark:border-teal-800/60 px-2.5 py-1.5 text-xs tabular-nums"
+                              >
+                                <span className="font-semibold text-[#115E59] dark:text-teal-300 whitespace-nowrap">
+                                  {bracket.exactSizes.map((s) => `${s} nº`).join(', ')}
+                                  {bracket.exactSizes[0] !== bracket.matchedSize &&
+                                    ` (faixa ${bracket.matchedSize} nº)`}
+                                  <span className="font-normal text-[#0F766E] dark:text-teal-400">
+                                    {' '}
+                                    · {bracket.betCount}{' '}
+                                    {bracket.betCount === 1 ? 'jogo' : 'jogos'}
+                                  </span>
+                                </span>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-[#141923] dark:text-slate-100">
+                                  {bracket.entries.map((entry) => (
+                                    <span key={entry.hits}>
+                                      <strong className="text-[#0F766E] dark:text-teal-400">
+                                        {entry.hits} pts:
+                                      </strong>{' '}
+                                      <span className="font-semibold text-[#15803D] dark:text-emerald-400">
+                                        {formatCurrencyBRL(entry.prizeValue)}
+                                      </span>
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          {showAltPrizeTable && (
+                            <div className="overflow-x-auto max-w-full pt-1 border-t border-[#CCFBF1] dark:border-teal-800/60">
+                              <table className="w-full text-[11px] border-collapse font-mono tabular-nums">
+                                <thead>
+                                  <tr className="border-b border-[#99F6E4] dark:border-teal-700/70 font-sans text-[#0F766E] dark:text-teal-400">
+                                    <th className="py-1.5 pr-2 text-left font-semibold">
+                                      Dezenas / jogo
+                                    </th>
+                                    <th className="py-1.5 px-2 text-right font-semibold">20 pts</th>
+                                    <th className="py-1.5 px-2 text-right font-semibold">19 pts</th>
+                                    <th className="py-1.5 px-2 text-right font-semibold">18 pts</th>
+                                    <th className="py-1.5 pl-2 text-right font-semibold">17 pts</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#CCFBF1]/70 dark:divide-teal-800/50">
+                                  {Object.entries(ALTERNATIVA_PRIZES).map(([szStr, prizes]) => {
+                                    const sz = Number(szStr);
+                                    const hasSaved = alternativaPrizeBrackets.some(
+                                      (b) => b.matchedSize === sz
+                                    );
+                                    return (
+                                      <tr
+                                        key={sz}
+                                        className={
+                                          hasSaved
+                                            ? 'bg-[#CCFBF1]/45 dark:bg-teal-900/30 font-bold text-[#115E59] dark:text-teal-300'
+                                            : 'text-slate-600 dark:text-slate-300'
+                                        }
+                                      >
+                                        <td className="py-1.5 pr-2 font-sans whitespace-nowrap">
+                                          <span className="font-mono font-bold">{sz}</span> nº
+                                          {hasSaved && (
+                                            <span className="ml-1 text-[10px] text-[#0F766E] dark:text-teal-400">
+                                              (Nos seus jogos)
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td
+                                          className={`py-1.5 px-2 text-right ${
+                                            prizes[20] ? 'text-[#15803D] dark:text-emerald-400 font-semibold' : 'text-slate-400'
+                                          }`}
+                                        >
+                                          {prizes[20] ? formatCurrencyBRL(prizes[20]) : '—'}
+                                        </td>
+                                        <td
+                                          className={`py-1.5 px-2 text-right ${
+                                            prizes[19] ? 'text-[#15803D] dark:text-emerald-400 font-semibold' : 'text-slate-400'
+                                          }`}
+                                        >
+                                          {prizes[19] ? formatCurrencyBRL(prizes[19]) : '—'}
+                                        </td>
+                                        <td
+                                          className={`py-1.5 px-2 text-right ${
+                                            prizes[18] ? 'text-[#15803D] dark:text-emerald-400 font-semibold' : 'text-slate-400'
+                                          }`}
+                                        >
+                                          {prizes[18] ? formatCurrencyBRL(prizes[18]) : '—'}
+                                        </td>
+                                        <td
+                                          className={`py-1.5 pl-2 text-right ${
+                                            prizes[17] ? 'text-[#15803D] dark:text-emerald-400 font-semibold' : 'text-slate-400'
+                                          }`}
+                                        >
+                                          {prizes[17] ? formatCurrencyBRL(prizes[17]) : '—'}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
                         {displayedAlternativaGames.map((game) => renderGameCard(game))}

@@ -270,18 +270,18 @@ export function HistoricalSimulatorSection({
   return (
     <section
       aria-labelledby="simulador-heading"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
+      className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-slate-200">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h2
             id="simulador-heading"
-            className="text-base sm:text-lg font-bold text-[#141923] inline-flex items-center gap-2"
+            className="text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100 inline-flex items-center gap-2"
           >
-            <BarChart3 className="h-4 w-4 text-[#EA6A00]" aria-hidden="true" />
+            <BarChart3 className="h-4 w-4 text-[#EA6A00] dark:text-orange-400" aria-hidden="true" />
             Simulador histórico completo
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             Teste seus jogos contra até{' '}
             {officialDraws.length > 0
               ? officialDraws.length.toLocaleString('pt-BR')
@@ -297,7 +297,7 @@ export function HistoricalSimulatorSection({
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
             officialDraws.length === 0
               ? 'bg-[#EA6A00] text-white hover:bg-[#C95800]'
-              : 'bg-slate-100 text-[#141923] hover:bg-slate-200'
+              : 'bg-slate-100 dark:bg-slate-800 text-[#141923] dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700'
           }`}
         >
           {isLoading ? (
@@ -318,7 +318,7 @@ export function HistoricalSimulatorSection({
         <div
           role="radiogroup"
           aria-label="Quantidade de concursos para simular"
-          className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+          className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full"
         >
           {windowOptions.map((opt) => {
             const active = simWindow === opt.value;
@@ -333,7 +333,7 @@ export function HistoricalSimulatorSection({
                 className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-40 disabled:cursor-not-allowed ${
                   active
                     ? 'bg-[#EA6A00] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -342,11 +342,11 @@ export function HistoricalSimulatorSection({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           <div
             role="tablist"
             aria-label="Filtrar jogos simulados"
-            className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full"
           >
             {(
               [
@@ -362,10 +362,10 @@ export function HistoricalSimulatorSection({
                 role="tab"
                 aria-selected={catFilter === id}
                 onClick={() => setCatFilter(id)}
-                className={`px-2 py-1 text-[11px] font-medium rounded-md whitespace-nowrap ${
+                className={`px-2 py-1 text-[11px] font-medium rounded-md whitespace-nowrap shrink-0 ${
                   catFilter === id
-                    ? 'bg-white text-[#141923] font-semibold shadow-2xs'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 font-semibold shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -377,7 +377,7 @@ export function HistoricalSimulatorSection({
             type="button"
             onClick={() => setShowFinancial((v) => !v)}
             aria-expanded={showFinancial}
-            className="text-xs font-medium text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap"
+            className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 whitespace-nowrap shrink-0"
           >
             {showFinancial ? 'Ocultar valores' : 'Estimar retorno (R$)'}
           </button>
@@ -386,15 +386,15 @@ export function HistoricalSimulatorSection({
 
       {/* Optional editable average prize estimator */}
       {showFinancial && (
-        <div className="py-3 border-y border-slate-200 space-y-2.5">
+        <div className="py-3 border-y border-slate-200 dark:border-slate-800 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[#141923]">
+            <span className="font-semibold text-[#141923] dark:text-slate-100">
               Prêmio médio estimado por faixa (R$)
             </span>
             <button
               type="button"
               onClick={() => setPrizes(DEFAULT_ESTIMATED_PRIZES)}
-              className="text-[11px] text-slate-500 hover:text-[#141923]"
+              className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white"
             >
               Restaurar referência
             </button>
@@ -412,7 +412,7 @@ export function HistoricalSimulatorSection({
               ] as [keyof EstimatedPrizes, string][]
             ).map(([k, lbl]) => (
               <label key={k} className="block">
-                <span className="block font-sans text-[11px] text-slate-500 mb-0.5">
+                <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
                   {lbl}
                 </span>
                 <input
@@ -421,7 +421,7 @@ export function HistoricalSimulatorSection({
                   step="any"
                   value={prizes[k]}
                   onChange={(e) => updatePrize(k, e.target.value)}
-                  className="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
                 />
               </label>
             ))}
@@ -433,12 +433,12 @@ export function HistoricalSimulatorSection({
       )}
 
       {games.length === 0 ? (
-        <p className="text-xs sm:text-sm text-slate-500 py-4 text-center">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
           Monte um jogo no Volante, gere um Fechamento ou salve apostas para simular aqui.
         </p>
       ) : activeDraws.length === 0 ? (
         <div className="py-6 text-center space-y-2.5">
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             Baixe a base oficial (mais de 3.000 concursos, salva em cache offline) para testar seus jogos em segundos.
           </p>
           <button
@@ -456,18 +456,18 @@ export function HistoricalSimulatorSection({
           </button>
         </div>
       ) : filteredGames.length === 0 ? (
-        <p className="text-xs sm:text-sm text-slate-500 py-4 text-center">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
           Nenhum jogo disponível nesta categoria.
         </p>
       ) : (
         <>
           {/* 4-col hairline KPI strip (always 2 cols on mobile) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200">
-            <div className="py-3 pr-3 sm:pr-4 border-b lg:border-b-0 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200 dark:border-slate-800">
+            <div className="py-3 pr-3 sm:pr-4 border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Testes executados
               </div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                 {(filteredGames.length * activeDraws.length).toLocaleString('pt-BR')}
               </div>
               <div className="text-[11px] text-slate-400 tabular-nums">
@@ -476,13 +476,13 @@ export function HistoricalSimulatorSection({
               </div>
             </div>
 
-            <div className="py-3 pl-3 sm:pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+            <div className="py-3 pl-3 sm:pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Total premiado
               </div>
               <div
                 className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold ${
-                  totals.premiados > 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                  totals.premiados > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                 }`}
               >
                 {totals.premiados.toLocaleString('pt-BR')}×
@@ -492,16 +492,16 @@ export function HistoricalSimulatorSection({
               </div>
             </div>
 
-            <div className="py-3 pr-3 sm:pr-4 lg:px-4 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+            <div className="py-3 pr-3 sm:pr-4 lg:px-4 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Extremos atingidos
               </div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
-                <span className={totals.menor === 0 ? 'text-[#1D4ED8]' : ''}>
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
+                <span className={totals.menor === 0 ? 'text-[#1D4ED8] dark:text-blue-400' : ''}>
                   {totals.menor}
                 </span>
                 <span className="text-slate-300 font-normal"> a </span>
-                <span className={totals.melhor >= 15 ? 'text-[#15803D]' : ''}>
+                <span className={totals.melhor >= 15 ? 'text-[#15803D] dark:text-emerald-400' : ''}>
                   {totals.melhor}
                 </span>{' '}
                 <span className="text-xs font-normal text-slate-400">pts</span>
@@ -510,16 +510,16 @@ export function HistoricalSimulatorSection({
             </div>
 
             <div className="py-3 pl-3 sm:pl-4 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 {showFinancial ? 'Saldo estimado' : 'Custo simulado'}
               </div>
               <div
                 className={`mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold truncate ${
                   showFinancial
                     ? totals.balance >= 0
-                      ? 'text-[#15803D]'
-                      : 'text-red-700'
-                    : 'text-[#141923]'
+                      ? 'text-[#15803D] dark:text-emerald-400'
+                      : 'text-red-700 dark:text-rose-300'
+                    : 'text-[#141923] dark:text-slate-100'
                 }`}
               >
                 {showFinancial
@@ -535,13 +535,13 @@ export function HistoricalSimulatorSection({
           </div>
 
           {/* Full per-tier backtest table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-w-full">
             <table className="w-full text-xs text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 font-medium">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium">
                   <th className="py-2 pr-3">Jogo</th>
                   <th className="py-2 px-2 text-right">Prem.</th>
-                  <th className="py-2 px-1.5 text-right font-mono text-[#1D4ED8]">0</th>
+                  <th className="py-2 px-1.5 text-right font-mono text-[#1D4ED8] dark:text-blue-400">0</th>
                   <th className="py-2 px-1.5 text-right font-mono">15</th>
                   <th className="py-2 px-1.5 text-right font-mono">16</th>
                   <th className="py-2 px-1.5 text-right font-mono">17</th>
@@ -552,14 +552,14 @@ export function HistoricalSimulatorSection({
                   <th className="py-2 pl-2 text-right">Média</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 tabular-nums font-mono">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums font-mono">
                 {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 pr-3 font-sans font-medium text-[#141923] max-w-[240px]">
+                  <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/80">
+                    <td className="py-2.5 pr-3 font-sans font-medium text-[#141923] dark:text-slate-100 max-w-[240px]">
                       <div className="flex items-baseline gap-1.5 min-w-0">
                         <span className="truncate">{row.titulo}</span>
                         {gameCountById.has(row.id) && (
-                          <span className="font-mono text-[11px] font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                          <span className="font-mono text-[11px] font-bold text-[#15803D] dark:text-emerald-400 whitespace-nowrap shrink-0">
                             {gameCountById.get(row.id)} nº
                           </span>
                         )}
@@ -567,7 +567,7 @@ export function HistoricalSimulatorSection({
                     </td>
                     <td
                       className={`py-2.5 px-2 text-right font-bold ${
-                        row.totalPremiados > 0 ? 'text-[#15803D]' : 'text-slate-400'
+                        row.totalPremiados > 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-400'
                       }`}
                     >
                       {row.totalPremiados}
@@ -575,7 +575,7 @@ export function HistoricalSimulatorSection({
                     <td
                       className={`py-2.5 px-1.5 text-right ${
                         row.faixas.zero > 0
-                          ? 'text-[#1D4ED8] font-bold'
+                          ? 'text-[#1D4ED8] dark:text-blue-400 font-bold'
                           : 'text-slate-400'
                       }`}
                     >
@@ -583,50 +583,50 @@ export function HistoricalSimulatorSection({
                     </td>
                     <td
                       className={`py-2.5 px-1.5 text-right ${
-                        row.faixas.p15 > 0 ? 'text-[#141923] font-semibold' : 'text-slate-400'
+                        row.faixas.p15 > 0 ? 'text-[#141923] dark:text-slate-100 font-semibold' : 'text-slate-400'
                       }`}
                     >
                       {row.faixas.p15}
                     </td>
                     <td
                       className={`py-2.5 px-1.5 text-right ${
-                        row.faixas.p16 > 0 ? 'text-[#141923] font-semibold' : 'text-slate-400'
+                        row.faixas.p16 > 0 ? 'text-[#141923] dark:text-slate-100 font-semibold' : 'text-slate-400'
                       }`}
                     >
                       {row.faixas.p16}
                     </td>
                     <td
                       className={`py-2.5 px-1.5 text-right ${
-                        row.faixas.p17 > 0 ? 'text-[#15803D] font-bold' : 'text-slate-400'
+                        row.faixas.p17 > 0 ? 'text-[#15803D] dark:text-emerald-400 font-bold' : 'text-slate-400'
                       }`}
                     >
                       {row.faixas.p17}
                     </td>
                     <td
                       className={`py-2.5 px-1.5 text-right ${
-                        row.faixas.p18 > 0 ? 'text-[#15803D] font-bold' : 'text-slate-400'
+                        row.faixas.p18 > 0 ? 'text-[#15803D] dark:text-emerald-400 font-bold' : 'text-slate-400'
                       }`}
                     >
                       {row.faixas.p18}
                     </td>
                     <td
                       className={`py-2.5 px-1.5 text-right ${
-                        row.faixas.p19 > 0 ? 'text-[#15803D] font-bold' : 'text-slate-400'
+                        row.faixas.p19 > 0 ? 'text-[#15803D] dark:text-emerald-400 font-bold' : 'text-slate-400'
                       }`}
                     >
                       {row.faixas.p19}
                     </td>
                     <td
                       className={`py-2.5 px-1.5 text-right ${
-                        row.faixas.p20 > 0 ? 'text-[#B04A00] font-extrabold' : 'text-slate-400'
+                        row.faixas.p20 > 0 ? 'text-[#B04A00] dark:text-orange-300 font-extrabold' : 'text-slate-400'
                       }`}
                     >
                       {row.faixas.p20}
                     </td>
-                    <td className="py-2.5 px-2 text-right text-slate-600">
+                    <td className="py-2.5 px-2 text-right text-slate-600 dark:text-slate-300">
                       {row.menorAcerto}/{row.melhorAcerto}
                     </td>
-                    <td className="py-2.5 pl-2 text-right text-slate-600">
+                    <td className="py-2.5 pl-2 text-right text-slate-600 dark:text-slate-300">
                       {row.mediaAcertos.toFixed(2).replace('.', ',')}
                     </td>
                   </tr>
@@ -634,12 +634,12 @@ export function HistoricalSimulatorSection({
               </tbody>
               {rows.length > 1 && (
                 <tfoot>
-                  <tr className="border-t-2 border-slate-200 font-mono font-bold text-[#141923] bg-slate-50/70">
+                  <tr className="border-t-2 border-slate-200 dark:border-slate-800 font-mono font-bold text-[#141923] dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800/60">
                     <td className="py-2.5 pr-3 font-sans">Total ({rows.length} jogos)</td>
-                    <td className="py-2.5 px-2 text-right text-[#15803D]">
+                    <td className="py-2.5 px-2 text-right text-[#15803D] dark:text-emerald-400">
                       {totals.premiados}
                     </td>
-                    <td className="py-2.5 px-1.5 text-right text-[#1D4ED8]">
+                    <td className="py-2.5 px-1.5 text-right text-[#1D4ED8] dark:text-blue-400">
                       {totals.zero}
                     </td>
                     <td className="py-2.5 px-1.5 text-right">{totals.p15}</td>

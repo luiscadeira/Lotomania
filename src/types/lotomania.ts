@@ -1,14 +1,18 @@
 export type GradeMode = 2 | 3 | 4 | 5;
 
+export type LotteryModality = 'lotomania' | 'lotofacil' | 'megasena';
+
+export type ActiveModule = 'home' | LotteryModality;
+
 export type TabId =
   | 'volante'
   | 'fechamento'
   | 'analisador'
-  | 'pontos19'
-  | 'conferidor'
-  | 'salvos'
   | 'alternativa'
-  | 'zeropontos';
+  | 'pontos19'
+  | 'zeropontos'
+  | 'conferidor'
+  | 'salvos';
 
 export type VolanteBrushMode = 'normal' | 'fixar' | 'excluir';
 
@@ -219,6 +223,7 @@ export interface BolaoParticipant {
 export interface BolaoRecord {
   id: string;
   titulo: string;
+  modalidade?: LotteryModality;
   concurso: string;
   data: string;
   jogosCount: number;

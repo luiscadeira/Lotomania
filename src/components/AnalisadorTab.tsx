@@ -503,9 +503,9 @@ export function AnalisadorTab({
       const range = Math.max(1, analysis.maxFreq - analysis.minFreq);
       const ratio = (stat.freq - analysis.minFreq) / range;
       if (ratio >= 0.78) return 'bg-[#EA6A00] text-white border-[#C95800]';
-      if (ratio >= 0.56) return 'bg-[#FDBA74] text-[#431407] border-[#FB923C]';
-      if (ratio >= 0.34) return 'bg-[#FFF4EB] text-[#7C2D00] border-[#FED7AA]';
-      if (ratio >= 0.16) return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]';
+      if (ratio >= 0.56) return 'bg-[#FDBA74] dark:bg-orange-800/80 text-[#431407] dark:text-orange-100 border-[#FB923C] dark:border-orange-600';
+      if (ratio >= 0.34) return 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#7C2D00] dark:text-orange-200 border-[#FED7AA] dark:border-orange-800/70';
+      if (ratio >= 0.16) return 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1E40AF] dark:text-blue-300 border-[#BFDBFE] dark:border-blue-800/70';
       return 'bg-[#1D4ED8] text-white border-[#1E40AF]';
     }
 
@@ -513,18 +513,18 @@ export function AnalisadorTab({
       const maxA = Math.max(1, analysis.maxAtrasoAtual);
       const ratio = stat.atraso / maxA;
       if (stat.atraso === 0) {
-        return 'bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]';
+        return 'bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-400 border-[#86EFAC] dark:border-emerald-700/70';
       }
       if (ratio >= 0.7) return 'bg-[#9A3412] text-white border-[#7C2D12]';
-      if (ratio >= 0.42) return 'bg-[#FDBA74] text-[#431407] border-[#FB923C]';
-      return 'bg-white text-slate-700 border-slate-200';
+      if (ratio >= 0.42) return 'bg-[#FDBA74] dark:bg-orange-800/80 text-[#431407] dark:text-orange-100 border-[#FB923C] dark:border-orange-600';
+      return 'bg-white dark:bg-[#131924] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800';
     }
 
     // gridView === 'zero' (target 0 points)
     if (stat.zeroScore >= 75) return 'bg-[#1D4ED8] text-white border-[#1E40AF]';
-    if (stat.zeroScore >= 56) return 'bg-[#93C5FD] text-[#1E3A8A] border-[#60A5FA]';
-    if (stat.zeroScore >= 38) return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]';
-    return 'bg-slate-50 text-slate-400 border-slate-200';
+    if (stat.zeroScore >= 56) return 'bg-[#93C5FD] dark:bg-blue-800/80 text-[#1E3A8A] dark:text-blue-100 border-[#60A5FA] dark:border-blue-600';
+    if (stat.zeroScore >= 38) return 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1E40AF] dark:text-blue-300 border-[#BFDBFE] dark:border-blue-800/70';
+    return 'bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200 dark:border-slate-800';
   }
 
   function getCellVisualClass(n: number): { bg: string; sub: string } {
@@ -553,7 +553,7 @@ export function AnalisadorTab({
       }
       if (inDraw) {
         return {
-          bg: 'bg-[#DCFCE7] text-[#14532D] border-[#22C55E]',
+          bg: 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#14532D] dark:text-emerald-200 border-[#22C55E]',
           sub,
         };
       }
@@ -565,7 +565,7 @@ export function AnalisadorTab({
           sub,
         };
       }
-      return { bg: 'bg-slate-50 text-slate-400 border-slate-200/80', sub };
+      return { bg: 'bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200/80 dark:border-slate-800/80', sub };
     }
 
     // Only game selected (50 numbers)
@@ -578,7 +578,7 @@ export function AnalisadorTab({
           sub,
         };
       }
-      return { bg: 'bg-slate-50 text-slate-400 border-slate-200/80', sub };
+      return { bg: 'bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200/80 dark:border-slate-800/80', sub };
     }
 
     // Contest selected (including "Último concurso"): keep its 20 numbers in vivid green
@@ -587,8 +587,8 @@ export function AnalisadorTab({
       if (hasGroupFilter && !inGroup) {
         return {
           bg: inDraw
-            ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] opacity-60'
-            : 'bg-slate-50 text-slate-300 border-slate-200/60',
+            ? 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 border-[#86EFAC] dark:border-emerald-700/70 opacity-60'
+            : 'bg-slate-50 dark:bg-slate-800/70 text-slate-300 border-slate-200/60 dark:border-slate-800/60',
           sub,
         };
       }
@@ -603,7 +603,7 @@ export function AnalisadorTab({
 
     // Group highlight active (quadrant, row, or final)
     if (hasGroupFilter && !inGroup) {
-      return { bg: 'bg-slate-50 text-slate-300 border-slate-200/60', sub };
+      return { bg: 'bg-slate-50 dark:bg-slate-800/70 text-slate-300 border-slate-200/60 dark:border-slate-800/60', sub };
     }
 
     // Base heatmap coloring
@@ -628,20 +628,20 @@ export function AnalisadorTab({
       {/* TOP CONTROL BAR + WINDOW KPI STRIP */}
       <section
         aria-labelledby="analisador-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h1
               id="analisador-heading"
-              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Analisador de concursos
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {effectiveAllDraws.length > 0 ? (
                 <>
-                  Analisando <strong className="text-[#141923]">{analysis.drawCount.toLocaleString('pt-BR')}</strong>{' '}
+                  Analisando <strong className="text-[#141923] dark:text-slate-100">{analysis.drawCount.toLocaleString('pt-BR')}</strong>{' '}
                   de {effectiveAllDraws.length.toLocaleString('pt-BR')} concursos
                   {analysis.firstConcurso !== null && analysis.lastConcurso !== null && (
                     <>
@@ -669,7 +669,7 @@ export function AnalisadorTab({
             type="button"
             disabled={isLoading || !isOnline}
             onClick={() => void fetchHistory(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -681,15 +681,15 @@ export function AnalisadorTab({
         </div>
 
         {/* Window Selector: 10, 20, 30, 40, 50, 100, Todos */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               Últimos concursos:
             </span>
             <div
               role="radiogroup"
               aria-label="Quantidade de concursos para análise"
-              className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full"
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto max-w-full"
             >
               {ANALYSIS_WINDOWS.map((opt) => {
                 const active = windowSize === opt.value;
@@ -706,7 +706,7 @@ export function AnalisadorTab({
                     className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       active
                         ? 'bg-[#EA6A00] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-[#141923]'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -717,7 +717,7 @@ export function AnalisadorTab({
           </div>
 
           {!isOnline ? (
-            <span className="inline-flex items-center gap-1 text-xs text-[#92400E]">
+            <span className="inline-flex items-center gap-1 text-xs text-[#92400E] dark:text-amber-300">
               <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
               Modo offline
             </span>
@@ -731,7 +731,7 @@ export function AnalisadorTab({
         </div>
 
         {loadError && (
-          <p role="alert" className="mt-3 text-xs font-medium text-[#B45309]">
+          <p role="alert" className="mt-3 text-xs font-medium text-[#B45309] dark:text-amber-400">
             {loadError}
           </p>
         )}
@@ -739,11 +739,11 @@ export function AnalisadorTab({
         {/* 4-column KPI strip (2 columns on mobile, 4 on desktop) */}
         {analysis.drawCount > 0 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 pt-1">
-            <div className="py-3 pr-3 sm:pr-4 border-b lg:border-b-0 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+            <div className="py-3 pr-3 sm:pr-4 border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Pares / Ímpares (média)
               </div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                 {analysis.avgPares.toFixed(1).replace('.', ',')}{' '}
                 <span className="text-slate-300 font-normal">/</span>{' '}
                 {analysis.avgImpares.toFixed(1).replace('.', ',')}
@@ -751,11 +751,11 @@ export function AnalisadorTab({
               <div className="text-[11px] text-slate-400">por sorteio (20 nº)</div>
             </div>
 
-            <div className="py-3 pl-3 sm:pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+            <div className="py-3 pl-3 sm:pl-4 lg:px-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Baixas / Altas (média)
               </div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                 {analysis.avgBaixas.toFixed(1).replace('.', ',')}{' '}
                 <span className="text-slate-300 font-normal">/</span>{' '}
                 {analysis.avgAltas.toFixed(1).replace('.', ',')}
@@ -763,11 +763,11 @@ export function AnalisadorTab({
               <div className="text-[11px] text-slate-400">00–49 / 50–99</div>
             </div>
 
-            <div className="py-3 pr-3 sm:pr-4 lg:px-4 border-r border-slate-200 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+            <div className="py-3 pr-3 sm:pr-4 lg:px-4 border-r border-slate-200 dark:border-slate-800 min-w-0">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Moldura / Miolo
               </div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                 {analysis.avgMoldura.toFixed(1).replace('.', ',')}{' '}
                 <span className="text-slate-300 font-normal">/</span>{' '}
                 {analysis.avgMiolo.toFixed(1).replace('.', ',')}
@@ -778,10 +778,10 @@ export function AnalisadorTab({
             </div>
 
             <div className="py-3 pl-3 sm:pl-4 min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500">
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 Repetidas / Primos
               </div>
-              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+              <div className="mt-0.5 font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                 {analysis.avgRepetidas !== null
                   ? analysis.avgRepetidas.toFixed(1).replace('.', ',')
                   : '—'}{' '}
@@ -798,24 +798,24 @@ export function AnalisadorTab({
 
       {/* LOADING / EMPTY GUARD */}
       {isLoading && effectiveAllDraws.length === 0 ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+        <section className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
           <Loader2
-            className="h-6 w-6 animate-spin text-[#EA6A00] mx-auto"
+            className="h-6 w-6 animate-spin text-[#EA6A00] dark:text-orange-400 mx-auto"
             aria-hidden="true"
           />
-          <p className="mt-3 text-sm font-semibold text-[#141923]">
+          <p className="mt-3 text-sm font-semibold text-[#141923] dark:text-slate-100">
             Carregando todos os concursos oficiais da Lotomania…
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Os dados ficam salvos em cache no navegador para uso rápido e offline.
           </p>
         </section>
       ) : effectiveAllDraws.length === 0 ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-10 text-center">
-          <h2 className="text-base font-bold text-[#141923]">
+        <section className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center">
+          <h2 className="text-base font-bold text-[#141923] dark:text-slate-100">
             Nenhum concurso carregado ainda
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             Conecte-se à internet e clique em &ldquo;Carregar histórico oficial&rdquo; para analisar todos os concursos da Lotomania.
           </p>
           <button
@@ -837,12 +837,12 @@ export function AnalisadorTab({
             {/* LEFT: 10×10 HEATMAP & OVERLAY VIEWER */}
             <section
               aria-labelledby="grade-analise-heading"
-              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6"
+              className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <h2
                   id="grade-analise-heading"
-                  className="text-base sm:text-lg font-bold text-[#141923]"
+                  className="text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100"
                 >
                   Grade das dezenas (00–99)
                 </h2>
@@ -852,7 +852,7 @@ export function AnalisadorTab({
                   <div
                     role="radiogroup"
                     aria-label="Modo de visualização da grade"
-                    className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+                    className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
                   >
                     <button
                       type="button"
@@ -862,7 +862,7 @@ export function AnalisadorTab({
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'freq'
                           ? 'bg-[#EA6A00] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-[#B04A00]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#B04A00]'
                       }`}
                     >
                       <Flame className="h-3 w-3" aria-hidden="true" />
@@ -876,7 +876,7 @@ export function AnalisadorTab({
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'atraso'
                           ? 'bg-[#9A3412] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-[#9A3412]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#9A3412]'
                       }`}
                     >
                       <Clock className="h-3 w-3" aria-hidden="true" />
@@ -890,7 +890,7 @@ export function AnalisadorTab({
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'zero'
                           ? 'bg-[#1D4ED8] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-[#1D4ED8]'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#1D4ED8]'
                       }`}
                     >
                       <Target className="h-3 w-3" aria-hidden="true" />
@@ -920,7 +920,7 @@ export function AnalisadorTab({
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-[#15803D] ${
                       isLatestDrawSelected
                         ? 'bg-[#15803D] border-[#166534] text-white shadow-2xs hover:bg-[#166534]'
-                        : 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
+                        : 'bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#86EFAC] dark:border-emerald-700/70 text-[#15803D] dark:text-emerald-400 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50'
                     }`}
                   >
                     {!latestDraw && isLoading ? (
@@ -935,7 +935,7 @@ export function AnalisadorTab({
                   <div
                     role="radiogroup"
                     aria-label="Divisão de quadrantes na grade"
-                    className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+                    className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
                   >
                     {GRADE_OPTIONS.map((opt) => (
                       <button
@@ -946,8 +946,8 @@ export function AnalisadorTab({
                         onClick={() => setGradeMode(opt.mode)}
                         className={`px-1.5 py-1 text-[11px] font-mono font-semibold rounded-md ${
                           gradeMode === opt.mode
-                            ? 'bg-white text-[#141923] shadow-2xs'
-                            : 'text-slate-500 hover:text-[#141923]'
+                            ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white'
                         }`}
                       >
                         {opt.mode}×{opt.mode}
@@ -959,16 +959,16 @@ export function AnalisadorTab({
 
               {/* Active Overlay Readout (Contest and/or Game and/or Group) */}
               {(selectedDraw || selectedGame || highlightedGroupLabel) && (
-                <div className="mt-3 p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs">
+                <div className="mt-3 p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-1.5 text-xs">
                   {selectedDraw && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[#14532D] font-semibold truncate">
+                      <span className="text-[#14532D] dark:text-emerald-200 font-semibold truncate">
                         Concurso {selectedDraw.concurso} ({selectedDraw.data}) · 20 dezenas
                         {selectedDrawRepeat && (
-                          <span className="font-mono tabular-nums font-normal text-slate-600">
+                          <span className="font-mono tabular-nums font-normal text-slate-600 dark:text-slate-300">
                             {' '}
                             ·{' '}
-                            <strong className="text-[#15803D] font-semibold">
+                            <strong className="text-[#15803D] dark:text-emerald-400 font-semibold">
                               {selectedDrawRepeat.repeated.length} rep.
                             </strong>{' '}
                             do {selectedDrawRepeat.prev.concurso}
@@ -986,7 +986,7 @@ export function AnalisadorTab({
                                 `Repetidas ${selectedDrawRepeat.prev.concurso} × ${selectedDraw.concurso} (${selectedDrawRepeat.repeated.length} nº)`
                               );
                             }}
-                            className="text-[#15803D] font-semibold hover:underline underline-offset-2 whitespace-nowrap"
+                            className="text-[#15803D] dark:text-emerald-400 font-semibold hover:underline underline-offset-2 whitespace-nowrap"
                           >
                             Ver rep.
                           </button>
@@ -994,7 +994,7 @@ export function AnalisadorTab({
                         <button
                           type="button"
                           onClick={() => onSendDrawToConferidor(selectedDraw)}
-                          className="text-slate-600 hover:text-[#141923] underline underline-offset-2 whitespace-nowrap"
+                          className="text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 whitespace-nowrap"
                         >
                           Conferir
                         </button>
@@ -1002,7 +1002,7 @@ export function AnalisadorTab({
                           type="button"
                           onClick={() => setSelectedDraw(null)}
                           aria-label="Remover concurso da grade"
-                          className="p-0.5 text-slate-400 hover:text-[#141923]"
+                          className="p-0.5 text-slate-400 hover:text-[#141923] dark:hover:text-white"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -1014,12 +1014,12 @@ export function AnalisadorTab({
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-semibold truncate ${
-                          selectedGame.isZeroTarget ? 'text-[#1D4ED8]' : 'text-[#B04A00]'
+                          selectedGame.isZeroTarget ? 'text-[#1D4ED8] dark:text-blue-400' : 'text-[#B04A00] dark:text-orange-300'
                         }`}
                       >
                         {selectedGame.titulo} · {selectedGame.nums.length} dezenas
                         {overlapHits !== null && (
-                          <span className="ml-1.5 font-mono tabular-nums text-[#15803D]">
+                          <span className="ml-1.5 font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
                             ({overlapHits} {overlapHits === 1 ? 'acerto' : 'acertos'}
                             {selectedGame.nums.length === BET_SIZE &&
                             (overlapHits === 0 || overlapHits >= 15)
@@ -1040,7 +1040,7 @@ export function AnalisadorTab({
                                 nota: `Analisador (${activeDraws.length} concursos)`,
                               })
                             }
-                            className="inline-flex items-center gap-0.5 font-semibold text-[#141923] hover:text-[#EA6A00] whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 font-semibold text-[#141923] dark:text-slate-100 hover:text-[#EA6A00] whitespace-nowrap"
                           >
                             Volante
                             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -1050,7 +1050,7 @@ export function AnalisadorTab({
                           type="button"
                           onClick={() => setSelectedGame(null)}
                           aria-label="Remover jogo da grade"
-                          className="p-0.5 text-slate-400 hover:text-[#141923]"
+                          className="p-0.5 text-slate-400 hover:text-[#141923] dark:hover:text-white"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -1060,13 +1060,13 @@ export function AnalisadorTab({
 
                   {highlightedGroupLabel && (
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#141923] truncate">
+                      <span className="font-semibold text-[#141923] dark:text-slate-100 truncate">
                         Destaque: {highlightedGroupLabel}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleHighlightGroup(null, null)}
-                        className="text-slate-500 hover:text-[#141923] underline underline-offset-2 shrink-0"
+                        className="text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white underline underline-offset-2 shrink-0"
                       >
                         Limpar
                       </button>
@@ -1076,15 +1076,15 @@ export function AnalisadorTab({
               )}
 
               {/* 10×10 GRID */}
-              <div className="mt-3 grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 rounded-lg border border-slate-300">
+              <div className="mt-3 grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 dark:bg-slate-700/75 rounded-lg border border-slate-300 dark:border-slate-700">
                 {Array.from({ length: TOTAL_NUMBERS }, (_, n) => {
                   const r = Math.floor(n / 10);
                   const c = n % 10;
                   const divR = borderEnds.has(c)
-                    ? 'border-r-[2.5px] border-r-slate-700'
+                    ? 'border-r-[2.5px] border-r-slate-700 dark:border-r-slate-500'
                     : '';
                   const divB = borderEnds.has(r)
-                    ? 'border-b-[2.5px] border-b-slate-700'
+                    ? 'border-b-[2.5px] border-b-slate-700 dark:border-b-slate-500'
                     : '';
                   const { bg, sub } = getCellVisualClass(n);
                   const isInspected = inspectedNum === n;
@@ -1114,7 +1114,7 @@ export function AnalisadorTab({
               </div>
 
               {/* Quiet legend */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
                 {selectedDrawSet && selectedGameSet ? (
                   <>
                     <span className="inline-flex items-center gap-1">
@@ -1122,7 +1122,7 @@ export function AnalisadorTab({
                       Acerto ({overlapHits})
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#DCFCE7] border border-[#22C55E]" />
+                      <span className="h-2.5 w-2.5 rounded-[2px] bg-[#DCFCE7] dark:bg-emerald-900/40 border border-[#22C55E]" />
                       Só no concurso
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -1146,7 +1146,7 @@ export function AnalisadorTab({
                 ) : (
                   <>
                     {selectedDraw && (
-                      <span className="inline-flex items-center gap-1 font-medium text-[#15803D]">
+                      <span className="inline-flex items-center gap-1 font-medium text-[#15803D] dark:text-emerald-400">
                         <span className="h-2.5 w-2.5 rounded-[2px] bg-[#15803D]" />
                         Conc. {selectedDraw.concurso} (20 nº)
                       </span>
@@ -1158,7 +1158,7 @@ export function AnalisadorTab({
                           Mais quente ({analysis.maxFreq}×)
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FFF4EB] border border-[#FED7AA]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FFF4EB] dark:bg-orange-950/35 border border-[#FED7AA] dark:border-orange-800/70" />
                           Intermediária
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -1174,7 +1174,7 @@ export function AnalisadorTab({
                         </span>
                         {!isLatestDrawSelected && (
                           <span className="inline-flex items-center gap-1">
-                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#F0FDF4] border border-[#86EFAC]" />
+                            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#F0FDF4] dark:bg-emerald-950/40 border border-[#86EFAC] dark:border-emerald-700/70" />
                             Saiu no último
                           </span>
                         )}
@@ -1193,10 +1193,10 @@ export function AnalisadorTab({
               </div>
 
               {/* Inspected number detail bar */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600 tabular-nums min-h-[20px]">
+              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-300 tabular-nums min-h-[20px]">
                 {inspectedStat ? (
                   <span>
-                    <strong className="font-mono text-[#141923]">
+                    <strong className="font-mono text-[#141923] dark:text-slate-100">
                       Dezena {formatNum(inspectedStat.num)}
                     </strong>
                     <span aria-hidden="true"> · </span>
@@ -1224,10 +1224,10 @@ export function AnalisadorTab({
               </div>
 
               {/* Quick 2-column Top 15 Hot vs Cold Ranking (always 2 cols) */}
-              <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-2">
-                <div className="pr-3 sm:pr-4 border-r border-slate-200 min-w-0">
+              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2">
+                <div className="pr-3 sm:pr-4 border-r border-slate-200 dark:border-slate-800 min-w-0">
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className="text-[11px] sm:text-xs font-bold text-[#B04A00] inline-flex items-center gap-1">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#B04A00] dark:text-orange-300 inline-flex items-center gap-1">
                       <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Top 15 quentes
                     </span>
@@ -1238,7 +1238,7 @@ export function AnalisadorTab({
                         key={s.num}
                         type="button"
                         onClick={() => setInspectedNum(s.num)}
-                        className="text-[#141923] hover:text-[#EA6A00]"
+                        className="text-[#141923] dark:text-slate-100 hover:text-[#EA6A00]"
                       >
                         <strong className="font-bold">{formatNum(s.num)}</strong>
                         <span className="text-slate-400 text-[10px]">({s.freq})</span>
@@ -1248,7 +1248,7 @@ export function AnalisadorTab({
                   <button
                     type="button"
                     onClick={() => handleSelectTop50('hot')}
-                    className="mt-2.5 text-[11px] font-semibold text-[#B04A00] hover:underline"
+                    className="mt-2.5 text-[11px] font-semibold text-[#B04A00] dark:text-orange-300 hover:underline"
                   >
                     Ver 50 mais quentes →
                   </button>
@@ -1256,7 +1256,7 @@ export function AnalisadorTab({
 
                 <div className="pl-3 sm:pl-4 min-w-0">
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className="text-[11px] sm:text-xs font-bold text-[#1D4ED8] inline-flex items-center gap-1">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#1D4ED8] dark:text-blue-400 inline-flex items-center gap-1">
                       <Snowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {gridView === 'atraso' ? 'Top 15 atrasadas' : 'Top 15 frias'}
                     </span>
@@ -1272,7 +1272,7 @@ export function AnalisadorTab({
                           key={s.num}
                           type="button"
                           onClick={() => setInspectedNum(s.num)}
-                          className="text-[#141923] hover:text-[#1D4ED8]"
+                          className="text-[#141923] dark:text-slate-100 hover:text-[#1D4ED8]"
                         >
                           <strong className="font-bold">{formatNum(s.num)}</strong>
                           <span className="text-slate-400 text-[10px]">
@@ -1284,7 +1284,7 @@ export function AnalisadorTab({
                   <button
                     type="button"
                     onClick={() => handleSelectTop50('cold')}
-                    className="mt-2.5 text-[11px] font-semibold text-[#1D4ED8] hover:underline"
+                    className="mt-2.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline"
                   >
                     Ver 50 mais frias →
                   </button>
@@ -1295,17 +1295,17 @@ export function AnalisadorTab({
             {/* RIGHT: CONTEST & GAME SELECTOR TO MAP ON GRID */}
             <section
               aria-labelledby="seletor-grade-heading"
-              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col"
+              className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 flex flex-col"
             >
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h2
                     id="seletor-grade-heading"
-                    className="text-base sm:text-lg font-bold text-[#141923]"
+                    className="text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100"
                   >
                     Visualizar na grade
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Selecione um concurso e/ou um jogo para ver onde caem as dezenas.
                   </p>
                 </div>
@@ -1314,7 +1314,7 @@ export function AnalisadorTab({
               <div
                 role="tablist"
                 aria-label="Tipo de item para plotar na grade"
-                className="grid grid-cols-2 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 mt-3"
+                className="grid grid-cols-2 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80 mt-3"
               >
                 <button
                   type="button"
@@ -1323,8 +1323,8 @@ export function AnalisadorTab({
                   onClick={() => setPickerTab('concursos')}
                   className={`py-1.5 text-xs font-semibold rounded-md transition-colors tabular-nums ${
                     pickerTab === 'concursos'
-                      ? 'bg-white text-[#141923] shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Concursos ({activeDraws.length})
@@ -1336,8 +1336,8 @@ export function AnalisadorTab({
                   onClick={() => setPickerTab('jogos')}
                   className={`py-1.5 text-xs font-semibold rounded-md transition-colors tabular-nums ${
                     pickerTab === 'jogos'
-                      ? 'bg-white text-[#141923] shadow-2xs'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Jogos ({selectableUserGames.length})
@@ -1356,13 +1356,13 @@ export function AnalisadorTab({
                       value={drawSearch}
                       onChange={(e) => setDrawSearch(e.target.value)}
                       placeholder="Filtrar concurso, data ou dezena (ex: 07)"
-                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-[#141923] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
                     />
                   </div>
 
-                  <div className="max-h-[470px] overflow-y-auto divide-y divide-slate-100 border-t border-slate-100 pr-1">
+                  <div className="max-h-[470px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800/80 pr-1">
                     {filteredDrawsList.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-slate-500">
+                      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                         Nenhum concurso encontrado neste filtro.
                       </p>
                     ) : (
@@ -1389,15 +1389,15 @@ export function AnalisadorTab({
                             aria-pressed={isSelected}
                             className={`w-full text-left py-2.5 px-2.5 transition-colors rounded-md ${
                               isSelected
-                                ? 'bg-[#F0FDF4] ring-1 ring-inset ring-[#15803D]/50'
-                                : 'hover:bg-slate-50'
+                                ? 'bg-[#F0FDF4] dark:bg-emerald-950/40 ring-1 ring-inset ring-[#15803D]/50'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-bold text-[#141923] font-mono tabular-nums">
+                              <span className="font-bold text-[#141923] dark:text-slate-100 font-mono tabular-nums">
                                 Conc. {draw.concurso}
                                 {draw.data && (
-                                  <span className="font-sans font-normal text-slate-500 ml-1.5">
+                                  <span className="font-sans font-normal text-slate-500 dark:text-slate-400 ml-1.5">
                                     {draw.data}
                                   </span>
                                 )}
@@ -1406,7 +1406,7 @@ export function AnalisadorTab({
                                 {hitsWithGame !== null ? (
                                   <strong
                                     className={
-                                      isPrizeHit ? 'text-[#15803D]' : 'text-slate-700'
+                                      isPrizeHit ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'
                                     }
                                   >
                                     {hitsWithGame} pts
@@ -1415,7 +1415,7 @@ export function AnalisadorTab({
                                   <span className="text-slate-400">
                                     {repInfo && (
                                       <span
-                                        className="text-[#15803D] font-semibold mr-1.5"
+                                        className="text-[#15803D] dark:text-emerald-400 font-semibold mr-1.5"
                                         title={`${repInfo.repeated.length} repetida(s) do concurso ${repInfo.prev.concurso}`}
                                       >
                                         {repInfo.repeated.length} rep.
@@ -1426,7 +1426,7 @@ export function AnalisadorTab({
                                 )}
                               </span>
                             </div>
-                            <div className="mt-1 font-mono tabular-nums text-[10.5px] text-slate-500 leading-snug truncate">
+                            <div className="mt-1 font-mono tabular-nums text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug truncate">
                               {formatGameList(draw.dezenas)}
                             </div>
                           </button>
@@ -1441,9 +1441,9 @@ export function AnalisadorTab({
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 max-h-[510px] overflow-y-auto divide-y divide-slate-100 border-t border-slate-100 pr-1">
+                <div className="mt-3 max-h-[510px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800/80 pr-1">
                   {selectableUserGames.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-slate-500">
+                    <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                       Gere jogos abaixo ou salve apostas para compará-las diretamente na grade.
                     </p>
                   ) : (
@@ -1460,21 +1460,21 @@ export function AnalisadorTab({
                           className={`w-full text-left py-2.5 px-2.5 transition-colors rounded-md ${
                             active
                               ? g.isZeroTarget
-                                ? 'bg-[#EFF6FF] ring-1 ring-inset ring-[#1D4ED8]/50'
-                                : 'bg-[#FFF4EB] ring-1 ring-inset ring-[#EA6A00]/60'
-                              : 'hover:bg-slate-50'
+                                ? 'bg-[#EFF6FF] dark:bg-blue-950/40 ring-1 ring-inset ring-[#1D4ED8]/50'
+                                : 'bg-[#FFF4EB] dark:bg-orange-950/35 ring-1 ring-inset ring-[#EA6A00]/60'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-xs">
                             <div className="flex items-baseline gap-1.5 min-w-0">
                               <span
                                 className={`font-bold truncate ${
-                                  g.isMirror ? 'text-[#1D4ED8]' : 'text-[#141923]'
+                                  g.isMirror ? 'text-[#1D4ED8] dark:text-blue-400' : 'text-[#141923] dark:text-slate-100'
                                 }`}
                               >
                                 {g.titulo}
                               </span>
-                              <span className="font-mono tabular-nums text-[11px] font-bold text-[#15803D] whitespace-nowrap shrink-0">
+                              <span className="font-mono tabular-nums text-[11px] font-bold text-[#15803D] dark:text-emerald-400 whitespace-nowrap shrink-0">
                                 {g.nums.length} nº
                               </span>
                             </div>
@@ -1482,11 +1482,11 @@ export function AnalisadorTab({
                               {active ? 'Na grade' : g.origemLabel}
                             </span>
                           </div>
-                          <div className="mt-1 text-[11px] text-slate-500 font-mono tabular-nums">
+                          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                             Méd. {g.perf.avgHits.toFixed(1).replace('.', ',')} · Mín.{' '}
                             {g.perf.minHits} · Máx. {g.perf.maxHits}
                             {g.perf.premiados > 0 && (
-                              <span className="text-[#15803D] font-semibold">
+                              <span className="text-[#15803D] dark:text-emerald-400 font-semibold">
                                 {' '}
                                 · {g.perf.premiados} prem.
                               </span>
@@ -1549,19 +1549,19 @@ export function AnalisadorTab({
           {/* SMART PATTERN GENERATOR */}
           <section
             aria-labelledby="gerador-inteligente-heading"
-            className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+            className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <h2
                   id="gerador-inteligente-heading"
-                  className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+                  className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
                 >
                   Gerador inteligente por padrões
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                   Cria jogos ponderados pelos últimos {analysis.drawCount.toLocaleString('pt-BR')}{' '}
-                  concursos — para buscar alta pontuação ou <strong className="text-[#141923]">0 pontos</strong>.
+                  concursos — para buscar alta pontuação ou <strong className="text-[#141923] dark:text-slate-100">0 pontos</strong>.
                 </p>
               </div>
               <span className="text-xs text-slate-400">
@@ -1588,26 +1588,26 @@ export function AnalisadorTab({
                     className={`text-left p-3 sm:p-3.5 rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-[#EA6A00] ${
                       active
                         ? isZero
-                          ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#141923]'
-                          : 'bg-[#FFF4EB] border-[#EA6A00] text-[#141923]'
-                        : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-white hover:border-slate-300'
+                          ? 'bg-[#EFF6FF] dark:bg-blue-950/40 border-[#1D4ED8] text-[#141923] dark:text-slate-100'
+                          : 'bg-[#FFF4EB] dark:bg-orange-950/35 border-[#EA6A00] text-[#141923] dark:text-slate-100'
+                        : 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
-                    <div className="text-[11px] font-medium text-slate-500">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       {st.objetivoLabel}
                     </div>
                     <div
                       className={`font-display text-xs sm:text-sm font-bold mt-0.5 ${
                         active
                           ? isZero
-                            ? 'text-[#1D4ED8]'
-                            : 'text-[#B04A00]'
-                          : 'text-[#141923]'
+                            ? 'text-[#1D4ED8] dark:text-blue-400'
+                            : 'text-[#B04A00] dark:text-orange-300'
+                          : 'text-[#141923] dark:text-slate-100'
                       }`}
                     >
                       {st.label}
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1 leading-snug hidden sm:block">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug hidden sm:block">
                       {st.descricao}
                     </p>
                   </button>
@@ -1615,7 +1615,7 @@ export function AnalisadorTab({
               })}
             </div>
 
-            <p className="text-xs text-slate-600 sm:hidden leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-300 sm:hidden leading-relaxed">
               {currentStrategy.descricao}
             </p>
 
@@ -1629,10 +1629,10 @@ export function AnalisadorTab({
             {/* Controls bar */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <div className="inline-flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-600">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   {strategyId === 'zero-espelho' ? 'Pares:' : 'Jogos:'}
                 </span>
-                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80">
+                <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80">
                   {[1, 3, 5, 6].map((qty) => (
                     <button
                       key={qty}
@@ -1640,8 +1640,8 @@ export function AnalisadorTab({
                       onClick={() => setGenCount(qty)}
                       className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-md tabular-nums ${
                         genCount === qty
-                          ? 'bg-white text-[#141923] shadow-2xs'
-                          : 'text-slate-600 hover:text-[#141923]'
+                          ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                       }`}
                     >
                       {qty}
@@ -1650,7 +1650,7 @@ export function AnalisadorTab({
                 </div>
               </div>
 
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 select-none">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200 select-none">
                 <input
                   type="checkbox"
                   checked={avoidLatestDraw}
@@ -1661,7 +1661,7 @@ export function AnalisadorTab({
               </label>
 
               {hasLocks && (
-                <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 select-none">
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200 select-none">
                   <input
                     type="checkbox"
                     checked={useVolanteLocks}
@@ -1688,9 +1688,9 @@ export function AnalisadorTab({
 
             {/* Generated Pattern Games */}
             {generatedGames.length > 0 && (
-              <div className="pt-5 border-t border-slate-200 space-y-4">
+              <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#141923] tabular-nums">
+                  <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100 tabular-nums">
                     Sugestões geradas ({generatedGames.length}) · Toque em &ldquo;Grade&rdquo; para visualizar
                   </h3>
                   <div className="flex items-center gap-2">
@@ -1706,7 +1706,7 @@ export function AnalisadorTab({
                           }))
                         )
                       }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] border border-[#FED7AA] rounded-md whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FED7AA] dark:border-orange-800/70 rounded-md whitespace-nowrap shrink-0"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
                       Salvar todos
@@ -1714,7 +1714,7 @@ export function AnalisadorTab({
                     <button
                       type="button"
                       onClick={() => setGeneratedGames([])}
-                      className="text-xs text-slate-500 hover:text-[#141923]"
+                      className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white"
                     >
                       Limpar
                     </button>
@@ -1727,24 +1727,24 @@ export function AnalisadorTab({
                     return (
                       <article
                         key={g.id}
-                        className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0"
+                        className="pt-4 border-t border-slate-200 dark:border-slate-800 first:border-t-0 first:pt-0 lg:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:pt-0"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                           <div className="min-w-0">
                             <h4
                               className={`text-sm font-bold truncate ${
-                                g.isZeroTarget ? 'text-[#1D4ED8]' : 'text-[#141923]'
+                                g.isZeroTarget ? 'text-[#1D4ED8] dark:text-blue-400' : 'text-[#141923] dark:text-slate-100'
                               }`}
                             >
                               {g.titulo}
                             </h4>
-                            <p className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
                               Méd. {g.perf.avgHits.toFixed(2).replace('.', ',')} pts
                               <span aria-hidden="true"> · </span>
                               Mín.{' '}
                               <strong
                                 className={
-                                  g.perf.minHits === 0 ? 'text-[#15803D]' : 'text-[#141923]'
+                                  g.perf.minHits === 0 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                                 }
                               >
                                 {g.perf.minHits}
@@ -1753,7 +1753,7 @@ export function AnalisadorTab({
                               Máx.{' '}
                               <strong
                                 className={
-                                  g.perf.maxHits >= 15 ? 'text-[#15803D]' : 'text-[#141923]'
+                                  g.perf.maxHits >= 15 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                                 }
                               >
                                 {g.perf.maxHits}
@@ -1761,7 +1761,7 @@ export function AnalisadorTab({
                               {g.perf.premiados > 0 && (
                                 <>
                                   <span aria-hidden="true"> · </span>
-                                  <span className="text-[#15803D] font-semibold">
+                                  <span className="text-[#15803D] dark:text-emerald-400 font-semibold">
                                     {g.perf.premiados} prem.
                                   </span>
                                 </>
@@ -1769,7 +1769,7 @@ export function AnalisadorTab({
                               {generatorFilters.enabled && !g.matchedFilters && (
                                 <>
                                   <span aria-hidden="true"> · </span>
-                                  <span className="text-[#B45309] font-sans font-medium">
+                                  <span className="text-[#B45309] dark:text-amber-400 font-sans font-medium">
                                     aprox. do filtro
                                   </span>
                                 </>
@@ -1801,7 +1801,7 @@ export function AnalisadorTab({
                               className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                                 isPlotted
                                   ? 'bg-[#141923] text-white'
-                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                               }`}
                             >
                               <Eye className="h-3 w-3" aria-hidden="true" />
@@ -1823,7 +1823,7 @@ export function AnalisadorTab({
                               }
                               title="Guia linha por linha para preencher o volante"
                               aria-label={`Preencher volante de ${g.titulo}`}
-                              className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
+                              className="p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
                             >
                               <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -1836,7 +1836,7 @@ export function AnalisadorTab({
                                   nota: `Analisador (${activeDraws.length} conc.)`,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md whitespace-nowrap shrink-0"
                             >
                               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                               Volante
@@ -1846,7 +1846,7 @@ export function AnalisadorTab({
                               onClick={() =>
                                 onCopyText(formatGameList(g.nums), `${g.titulo} copiado.`)
                               }
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md whitespace-nowrap shrink-0"
                             >
                               <Copy className="h-3 w-3" aria-hidden="true" />
                               Copiar
@@ -1861,7 +1861,7 @@ export function AnalisadorTab({
                                 )
                               }
                               aria-label={`Salvar ${g.titulo}`}
-                              className="p-1.5 text-[#B04A00] bg-[#FFF4EB] hover:bg-[#FFEDD5] rounded-md"
+                              className="p-1.5 text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 rounded-md"
                             >
                               <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>

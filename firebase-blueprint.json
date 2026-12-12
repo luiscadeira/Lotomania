@@ -5,7 +5,7 @@
       "description": "User saved Lotomania game with numbers and origin",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "maxLength": 128 },
         "titulo": { "type": "string", "maxLength": 120 },
         "nums": { "type": "array" },
@@ -15,14 +15,48 @@
       },
       "required": ["id", "userId", "titulo", "nums", "origem", "createdAt"]
     },
-    "Bolao": {
-      "title": "Bolao Record",
-      "description": "User bolao record with participants and share info",
+    "LotofacilSavedGame": {
+      "title": "Lotofacil Saved Game",
+      "description": "User saved Lotofacil or Lotinha game (15 to 23 numbers)",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "maxLength": 128 },
         "titulo": { "type": "string", "maxLength": 120 },
+        "nums": { "type": "array" },
+        "stake": { "type": "number" },
+        "origin": { "type": "string", "enum": ["lotinha", "desdobramento", "surpresinha", "manual"] },
+        "nota": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "userId", "titulo", "nums", "stake", "createdAt"]
+    },
+    "MegaSenaSavedGame": {
+      "title": "Mega-Sena Saved Game",
+      "description": "User saved Mega-Sena official (6-20) or Alternativa (7-45) game",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "titulo": { "type": "string", "maxLength": 120 },
+        "nums": { "type": "array" },
+        "stake": { "type": "number" },
+        "kind": { "type": "string", "enum": ["oficial", "alternativa"] },
+        "origin": { "type": "string", "enum": ["manual", "equilibrado", "surpresinha", "fechamento"] },
+        "nota": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "userId", "titulo", "nums", "stake", "kind", "createdAt"]
+    },
+    "Bolao": {
+      "title": "Bolao Record",
+      "description": "User bolao record with participants, modality, and share info",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "titulo": { "type": "string", "maxLength": 120 },
+        "modalidade": { "type": "string", "enum": ["lotomania", "lotofacil", "megasena"] },
         "concurso": { "type": "string", "maxLength": 40 },
         "data": { "type": "string", "maxLength": 40 },
         "jogosCount": { "type": "number" },
@@ -40,7 +74,7 @@
       "description": "Saved official, manual, or simulated draw record",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "maxLength": 128 },
         "concurso": { "type": "number" },
         "label": { "type": "string", "maxLength": 80 },
@@ -59,7 +93,15 @@
   "firestore": {
     "/users/{userId}/savedGames/{gameId}": {
       "schema": "SavedGame",
-      "description": "User saved lottery games collection"
+      "description": "User saved Lotomania games collection"
+    },
+    "/users/{userId}/lotofacilGames/{gameId}": {
+      "schema": "LotofacilSavedGame",
+      "description": "User saved Lotofacil and Lotinha games collection"
+    },
+    "/users/{userId}/megaSenaGames/{gameId}": {
+      "schema": "MegaSenaSavedGame",
+      "description": "User saved Mega-Sena official and Alternativa games collection"
     },
     "/users/{userId}/boloes/{bolaoId}": {
       "schema": "Bolao",

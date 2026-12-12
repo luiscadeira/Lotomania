@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -10,6 +11,11 @@
   --color-loto-ink: #b04a00;
   --color-loto-soft: #fff4eb;
   --color-loto-tint: #fed7aa;
+
+  --color-megasena: #009e4c;
+  --color-megasena-hover: #00823e;
+  --color-lotofacil: #7e22ce;
+  --color-lotofacil-hover: #6b21a8;
 
   --color-mirror: #1d4ed8;
   --color-mirror-hover: #1e40af;
@@ -23,6 +29,11 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   h1,

@@ -29,7 +29,7 @@ export function PWAInstallButton({ onInstalled }: PWAInstallButtonProps) {
       <button
         type="button"
         onClick={handleInstallClick}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-300 hover:border-[#EA6A00] hover:text-[#B04A00] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00]"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-300 dark:border-slate-700 hover:border-[#EA6A00] hover:text-[#B04A00] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#EA6A00]"
       >
         {isInstallable ? (
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -48,13 +48,13 @@ export function PWAInstallButton({ onInstalled }: PWAInstallButtonProps) {
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl bg-white p-6 border border-slate-200 shadow-xl text-left"
+            className="w-full max-w-sm rounded-xl bg-white dark:bg-[#131924] p-6 border border-slate-200 dark:border-slate-800 shadow-xl text-left"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <h2
                 id="pwa-guide-title"
-                className="text-base font-bold text-[#141923]"
+                className="text-base font-bold text-[#141923] dark:text-slate-100"
               >
                 {isIOS
                   ? 'Instalar no iPhone ou iPad'
@@ -64,40 +64,40 @@ export function PWAInstallButton({ onInstalled }: PWAInstallButtonProps) {
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Fechar instruções"
-                className="p-1 text-slate-400 hover:text-[#141923] rounded-md"
+                className="p-1 text-slate-400 hover:text-[#141923] dark:hover:text-white rounded-md"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             {isIOS ? (
-              <ol className="mt-3 space-y-2 text-sm text-slate-600 list-decimal list-inside leading-relaxed">
+              <ol className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300 list-decimal list-inside leading-relaxed">
                 <li>
-                  Toque no botão <strong className="text-[#141923]">Compartilhar</strong>{' '}
-                  <Share className="inline h-3.5 w-3.5 -mt-0.5 text-slate-700" aria-hidden="true" />{' '}
+                  Toque no botão <strong className="text-[#141923] dark:text-slate-100">Compartilhar</strong>{' '}
+                  <Share className="inline h-3.5 w-3.5 -mt-0.5 text-slate-700 dark:text-slate-200" aria-hidden="true" />{' '}
                   na barra do Safari.
                 </li>
                 <li>
                   Role para baixo e toque em{' '}
-                  <strong className="text-[#141923]">Adicionar à Tela de Início</strong>.
+                  <strong className="text-[#141923] dark:text-slate-100">Adicionar à Tela de Início</strong>.
                 </li>
                 <li>
-                  Confirme tocando em <strong className="text-[#141923]">Adicionar</strong>.
+                  Confirme tocando em <strong className="text-[#141923] dark:text-slate-100">Adicionar</strong>.
                 </li>
               </ol>
             ) : (
-              <ol className="mt-3 space-y-2 text-sm text-slate-600 list-decimal list-inside leading-relaxed">
+              <ol className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300 list-decimal list-inside leading-relaxed">
                 <li>
                   Abra o menu do navegador (ícone de três pontos ou ícone de instalação na barra de endereços).
                 </li>
                 <li>
-                  Selecione <strong className="text-[#141923]">Instalar aplicativo</strong> ou{' '}
-                  <strong className="text-[#141923]">Adicionar à tela inicial</strong>.
+                  Selecione <strong className="text-[#141923] dark:text-slate-100">Instalar aplicativo</strong> ou{' '}
+                  <strong className="text-[#141923] dark:text-slate-100">Adicionar à tela inicial</strong>.
                 </li>
               </ol>
             )}
 
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
               Depois de instalado, o gerador, os fechamentos, seus jogos salvos e o conferidor funcionam mesmo sem internet.
             </p>
 

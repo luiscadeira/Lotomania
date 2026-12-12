@@ -816,30 +816,30 @@ export function Pontos19Tab({
   function getUnselectedTone(n: number): string {
     const item = rankedByNum[n];
     if (showLatestDraw && latestDrawSet.has(n)) {
-      return 'bg-[#DCFCE7] text-[#166534] border-[#4ADE80] hover:bg-[#BBF7D0]';
+      return 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 border-[#4ADE80] hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60';
     }
     if (heatMetric === 'combinado') {
       if (item.combinedScore >= 70)
-        return 'bg-[#FFF4EB] text-[#9A3412] border-[#FED7AA] hover:border-[#EA6A00]';
+        return 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#9A3412] dark:text-orange-300 border-[#FED7AA] dark:border-orange-800/70 hover:border-[#EA6A00]';
       if (item.combinedScore <= 30)
-        return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:border-[#60A5FA]';
-      return 'bg-white text-slate-600 border-slate-200 hover:border-slate-400';
+        return 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1E40AF] dark:text-blue-300 border-[#BFDBFE] dark:border-blue-800/70 hover:border-[#60A5FA]';
+      return 'bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500';
     }
     if (heatMetric === 'freq') {
       const span = Math.max(1, analysis.maxFreq - analysis.minFreq);
       const t = (item.stat.freq - analysis.minFreq) / span;
       if (t >= 0.72)
-        return 'bg-[#FFF4EB] text-[#9A3412] border-[#FED7AA] hover:border-[#EA6A00]';
+        return 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#9A3412] dark:text-orange-300 border-[#FED7AA] dark:border-orange-800/70 hover:border-[#EA6A00]';
       if (t <= 0.25)
-        return 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:border-[#60A5FA]';
-      return 'bg-white text-slate-600 border-slate-200 hover:border-slate-400';
+        return 'bg-[#EFF6FF] dark:bg-blue-950/40 text-[#1E40AF] dark:text-blue-300 border-[#BFDBFE] dark:border-blue-800/70 hover:border-[#60A5FA]';
+      return 'bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500';
     }
     // atraso
     const maxD = Math.max(1, analysis.maxAtrasoAtual);
     const t = item.stat.atraso / maxD;
     if (t >= 0.65)
-      return 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D] hover:border-[#D97706]';
-    return 'bg-white text-slate-600 border-slate-200 hover:border-slate-400';
+      return 'bg-[#FEF3C7] dark:bg-amber-900/45 text-[#92400E] dark:text-amber-300 border-[#FCD34D] dark:border-amber-700/70 hover:border-[#D97706]';
+    return 'bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500';
   }
 
   function getCellSublabel(n: number): string {
@@ -884,18 +884,18 @@ export function Pontos19Tab({
       {/* SECTION 1: HEADER + DEZENAS x JOGOS CONFIGURATOR + KPI + MATRIX */}
       <section
         aria-labelledby="pontos19-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
             <h1
               id="pontos19-heading"
-              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923]"
+              className="text-lg sm:text-xl font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               19 pontos
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
-              Analise <strong className="text-[#141923]">total de dezenas × total de jogos</strong> para buscar 19 acertos e escolha as melhores dezenas na base real da Caixa
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+              Analise <strong className="text-[#141923] dark:text-slate-100">total de dezenas × total de jogos</strong> para buscar 19 acertos e escolha as melhores dezenas na base real da Caixa
               {effectiveAllDraws.length > 0 && (
                 <>
                   <span aria-hidden="true"> · </span>
@@ -911,7 +911,7 @@ export function Pontos19Tab({
             type="button"
             disabled={isLoading || !isOnline}
             onClick={() => void fetchHistory(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -925,7 +925,7 @@ export function Pontos19Tab({
         </div>
 
         {loadError && effectiveAllDraws.length === 0 && (
-          <div className="py-3 px-4 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+          <div className="py-3 px-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-lg text-xs text-amber-900 dark:text-amber-200">
             {loadError} Você ainda pode analisar probabilidades matemáticas e montar seus jogos normalmente.
           </div>
         )}
@@ -933,8 +933,8 @@ export function Pontos19Tab({
         {/* Historical window selector */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">Base de análise:</span>
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Base de análise:</span>
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
               {ANALYSIS_WINDOWS.map((w) => {
                 const active = windowSize === w.value;
                 return (
@@ -944,8 +944,8 @@ export function Pontos19Tab({
                     onClick={() => setWindowSize(w.value)}
                     className={`px-2.5 py-1 text-xs font-mono font-semibold tabular-nums rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-white text-[#141923] shadow-sm'
-                        : 'text-slate-600 hover:text-[#141923]'
+                        ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                     }`}
                   >
                     {w.label}
@@ -963,23 +963,23 @@ export function Pontos19Tab({
         </div>
 
         {/* DEZENAS x JOGOS CONTROLS */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-4 border-t border-slate-200">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-4 border-t border-slate-200 dark:border-slate-800">
           {/* Total de dezenas */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="p19-pool-input"
-                className="text-xs font-semibold text-[#141923]"
+                className="text-xs font-semibold text-[#141923] dark:text-slate-100"
               >
                 Total de dezenas ({MIN_POOL}–{MAX_POOL})
               </label>
-              <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+              <div className="inline-flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-[#131924]">
                 <button
                   type="button"
                   onClick={() => applyPoolSize(poolSize - 1)}
                   disabled={poolSize <= MIN_POOL}
                   aria-label="Diminuir dezenas"
-                  className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                  className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
                 >
                   <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -998,14 +998,14 @@ export function Pontos19Tab({
                     }
                   }}
                   onBlur={() => applyPoolSize(Number.parseInt(poolInput, 10))}
-                  className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none"
+                  className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] dark:text-slate-100 border-x border-slate-200 dark:border-slate-800 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => applyPoolSize(poolSize + 1)}
                   disabled={poolSize >= MAX_POOL}
                   aria-label="Aumentar dezenas"
-                  className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                  className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -1033,14 +1033,14 @@ export function Pontos19Tab({
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-[#EA6A00] text-white border-[#EA6A00]'
-                        : 'bg-white text-[#141923] border-slate-200 hover:border-slate-400'
+                        : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                     }`}
                   >
                     {sz} nº
                     {exactTag && (
                       <span
                         className={`ml-1 text-[10px] ${
-                          active ? 'text-orange-100' : 'text-[#15803D]'
+                          active ? 'text-orange-100' : 'text-[#15803D] dark:text-emerald-400'
                         }`}
                       >
                         {exactTag}
@@ -1050,10 +1050,10 @@ export function Pontos19Tab({
                 );
               })}
             </div>
-            <p className="text-[11px] text-slate-500">
-              <strong className="text-[#141923] font-mono tabular-nums">50 dezenas</strong> por
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <strong className="text-[#141923] dark:text-slate-100 font-mono tabular-nums">50 dezenas</strong> por
               jogo (Lotomania) · deixa{' '}
-              <strong className="text-[#141923] font-mono tabular-nums">
+              <strong className="text-[#141923] dark:text-slate-100 font-mono tabular-nums">
                 {activePlan.excludedPerGame}
               </strong>{' '}
               fora por cartela · etiqueta verde = jogos p/ 100% (19+ pts).
@@ -1065,7 +1065,7 @@ export function Pontos19Tab({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="p19-games-input"
-                className="text-xs font-semibold text-[#141923]"
+                className="text-xs font-semibold text-[#141923] dark:text-slate-100"
               >
                 Total de jogos ({MIN_GAMES}–{MAX_GAMES})
               </label>
@@ -1086,18 +1086,18 @@ export function Pontos19Tab({
                   className={`px-2 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     autoSyncGames
                       ? 'bg-[#141923] text-white border-[#141923]'
-                      : 'bg-white text-slate-600 border-slate-200 hover:text-[#141923]'
+                      : 'bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Auto-ajustar
                 </button>
-                <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+                <div className="inline-flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-[#131924]">
                   <button
                     type="button"
                     onClick={() => applyGameCount(gameCount - 1)}
                     disabled={gameCount <= MIN_GAMES || effectiveV === BET_SIZE}
                     aria-label="Diminuir jogos"
-                    className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                    className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
                   >
                     <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1117,14 +1117,14 @@ export function Pontos19Tab({
                       }
                     }}
                     onBlur={() => applyGameCount(Number.parseInt(gameInput, 10))}
-                    className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] border-x border-slate-200 focus:outline-none disabled:bg-slate-50"
+                    className="w-12 py-1 text-center text-sm font-mono font-bold tabular-nums text-[#141923] dark:text-slate-100 border-x border-slate-200 dark:border-slate-800 focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-800/50"
                   />
                   <button
                     type="button"
                     onClick={() => applyGameCount(gameCount + 1)}
                     disabled={gameCount >= MAX_GAMES || effectiveV === BET_SIZE}
                     aria-label="Aumentar jogos"
-                    className="px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                    className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1145,7 +1145,7 @@ export function Pontos19Tab({
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors whitespace-nowrap shrink-0 disabled:opacity-35 ${
                       active
                         ? 'bg-[#141923] text-white border-[#141923]'
-                        : 'bg-white text-[#141923] border-slate-200 hover:border-slate-400'
+                        : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                     }`}
                   >
                     {cnt} {cnt === 1 ? 'jogo' : 'jogos'}
@@ -1154,23 +1154,23 @@ export function Pontos19Tab({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               <span>
                 {exactGuaranteeButtonGames !== null && gameCount !== exactGuaranteeButtonGames ? (
                   <button
                     type="button"
                     onClick={() => applyGameCount(exactGuaranteeButtonGames)}
-                    className="text-[#15803D] font-semibold hover:underline underline-offset-2"
+                    className="text-[#15803D] dark:text-emerald-400 font-semibold hover:underline underline-offset-2"
                   >
                     Usar {exactGuaranteeButtonGames}{' '}
                     {exactGuaranteeButtonGames === 1 ? 'jogo' : 'jogos'} (garante 100% 19+ pts)
                   </button>
                 ) : exactCheck.guaranteed ? (
-                  <span className="text-[#15803D] font-semibold">
+                  <span className="text-[#15803D] dark:text-emerald-400 font-semibold">
                     Garantia matemática ativa para ≥ 19 pts
                   </span>
                 ) : activePlan.exact100GamesNoFixed !== null && activeFixedSet.size > 0 ? (
-                  <span className="text-[#B45309] font-medium">
+                  <span className="text-[#B45309] dark:text-amber-400 font-medium">
                     Sem fixas (ou até {activePlan.maxFixedForExact}):{' '}
                     {activePlan.exact100GamesNoFixed} jogos garantem 100%
                   </span>
@@ -1179,7 +1179,7 @@ export function Pontos19Tab({
                 )}
               </span>
 
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>Valor aposta: R$</span>
                 <input
                   type="text"
@@ -1187,7 +1187,7 @@ export function Pontos19Tab({
                   value={priceText}
                   onChange={(e) => setPriceText(e.target.value)}
                   onBlur={handlePriceBlur}
-                  className="w-14 px-1.5 py-0.5 text-right font-mono tabular-nums text-xs text-[#141923] border border-slate-200 rounded bg-white focus:outline-none focus:border-[#EA6A00]"
+                  className="w-14 px-1.5 py-0.5 text-right font-mono tabular-nums text-xs text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-[#131924] focus:outline-none focus:border-[#EA6A00]"
                 />
               </label>
             </div>
@@ -1195,10 +1195,10 @@ export function Pontos19Tab({
         </div>
 
         {/* Condition switch + primary CTA */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">Condição de acerto:</span>
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Condição de acerto:</span>
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
               <button
                 type="button"
                 onClick={() => {
@@ -1209,8 +1209,8 @@ export function Pontos19Tab({
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   conditionHits === 20
-                    ? 'bg-white text-[#141923] shadow-sm'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 20/20 no grupo
@@ -1225,8 +1225,8 @@ export function Pontos19Tab({
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   conditionHits === 19
-                    ? 'bg-white text-[#141923] shadow-sm'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 19/20 no grupo
@@ -1247,31 +1247,31 @@ export function Pontos19Tab({
         </div>
 
         {/* DIRECT LIVE CALCULATOR: QUANTAS DEZENAS POR JOGO + QUANTOS JOGOS P/ 19 PTS */}
-        <div className="pt-4 border-t border-slate-200 space-y-3">
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="text-xs sm:text-sm text-[#141923] tabular-nums">
+            <div className="text-xs sm:text-sm text-[#141923] dark:text-slate-100 tabular-nums">
               <strong>
                 Quantos jogos p/ 19 pontos com {effectiveV} dezenas
               </strong>
-              <span className="text-slate-500">
+              <span className="text-slate-500 dark:text-slate-400">
                 {' '}
-                · <strong className="font-mono text-[#141923]">50</strong> dezenas/jogo
+                · <strong className="font-mono text-[#141923] dark:text-slate-100">50</strong> dezenas/jogo
                 {activeFixedSet.size > 0
                   ? ` (${activeFixedSet.size} fixas + ${BET_SIZE - activeFixedSet.size} var.)`
                   : ''}{' '}
-                · <strong className="font-mono text-[#141923]">{activePlan.excludedPerGame}</strong>{' '}
+                · <strong className="font-mono text-[#141923] dark:text-slate-100">{activePlan.excludedPerGame}</strong>{' '}
                 fora/jogo · pode perder até{' '}
-                <strong className="font-mono text-[#141923]">{activePlan.maxMissedAllowed}</strong>{' '}
+                <strong className="font-mono text-[#141923] dark:text-slate-100">{activePlan.maxMissedAllowed}</strong>{' '}
                 {activePlan.maxMissedAllowed === 1 ? 'sorteada' : 'sorteadas'}
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               100% exato ({conditionHits}/20): 1 jogo até {exactPoolLimits.oneGame} nº ·{' '}
               {exactPoolLimits.multiGameCount} jogos até {exactPoolLimits.multiGame} nº
             </span>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200">
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200 dark:border-slate-800">
             {(
               [
                 { label: '50% de 19+ pts', games: activePlan.gamesFor50, kind: 'prob' as const },
@@ -1286,20 +1286,20 @@ export function Pontos19Tab({
                 canApply && (effectiveV === BET_SIZE ? 1 : gameCount) === targetGames;
               const cellBorders =
                 idx === 0
-                  ? 'border-b lg:border-b-0 border-r border-slate-200 pr-3'
+                  ? 'border-b lg:border-b-0 border-r border-slate-200 dark:border-slate-800 pr-3'
                   : idx === 1
-                    ? 'border-b lg:border-b-0 lg:border-r border-slate-200 pl-3 lg:px-3'
-                    : 'border-r border-slate-200 pr-3 lg:px-3';
+                    ? 'border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 pl-3 lg:px-3'
+                    : 'border-r border-slate-200 dark:border-slate-800 pr-3 lg:px-3';
 
               return (
                 <div
                   key={goal.label}
                   className={`py-2.5 flex flex-col justify-between gap-1 ${cellBorders} ${
-                    isSelected ? 'bg-[#FFF4EB]/60 -mx-0 px-2 lg:px-3' : ''
+                    isSelected ? 'bg-[#FFF4EB]/60 dark:bg-orange-950/30 -mx-0 px-2 lg:px-3' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] text-slate-500">{goal.label}</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">{goal.label}</span>
                     {canApply && !isSelected && (
                       <button
                         type="button"
@@ -1309,26 +1309,26 @@ export function Pontos19Tab({
                             ? `Cálculo indica ${goal.games.toLocaleString('pt-BR')} jogos. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
                             : `Aplicar ${goal.games} jogos`
                         }
-                        className="text-[11px] font-semibold text-[#B04A00] hover:underline whitespace-nowrap"
+                        className="text-[11px] font-semibold text-[#B04A00] dark:text-orange-300 hover:underline whitespace-nowrap"
                       >
                         Usar{isCapped ? ` (${MAX_GAMES})` : ''}
                       </button>
                     )}
                     {isSelected && (
-                      <span className="text-[10.5px] font-semibold text-[#EA6A00] whitespace-nowrap">
+                      <span className="text-[10.5px] font-semibold text-[#EA6A00] dark:text-orange-400 whitespace-nowrap">
                         Ativo
                       </span>
                     )}
                   </div>
-                  <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923]">
+                  <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100">
                     {Number.isFinite(goal.games)
                       ? goal.games.toLocaleString('pt-BR')
                       : '—'}{' '}
-                    <span className="text-xs font-normal text-slate-500">
+                    <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                       {goal.games === 1 ? 'jogo' : 'jogos'}
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-slate-500">
+                  <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                     {Number.isFinite(goal.games)
                       ? formatCurrencyBRL(goal.games * betPrice)
                       : '—'}
@@ -1355,13 +1355,13 @@ export function Pontos19Tab({
               return (
                 <div
                   className={`py-2.5 pl-3 flex flex-col justify-between gap-1 ${
-                    isSelected ? 'bg-[#DCFCE7]/50 pr-2' : ''
+                    isSelected ? 'bg-[#DCFCE7]/50 dark:bg-emerald-900/30 pr-2' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
                       className={`text-[11px] font-medium ${
-                        isExact ? 'text-[#15803D]' : 'text-slate-500'
+                        isExact ? 'text-[#15803D] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {isExact ? '100% garantido (19+)' : 'Mín. teórico p/ 100%'}
@@ -1375,36 +1375,36 @@ export function Pontos19Tab({
                             ? `Mínimo de ${rawTarget.toLocaleString('pt-BR')} jogos. Clique para aplicar o limite de ${MAX_GAMES} jogos.`
                             : `Aplicar ${target100} jogos para 100%`
                         }
-                        className="text-[11px] font-semibold text-[#15803D] hover:underline whitespace-nowrap"
+                        className="text-[11px] font-semibold text-[#15803D] dark:text-emerald-400 hover:underline whitespace-nowrap"
                       >
                         Usar{isCapped ? ` (${MAX_GAMES})` : ''}
                       </button>
                     )}
                     {isSelected && (
-                      <span className="text-[10.5px] font-semibold text-[#15803D] whitespace-nowrap">
+                      <span className="text-[10.5px] font-semibold text-[#15803D] dark:text-emerald-400 whitespace-nowrap">
                         Ativo
                       </span>
                     )}
                   </div>
                   <div
                     className={`font-mono tabular-nums text-base sm:text-lg font-bold ${
-                      isExact ? 'text-[#15803D]' : 'text-[#141923]'
+                      isExact ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                     }`}
                   >
                     {!isExact && '≥ '}
                     {Number.isFinite(rawTarget) ? rawTarget.toLocaleString('pt-BR') : '—'}{' '}
-                    <span className="text-xs font-normal text-slate-500">
+                    <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                       {rawTarget === 1 ? 'jogo' : 'jogos'}
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-slate-500">
+                  <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                     {isExact ? (
                       <>
                         {formatCurrencyBRL(rawTarget * betPrice)}
-                        <span className="font-sans text-[#15803D]"> · exato</span>
+                        <span className="font-sans text-[#15803D] dark:text-emerald-400"> · exato</span>
                       </>
                     ) : activePlan.exact100GamesNoFixed !== null && activeFixedSet.size > 0 ? (
-                      <span className="font-sans text-[#B45309]">
+                      <span className="font-sans text-[#B45309] dark:text-amber-400">
                         {activePlan.exact100GamesNoFixed}j sem fixas (máx.{' '}
                         {activePlan.maxFixedForExact})
                       </span>
@@ -1426,21 +1426,21 @@ export function Pontos19Tab({
         {/* 4-COLUMN KPI STRIP (2-col on mobile) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pt-1">
           <div>
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Dezenas por jogo
             </p>
-            <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+            <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
               50
               <span className="text-xs font-normal text-slate-400">
                 {' '}
                 nº / cartela
               </span>
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               1 jogo faz{' '}
               <strong
                 className={
-                  activePlan.minHitsPerGame >= 19 ? 'text-[#15803D]' : 'text-[#141923]'
+                  activePlan.minHitsPerGame >= 19 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                 }
               >
                 {activePlan.minHitsPerGame === activePlan.maxHitsPerGame
@@ -1452,24 +1452,24 @@ export function Pontos19Tab({
           </div>
 
           <div>
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Chance de 19+ ({backtest.games.length || gameCount}{' '}
               {(backtest.games.length || gameCount) === 1 ? 'jogo' : 'jogos'})
             </p>
             <p
               className={`mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums ${
                 coverage.exact19Guaranteed
-                  ? 'text-[#15803D]'
+                  ? 'text-[#15803D] dark:text-emerald-400'
                   : coverage.rate19Plus >= 50
-                    ? 'text-[#EA6A00]'
-                    : 'text-[#141923]'
+                    ? 'text-[#EA6A00] dark:text-orange-400'
+                    : 'text-[#141923] dark:text-slate-100'
               }`}
             >
               {coverage.exact19Guaranteed
                 ? '100%'
                 : `${formatPtDec(coverage.rate19Plus, 1)}%`}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
               {coverage.exact19Guaranteed
                 ? `Garantia (${conditionHits}/20 no grupo)`
                 : `Simulação (${coverage.samples.toLocaleString('pt-BR')} testes)`}
@@ -1477,11 +1477,11 @@ export function Pontos19Tab({
           </div>
 
           <div>
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {coverage.exact19Guaranteed ? 'Garantia mínima' : 'Menor / média melhor'}
             </p>
-            <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
-              <span className={coverage.minBestHit >= 19 ? 'text-[#15803D]' : ''}>
+            <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
+              <span className={coverage.minBestHit >= 19 ? 'text-[#15803D] dark:text-emerald-400' : ''}>
                 {isPoolReady ? coverage.minBestHit : '—'}
               </span>
               {!coverage.exact19Guaranteed && isPoolReady && (
@@ -1492,17 +1492,17 @@ export function Pontos19Tab({
               )}
               <span className="text-xs font-normal text-slate-400"> pts</span>
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               18+ pts: {formatPtDec(coverage.rate18Plus, 1)}% · 20: {formatPtDec(coverage.rate20, 1)}%
             </p>
           </div>
 
           <div>
-            <p className="text-[11px] font-medium text-slate-500">Custo estimado</p>
-            <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Custo estimado</p>
+            <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
               {formatCurrencyBRL(totalCost)}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               {backtest.games.length || gameCount}× {formatCurrencyBRL(betPrice)} · c/ espelho{' '}
               {formatCurrencyBRL(totalCost * 2)}
             </p>
@@ -1510,7 +1510,7 @@ export function Pontos19Tab({
         </div>
 
         {exactCheck.guaranteed && exactCheck.reason && (
-          <p className="text-xs text-[#166534] bg-[#DCFCE7]/60 border border-[#86EFAC] rounded-lg px-3.5 py-2.5 leading-relaxed">
+          <p className="text-xs text-[#166534] dark:text-emerald-300 bg-[#DCFCE7]/60 dark:bg-emerald-900/35 border border-[#86EFAC] dark:border-emerald-700/70 rounded-lg px-3.5 py-2.5 leading-relaxed">
             <strong>Garantia 100% comprovada:</strong> acertando {conditionHits} das 20 sorteadas nas suas{' '}
             {effectiveV} dezenas (50 dezenas por jogo), pelo menos 1 cartela faz{' '}
             <strong>19 ou 20 pontos</strong>. {exactCheck.reason}
@@ -1518,10 +1518,10 @@ export function Pontos19Tab({
         )}
 
         {/* INTERACTIVE REFERENCE: GUIA POR TOTAL DE DEZENAS | GRADE DEZENAS x JOGOS */}
-        <div className="pt-4 border-t border-slate-200 space-y-2.5">
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-xs font-semibold text-[#141923]">
+              <h2 className="text-xs font-semibold text-[#141923] dark:text-slate-100">
                 {referenceView === 'guia'
                   ? `Tabela de jogos para 19 pontos conforme o total de dezenas (${conditionHits}/20 no grupo)`
                   : `Grade dezenas × jogos: chance de 19+ (${conditionHits}/20 no grupo)`}
@@ -1536,7 +1536,7 @@ export function Pontos19Tab({
             <div
               role="tablist"
               aria-label="Modo da tabela de referência"
-              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
             >
               <button
                 type="button"
@@ -1545,8 +1545,8 @@ export function Pontos19Tab({
                 onClick={() => setReferenceView('guia')}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   referenceView === 'guia'
-                    ? 'bg-white text-[#141923] shadow-2xs'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 Jogos por dezena
@@ -1558,8 +1558,8 @@ export function Pontos19Tab({
                 onClick={() => setReferenceView('grade')}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   referenceView === 'grade'
-                    ? 'bg-white text-[#141923] shadow-2xs'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 Grade % (nº × jogos)
@@ -1572,7 +1572,7 @@ export function Pontos19Tab({
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                 <table className="w-full text-xs border-collapse font-mono tabular-nums">
                   <thead>
-                    <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                       <th className="py-2 pr-2 text-left font-medium whitespace-nowrap">
                         Total dezenas
                       </th>
@@ -1605,7 +1605,7 @@ export function Pontos19Tab({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     {guideRows.map((v) => {
                       const plan = buildDezenas19Plan(v, conditionHits, 0);
                       const isCurrentPool = effectiveV === v;
@@ -1637,7 +1637,7 @@ export function Pontos19Tab({
                             className={`px-2 py-1 rounded-[5px] text-[11px] transition-colors whitespace-nowrap ${
                               active
                                 ? 'bg-[#EA6A00] text-white font-bold shadow-xs'
-                                : 'bg-slate-100 text-[#141923] hover:bg-[#FFEDD5] hover:text-[#9A3412]'
+                                : 'bg-slate-100 dark:bg-slate-800 text-[#141923] dark:text-slate-100 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 hover:text-[#9A3412]'
                             }`}
                           >
                             {isCapped
@@ -1651,7 +1651,7 @@ export function Pontos19Tab({
                         <tr
                           key={v}
                           className={
-                            isCurrentPool ? 'bg-[#FFF4EB]/65' : 'hover:bg-slate-50/80'
+                            isCurrentPool ? 'bg-[#FFF4EB]/65 dark:bg-orange-950/30' : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/70'
                           }
                         >
                           <td className="py-1.5 pr-2 whitespace-nowrap">
@@ -1659,35 +1659,35 @@ export function Pontos19Tab({
                               type="button"
                               onClick={() => applyPoolSize(v)}
                               className={`text-left font-semibold hover:text-[#EA6A00] transition-colors ${
-                                isCurrentPool ? 'text-[#EA6A00]' : 'text-[#141923]'
+                                isCurrentPool ? 'text-[#EA6A00] dark:text-orange-400' : 'text-[#141923] dark:text-slate-100'
                               }`}
                             >
                               {v} dezenas
                             </button>
                             {isCurrentPool && (
-                              <span className="ml-1.5 font-sans text-[10px] font-semibold text-[#B04A00]">
+                              <span className="ml-1.5 font-sans text-[10px] font-semibold text-[#B04A00] dark:text-orange-300">
                                 atual
                               </span>
                             )}
                           </td>
-                          <td className="py-1.5 px-1.5 text-center text-slate-700 whitespace-nowrap">
+                          <td className="py-1.5 px-1.5 text-center text-slate-700 dark:text-slate-200 whitespace-nowrap">
                             50 nº
                           </td>
-                          <td className="py-1.5 px-1.5 text-center text-slate-500 whitespace-nowrap">
+                          <td className="py-1.5 px-1.5 text-center text-slate-500 dark:text-slate-400 whitespace-nowrap">
                             {plan.excludedPerGame}
                           </td>
                           <td
                             className={`py-1.5 px-1.5 text-center whitespace-nowrap ${
                               plan.minHitsPerGame >= 19
-                                ? 'text-[#15803D] font-bold'
-                                : 'text-slate-700'
+                                ? 'text-[#15803D] dark:text-emerald-400 font-bold'
+                                : 'text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             {plan.minHitsPerGame === plan.maxHitsPerGame
                               ? `${plan.minHitsPerGame} pts`
                               : `${plan.minHitsPerGame}–${plan.maxHitsPerGame} pts`}
                           </td>
-                          <td className="py-1.5 px-1.5 text-right text-slate-600 whitespace-nowrap">
+                          <td className="py-1.5 px-1.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
                             {plan.singleGameProb19Pct >= 10
                               ? `${formatPtDec(plan.singleGameProb19Pct, 1)}%`
                               : plan.singleGameProb19Pct >= 0.01
@@ -1715,7 +1715,7 @@ export function Pontos19Tab({
                                 className={`px-2 py-1 rounded-[5px] text-[11px] font-bold transition-colors whitespace-nowrap ${
                                   isCurrentPool && currentGames === plan.exact100Games
                                     ? 'bg-[#15803D] text-white shadow-xs'
-                                    : 'bg-[#DCFCE7] text-[#166534] hover:bg-[#BBF7D0]'
+                                    : 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60'
                                 }`}
                               >
                                 {plan.exact100Games}{' '}
@@ -1743,7 +1743,7 @@ export function Pontos19Tab({
                                   className={`px-2 py-1 rounded-[5px] text-[11px] font-bold transition-colors whitespace-nowrap ${
                                     isTheoActive
                                       ? 'bg-[#15803D] text-white shadow-xs'
-                                      : 'bg-[#DCFCE7]/75 text-[#166534] hover:bg-[#BBF7D0]'
+                                      : 'bg-[#DCFCE7]/75 dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60'
                                   }`}
                                 >
                                   ≥ {theoGames.toLocaleString('pt-BR')}
@@ -1754,7 +1754,7 @@ export function Pontos19Tab({
                               );
                             })()}
                           </td>
-                          <td className="py-1.5 pl-2 text-right text-[11px] text-slate-600 whitespace-nowrap">
+                          <td className="py-1.5 pl-2 text-right text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
                             {Number.isFinite(refGames)
                               ? formatCurrencyBRL(refGames * betPrice)
                               : '—'}
@@ -1770,7 +1770,7 @@ export function Pontos19Tab({
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
                 Na Lotomania toda cartela oficial marca <strong>50 dezenas</strong>. Todas as células de chances (50%, 80%, 90%) e 100% estão liberadas para clique e aplicação imediata no gerador. Em{' '}
-                <strong className="text-[#15803D]">verde (exato)</strong>, o fechamento por
+                <strong className="text-[#15803D] dark:text-emerald-400">verde (exato)</strong>, o fechamento por
                 exclusão disjunta garante 100% ≥ 19 pontos (sem dezenas fixas). Nas linhas com{' '}
                 <strong>≥</strong>, o número é a cota mínima teórica (valores acima de 100 jogos aplicam o limite prático de 100 jogos no gerador).
               </p>
@@ -1780,7 +1780,7 @@ export function Pontos19Tab({
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                 <table className="w-full text-xs border-collapse font-mono tabular-nums">
                   <thead>
-                    <tr className="border-b border-slate-200 text-[11px] font-sans text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                       <th className="py-2 pr-2 text-left font-medium whitespace-nowrap">
                         Dezenas \ Jogos
                       </th>
@@ -1794,15 +1794,15 @@ export function Pontos19Tab({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     {matrixRows.map((v) => {
                       const rowMin = theoreticalMinGamesFor19(v, conditionHits);
                       const isCurrentRow = effectiveV === v;
                       return (
-                        <tr key={v} className={isCurrentRow ? 'bg-[#FFF4EB]/45' : ''}>
+                        <tr key={v} className={isCurrentRow ? 'bg-[#FFF4EB]/45 dark:bg-orange-950/25' : ''}>
                           <td
                             className={`py-1.5 pr-2 font-semibold whitespace-nowrap ${
-                              isCurrentRow ? 'text-[#EA6A00]' : 'text-[#141923]'
+                              isCurrentRow ? 'text-[#EA6A00] dark:text-orange-400' : 'text-[#141923] dark:text-slate-100'
                             }`}
                           >
                             {v} dezenas
@@ -1822,13 +1822,13 @@ export function Pontos19Tab({
                             const selected =
                               effectiveV === v &&
                               (effectiveV === BET_SIZE ? 1 : gameCount) === b;
-                            let tone = 'bg-slate-50 text-slate-600 hover:bg-slate-100';
+                            let tone = 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700';
                             if (cell.guaranteed) {
-                              tone = 'bg-[#DCFCE7] text-[#166534] font-bold hover:bg-[#BBF7D0]';
+                              tone = 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 font-bold hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60';
                             } else if (cell.pct >= 70) {
-                              tone = 'bg-[#FFF4EB] text-[#9A3412] font-semibold hover:bg-[#FFEDD5]';
+                              tone = 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#9A3412] dark:text-orange-300 font-semibold hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45';
                             } else if (cell.pct >= 25) {
-                              tone = 'bg-orange-50/50 text-slate-800 hover:bg-orange-100/60';
+                              tone = 'bg-orange-50/50 dark:bg-orange-950/30 text-slate-800 dark:text-slate-100 hover:bg-orange-100/60 dark:hover:bg-orange-900/40';
                             }
                             return (
                               <td key={b} className="p-1 text-center">
@@ -1839,7 +1839,7 @@ export function Pontos19Tab({
                                     b === 1 ? 'jogo' : 'jogos'
                                   } (${formatCellPct(cell.pct, cell.guaranteed)})`}
                                   className={`w-full py-1.5 px-1.5 rounded-[5px] text-[11px] transition-colors whitespace-nowrap ${tone} ${
-                                    selected ? 'ring-2 ring-[#EA6A00] text-[#141923]' : ''
+                                    selected ? 'ring-2 ring-[#EA6A00] text-[#141923] dark:text-slate-100' : ''
                                   }`}
                                 >
                                   {formatCellPct(cell.pct, cell.guaranteed)}
@@ -1870,7 +1870,7 @@ export function Pontos19Tab({
                                   className={`px-2 py-0.5 rounded-[5px] text-[11px] font-semibold transition-colors ${
                                     isRowMinActive
                                       ? 'bg-[#15803D] text-white shadow-xs'
-                                      : 'bg-[#DCFCE7]/75 text-[#166534] hover:bg-[#BBF7D0]'
+                                      : 'bg-[#DCFCE7]/75 dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60'
                                   }`}
                                 >
                                   {rowMin.toLocaleString('pt-BR')}
@@ -1896,25 +1896,25 @@ export function Pontos19Tab({
       {/* SECTION 2: MOSTRADOR PARA ESCOLHER AS MELHORES DEZENAS */}
       <section
         aria-labelledby="mostrador-melhores-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h2
               id="mostrador-melhores-heading"
-              className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+              className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Mostrador das melhores dezenas
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Escolha um critério automático ou clique na grade e no ranking para montar e fixar suas{' '}
-              <strong className="text-[#141923] font-mono tabular-nums">{poolSize}</strong> dezenas.
+              <strong className="text-[#141923] dark:text-slate-100 font-mono tabular-nums">{poolSize}</strong> dezenas.
             </p>
           </div>
-          <span className="text-xs font-mono tabular-nums text-slate-600">
+          <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
             <strong
               className={
-                activePool.length >= MIN_POOL ? 'text-[#15803D]' : 'text-[#D97706]'
+                activePool.length >= MIN_POOL ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#D97706] dark:text-amber-400'
               }
             >
               {activePool.length}
@@ -1939,8 +1939,8 @@ export function Pontos19Tab({
                     active
                       ? 'bg-[#EA6A00] text-white border-[#EA6A00]'
                       : isSortOnly
-                        ? 'bg-[#FFF4EB] text-[#9A3412] border-[#FDBA74]'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-[#FFF4EB] dark:bg-orange-950/35 text-[#9A3412] dark:text-orange-300 border-[#FDBA74]'
+                        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   {m.label}
@@ -1948,10 +1948,10 @@ export function Pontos19Tab({
               );
             })}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {activeModeMeta.desc}.
             {!isAutoPool && (
-              <span className="ml-1.5 text-[#B04A00] font-medium">
+              <span className="ml-1.5 text-[#B04A00] dark:text-orange-300 font-medium">
                 Seleção personalizada ativa — toque em um critério acima para preencher automaticamente.
               </span>
             )}
@@ -1964,14 +1964,14 @@ export function Pontos19Tab({
           <div className="lg:col-span-7 space-y-3">
             {/* Toolbar: brush + metric + latest draw green toggle */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setBrushMode('escolher')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     brushMode === 'escolher'
-                      ? 'bg-white text-[#141923] shadow-sm'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   Escolher
@@ -1982,7 +1982,7 @@ export function Pontos19Tab({
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     brushMode === 'fixar'
                       ? 'bg-[#141923] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   <Lock className="h-3 w-3" aria-hidden="true" />
@@ -1991,7 +1991,7 @@ export function Pontos19Tab({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <div className="inline-flex items-center gap-0.5 p-1 bg-slate-100 rounded-lg">
+                <div className="inline-flex items-center gap-0.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
                   {(
                     [
                       { id: 'combinado', label: 'Índice' },
@@ -2005,8 +2005,8 @@ export function Pontos19Tab({
                       onClick={() => setHeatMetric(opt.id)}
                       className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         heatMetric === opt.id
-                          ? 'bg-white text-[#141923] shadow-sm'
-                          : 'text-slate-600 hover:text-[#141923]'
+                          ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -2033,7 +2033,7 @@ export function Pontos19Tab({
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-55 ${
                     showLatestDraw
                       ? 'bg-[#15803D] text-white border-[#166534]'
-                      : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] hover:bg-[#BBF7D0]'
+                      : 'bg-[#DCFCE7] dark:bg-emerald-900/40 text-[#166534] dark:text-emerald-300 border-[#86EFAC] dark:border-emerald-700/70 hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60'
                   }`}
                 >
                   {!latestDraw && isLoading ? (
@@ -2047,12 +2047,12 @@ export function Pontos19Tab({
             </div>
 
             {/* Quick import / edit utilities */}
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
               {activePool.length < poolSize && (
                 <button
                   type="button"
                   onClick={handleCompleteTop}
-                  className="font-semibold text-[#EA6A00] hover:underline underline-offset-2"
+                  className="font-semibold text-[#EA6A00] dark:text-orange-400 hover:underline underline-offset-2"
                 >
                   Completar até {poolSize}
                 </button>
@@ -2061,7 +2061,7 @@ export function Pontos19Tab({
                 <button
                   type="button"
                   onClick={handleImportFromVolante}
-                  className="hover:text-[#141923] underline underline-offset-2"
+                  className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                 >
                   Do volante ({volanteSelected.size})
                 </button>
@@ -2070,7 +2070,7 @@ export function Pontos19Tab({
                 <button
                   type="button"
                   onClick={handleImportFromFechamento}
-                  className="hover:text-[#141923] underline underline-offset-2"
+                  className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                 >
                   Do fechamento ({fechamento.dezenasEscolhidas.length})
                 </button>
@@ -2078,7 +2078,7 @@ export function Pontos19Tab({
               <button
                 type="button"
                 onClick={() => setShowPasteBox((v) => !v)}
-                className="hover:text-[#141923] underline underline-offset-2"
+                className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
               >
                 Colar dezenas
               </button>
@@ -2089,7 +2089,7 @@ export function Pontos19Tab({
                     setFixedSet(new Set());
                     setVariationSeed(0);
                   }}
-                  className="hover:text-[#141923] underline underline-offset-2"
+                  className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                 >
                   Liberar fixas
                 </button>
@@ -2097,7 +2097,7 @@ export function Pontos19Tab({
               <button
                 type="button"
                 onClick={handleClearPool}
-                className="hover:text-[#141923] underline underline-offset-2"
+                className="hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
               >
                 Limpar
               </button>
@@ -2110,7 +2110,7 @@ export function Pontos19Tab({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="Cole dezenas entre 00 e 99 separadas por espaço ou vírgula..."
-                  className="flex-1 px-3 py-1.5 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA6A00]"
+                  className="flex-1 px-3 py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#EA6A00]"
                 />
                 <div className="flex items-center gap-1.5">
                   <button
@@ -2125,7 +2125,7 @@ export function Pontos19Tab({
                     type="button"
                     onClick={() => setShowPasteBox(false)}
                     aria-label="Fechar campo de colagem"
-                    className="p-1.5 text-slate-400 hover:text-[#141923]"
+                    className="p-1.5 text-slate-400 hover:text-[#141923] dark:hover:text-white"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -2134,12 +2134,12 @@ export function Pontos19Tab({
             )}
 
             {/* 10x10 interactive matrix */}
-            <div className="grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 rounded-lg border border-slate-300">
+            <div className="grid grid-cols-10 gap-[2px] sm:gap-[3px] p-1 sm:p-1.5 bg-slate-200/75 dark:bg-slate-700/75 rounded-lg border border-slate-300 dark:border-slate-700">
               {Array.from({ length: TOTAL_NUMBERS }, (_, n) => {
                 const r = Math.floor(n / 10);
                 const c = n % 10;
-                const divR = c === 4 ? 'border-r-[2px] border-r-slate-600' : '';
-                const divB = r === 4 ? 'border-b-[2px] border-b-slate-600' : '';
+                const divR = c === 4 ? 'border-r-[2px] border-r-slate-600 dark:border-r-slate-500' : '';
+                const divB = r === 4 ? 'border-b-[2px] border-b-slate-600 dark:border-b-slate-500' : '';
                 const inPool = activePoolSet.has(n);
                 const isFixed = activeFixedSet.has(n);
                 const inLatest = showLatestDraw && latestDrawSet.has(n);
@@ -2184,7 +2184,7 @@ export function Pontos19Tab({
             </div>
 
             {/* Quiet legend */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
                 No grupo ({activePool.length - activeFixedSet.size})
@@ -2195,12 +2195,12 @@ export function Pontos19Tab({
               </span>
               {showLatestDraw && latestDraw && (
                 <>
-                  <span className="inline-flex items-center gap-1 text-[#15803D] font-medium">
+                  <span className="inline-flex items-center gap-1 text-[#15803D] dark:text-emerald-400 font-medium">
                     <span className="h-2.5 w-2.5 rounded-[2px] bg-[#15803D]" />
                     Acerto conc. {latestDraw.concurso} ({latestHitsInPool ?? 0})
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-2.5 w-2.5 rounded-[2px] bg-[#DCFCE7] border border-[#4ADE80]" />
+                    <span className="h-2.5 w-2.5 rounded-[2px] bg-[#DCFCE7] dark:bg-emerald-900/40 border border-[#4ADE80]" />
                     Só no último
                   </span>
                 </>
@@ -2208,11 +2208,11 @@ export function Pontos19Tab({
             </div>
 
             {/* Inspector line */}
-            <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-mono tabular-nums">
+            <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono tabular-nums">
               {inspectedItem ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    <strong className="text-[#141923]">
+                    <strong className="text-[#141923] dark:text-slate-100">
                       Dez. {formatNum(inspectedItem.num)}
                     </strong>{' '}
                     (#{rankPositionByNum[inspectedItem.num]} no ranking) ·{' '}
@@ -2220,7 +2220,7 @@ export function Pontos19Tab({
                     {inspectedItem.recentHits}× · atraso {inspectedItem.stat.atraso} · índ.{' '}
                     {inspectedItem.combinedScore}
                   </span>
-                  <span className="font-sans text-[11px] text-slate-500">
+                  <span className="font-sans text-[11px] text-slate-500 dark:text-slate-400">
                     {activeFixedSet.has(inspectedItem.num)
                       ? 'Fixada'
                       : activePoolSet.has(inspectedItem.num)
@@ -2236,28 +2236,28 @@ export function Pontos19Tab({
             </div>
 
             {/* Compact 2-column balance summary */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 text-xs font-mono tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs font-mono tabular-nums">
               <div>
-                <span className="block font-sans text-[11px] text-slate-500">Par / Ímpar</span>
-                <strong className="text-[#141923]">
+                <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400">Par / Ímpar</span>
+                <strong className="text-[#141923] dark:text-slate-100">
                   {balance.pares} / {balance.impares}
                 </strong>
               </div>
               <div>
-                <span className="block font-sans text-[11px] text-slate-500">Baixas / Altas</span>
-                <strong className="text-[#141923]">
+                <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400">Baixas / Altas</span>
+                <strong className="text-[#141923] dark:text-slate-100">
                   {balance.baixas} / {balance.altas}
                 </strong>
               </div>
               <div>
-                <span className="block font-sans text-[11px] text-slate-500">Mold. / Primos</span>
-                <strong className="text-[#141923]">
+                <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400">Mold. / Primos</span>
+                <strong className="text-[#141923] dark:text-slate-100">
                   {balance.moldura} / {balance.primos}
                 </strong>
               </div>
               <div>
-                <span className="block font-sans text-[11px] text-slate-500">Quadrantes</span>
-                <strong className="text-[#141923]">
+                <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400">Quadrantes</span>
+                <strong className="text-[#141923] dark:text-slate-100">
                   {balance.quadrantes.join('·')}
                 </strong>
               </div>
@@ -2265,9 +2265,9 @@ export function Pontos19Tab({
           </div>
 
           {/* RIGHT: Interactive Best Numbers Ranking Picker */}
-          <div className="lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-6 space-y-3">
+          <div className="lg:col-span-5 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-[#141923]">
+              <h3 className="text-xs font-bold text-[#141923] dark:text-slate-100">
                 Ranking: {activeModeMeta.shortLabel}
               </h3>
               <button
@@ -2279,7 +2279,7 @@ export function Pontos19Tab({
                   )
                 }
                 disabled={activePool.length === 0}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#EA6A00] disabled:opacity-40"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#EA6A00] disabled:opacity-40"
               >
                 <Copy className="h-3 w-3" aria-hidden="true" />
                 Copiar {activePool.length} nº
@@ -2287,7 +2287,7 @@ export function Pontos19Tab({
             </div>
 
             {/* Filter tabs */}
-            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg text-[11px] font-semibold">
+            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-semibold">
               {(
                 [
                   { id: 'todas', label: 'Todas (100)' },
@@ -2301,8 +2301,8 @@ export function Pontos19Tab({
                   onClick={() => setListFilter(tab.id)}
                   className={`py-1 px-1.5 rounded-md transition-colors whitespace-nowrap truncate ${
                     listFilter === tab.id
-                      ? 'bg-white text-[#141923] shadow-sm'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -2323,14 +2323,14 @@ export function Pontos19Tab({
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value.replace(/\D/g, ''))}
                 placeholder="Buscar dezena (ex.: 07)"
-                className="w-full pl-8 pr-7 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#EA6A00]"
+                className="w-full pl-8 pr-7 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#EA6A00]"
               />
               {searchText && (
                 <button
                   type="button"
                   onClick={() => setSearchText('')}
                   aria-label="Limpar busca"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#141923]"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#141923] dark:hover:text-white"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -2338,9 +2338,9 @@ export function Pontos19Tab({
             </div>
 
             {/* Scrollable high-density ranking table */}
-            <div className="max-h-[430px] overflow-y-auto border-y border-slate-200">
+            <div className="max-h-[430px] overflow-y-auto border-y border-slate-200 dark:border-slate-800">
               <table className="w-full text-xs border-collapse font-mono tabular-nums">
-                <thead className="sticky top-0 bg-slate-50 z-10 border-b border-slate-200 text-[10.5px] font-sans text-slate-500">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 z-10 border-b border-slate-200 dark:border-slate-800 text-[10.5px] font-sans text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="py-1.5 pl-1 pr-1.5 text-left font-medium">#</th>
                     <th className="py-1.5 px-1 text-left font-medium">Dez.</th>
@@ -2351,7 +2351,7 @@ export function Pontos19Tab({
                     <th className="py-1.5 pl-1 pr-1 text-right font-medium">Ação</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {filteredRanking.map((item) => {
                     const pos = rankPositionByNum[item.num];
                     const inPool = activePoolSet.has(item.num);
@@ -2363,36 +2363,36 @@ export function Pontos19Tab({
                         onMouseEnter={() => setInspectedNum(item.num)}
                         className={`transition-colors ${
                           isFixed
-                            ? 'bg-slate-100/80'
+                            ? 'bg-slate-100/80 dark:bg-slate-800/80'
                             : inPool
-                              ? 'bg-[#FFF4EB]/45'
-                              : 'hover:bg-slate-50'
+                              ? 'bg-[#FFF4EB]/45 dark:bg-orange-950/25'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'
                         }`}
                       >
                         <td className="py-1.5 pl-1 pr-1.5 text-[10.5px] text-slate-400">
                           {pos}
                         </td>
-                        <td className="py-1.5 px-1 font-bold text-[#141923]">
-                          <span className={inLatest ? 'text-[#15803D]' : ''}>
+                        <td className="py-1.5 px-1 font-bold text-[#141923] dark:text-slate-100">
+                          <span className={inLatest ? 'text-[#15803D] dark:text-emerald-400' : ''}>
                             {formatNum(item.num)}
                           </span>
                         </td>
-                        <td className="py-1.5 px-1 text-right text-slate-700">
+                        <td className="py-1.5 px-1 text-right text-slate-700 dark:text-slate-200">
                           {item.stat.freq}×
                         </td>
                         <td
                           className={`py-1.5 px-1 text-right ${
                             item.momentumPct >= 10
-                              ? 'text-[#15803D] font-semibold'
-                              : 'text-slate-600'
+                              ? 'text-[#15803D] dark:text-emerald-400 font-semibold'
+                              : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {item.recentHits}×
                         </td>
-                        <td className="py-1.5 px-1 text-right text-slate-500">
+                        <td className="py-1.5 px-1 text-right text-slate-500 dark:text-slate-400">
                           {item.stat.atraso}
                         </td>
-                        <td className="py-1.5 px-1 text-right text-slate-700">
+                        <td className="py-1.5 px-1 text-right text-slate-700 dark:text-slate-200">
                           {item.combinedScore}
                         </td>
                         <td className="py-1.5 pl-1 pr-1 text-right whitespace-nowrap">
@@ -2409,7 +2409,7 @@ export function Pontos19Tab({
                               className={`p-1 rounded transition-colors ${
                                 isFixed
                                   ? 'bg-[#141923] text-white'
-                                  : 'text-slate-400 hover:text-[#141923] hover:bg-slate-100'
+                                  : 'text-slate-400 hover:text-[#141923] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700'
                               }`}
                             >
                               {isFixed ? (
@@ -2429,7 +2429,7 @@ export function Pontos19Tab({
                               className={`px-1.5 py-0.5 rounded text-[10.5px] font-sans font-semibold transition-colors ${
                                 inPool
                                   ? 'bg-[#EA6A00] text-white hover:bg-[#C95800]'
-                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                               }`}
                             >
                               {inPool ? (
@@ -2457,7 +2457,7 @@ export function Pontos19Tab({
               </table>
             </div>
             <p className="text-[11px] text-slate-400">
-              Dezenas em <span className="text-[#15803D] font-semibold">verde</span> saíram no último concurso. Use o cadeado para fixar as melhores em todos os jogos.
+              Dezenas em <span className="text-[#15803D] dark:text-emerald-400 font-semibold">verde</span> saíram no último concurso. Use o cadeado para fixar as melhores em todos os jogos.
             </p>
           </div>
         </div>
@@ -2467,20 +2467,20 @@ export function Pontos19Tab({
       {isPoolReady && (
         <section
           aria-labelledby="cobertura-historico-heading"
-          className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+          className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div>
               <h2
                 id="cobertura-historico-heading"
-                className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+                className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
               >
                 Análise de cobertura e histórico real
               </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                 Desempenho exato dos seus{' '}
-                <strong className="text-[#141923]">{backtest.games.length} jogos</strong> montados com{' '}
-                <strong className="text-[#141923]">{effectiveV} dezenas</strong>.
+                <strong className="text-[#141923] dark:text-slate-100">{backtest.games.length} jogos</strong> montados com{' '}
+                <strong className="text-[#141923] dark:text-slate-100">{effectiveV} dezenas</strong>.
               </p>
             </div>
             <span className="text-xs text-slate-400 font-mono tabular-nums">
@@ -2495,7 +2495,7 @@ export function Pontos19Tab({
             {/* Conditional coverage bars */}
             <div className="lg:col-span-6 space-y-3">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[#141923]">
+                <h3 className="text-xs font-semibold text-[#141923] dark:text-slate-100">
                   Se acertar {conditionHits} das 20 sorteadas nas {effectiveV} dezenas
                 </h3>
                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -2512,13 +2512,13 @@ export function Pontos19Tab({
                     <span
                       className={`text-right ${
                         bar.highlight
-                          ? 'font-bold text-[#141923]'
-                          : 'text-slate-600'
+                          ? 'font-bold text-[#141923] dark:text-slate-100'
+                          : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {bar.label}
                     </span>
-                    <div className="h-4 bg-slate-100 rounded-[3px] overflow-hidden">
+                    <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded-[3px] overflow-hidden">
                       <div
                         className={`h-full rounded-[3px] transition-all ${
                           bar.guaranteed
@@ -2535,10 +2535,10 @@ export function Pontos19Tab({
                     <span
                       className={`text-right whitespace-nowrap ${
                         bar.guaranteed
-                          ? 'text-[#15803D] font-bold'
+                          ? 'text-[#15803D] dark:text-emerald-400 font-bold'
                           : bar.highlight
-                            ? 'text-[#141923] font-bold'
-                            : 'text-slate-600'
+                            ? 'text-[#141923] dark:text-slate-100 font-bold'
+                            : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {bar.guaranteed ? '100% gar.' : `${formatPtDec(bar.value, 1)}%`}
@@ -2547,20 +2547,20 @@ export function Pontos19Tab({
                 ))}
               </div>
 
-              <div className="pt-2.5 border-t border-slate-100 text-[11px] font-mono tabular-nums text-slate-500 space-y-1.5">
-                <div className="font-sans font-semibold text-slate-700 text-xs">
+              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 space-y-1.5">
+                <div className="font-sans font-semibold text-slate-700 dark:text-slate-200 text-xs">
                   Chances ao acaso de caírem nas {effectiveV} dezenas:
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
                   {poolOddsList.map((item) => (
                     <div
                       key={item.label}
-                      className="flex items-baseline justify-between py-0.5 border-b border-slate-100 last:border-b-0 sm:last:border-b"
+                      className="flex items-baseline justify-between py-0.5 border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 sm:last:border-b"
                     >
-                      <span className="font-sans text-slate-600">
+                      <span className="font-sans text-slate-600 dark:text-slate-300">
                         Chance de {item.label} caírem nas {effectiveV}:
                       </span>
-                      <strong className="text-[#141923] ml-2 whitespace-nowrap">
+                      <strong className="text-[#141923] dark:text-slate-100 ml-2 whitespace-nowrap">
                         {formatOneIn(item.odds.oneIn)}
                       </strong>
                     </div>
@@ -2570,9 +2570,9 @@ export function Pontos19Tab({
             </div>
 
             {/* Real Caixa historical backtest */}
-            <div className="lg:col-span-6 lg:border-l lg:border-slate-200 lg:pl-6 space-y-3">
+            <div className="lg:col-span-6 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6 space-y-3">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[#141923]">
+                <h3 className="text-xs font-semibold text-[#141923] dark:text-slate-100">
                   Teste nos concursos reais da Caixa
                 </h3>
                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -2581,21 +2581,21 @@ export function Pontos19Tab({
               </div>
 
               {backtest.summary.drawCount === 0 ? (
-                <p className="text-xs text-slate-500 py-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
                   Carregue o histórico oficial no topo para testar os jogos em concursos reais.
                 </p>
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-3 text-xs font-mono tabular-nums pb-3 border-b border-slate-100">
+                  <div className="grid grid-cols-2 gap-3 text-xs font-mono tabular-nums pb-3 border-b border-slate-100 dark:border-slate-800/80">
                     <div>
-                      <span className="block font-sans text-[11px] text-slate-500">
+                      <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400">
                         Melhor cartela na janela
                       </span>
                       <strong
                         className={`text-base ${
                           backtest.summary.bestTicketHit >= 15
-                            ? 'text-[#15803D]'
-                            : 'text-[#141923]'
+                            ? 'text-[#15803D] dark:text-emerald-400'
+                            : 'text-[#141923] dark:text-slate-100'
                         }`}
                       >
                         {backtest.summary.bestTicketHit} pts
@@ -2607,14 +2607,14 @@ export function Pontos19Tab({
                       )}
                     </div>
                     <div>
-                      <span className="block font-sans text-[11px] text-slate-500">
+                      <span className="block font-sans text-[11px] text-slate-500 dark:text-slate-400">
                         Bilhetes premiados
                       </span>
                       <strong
                         className={`text-base ${
                           backtest.summary.totalWinningTickets > 0
-                            ? 'text-[#15803D]'
-                            : 'text-[#141923]'
+                            ? 'text-[#15803D] dark:text-emerald-400'
+                            : 'text-[#141923] dark:text-slate-100'
                         }`}
                       >
                         {backtest.summary.totalWinningTickets.toLocaleString('pt-BR')}
@@ -2642,8 +2642,8 @@ export function Pontos19Tab({
                         key={tier.label}
                         className={`py-2 rounded-md border ${
                           tier.val > 0
-                            ? 'bg-[#DCFCE7]/70 border-[#86EFAC] text-[#166534]'
-                            : 'bg-slate-50 border-slate-200 text-slate-400'
+                            ? 'bg-[#DCFCE7]/70 dark:bg-emerald-900/35 border-[#86EFAC] dark:border-emerald-700/70 text-[#166534] dark:text-emerald-300'
+                            : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-800 text-slate-400'
                         }`}
                       >
                         <span className="block text-[10px] font-sans">{tier.label} pts</span>
@@ -2652,13 +2652,13 @@ export function Pontos19Tab({
                     ))}
                   </div>
 
-                  <p className="text-[11px] text-slate-500 font-mono tabular-nums leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums leading-relaxed">
                     <span className="font-sans">No grupo de {effectiveV} dezenas:</span> média{' '}
-                    <strong className="text-[#141923]">
+                    <strong className="text-[#141923] dark:text-slate-100">
                       {formatPtDec(backtest.summary.poolAvgHit, 2)}
                     </strong>
                     /20 · máx.{' '}
-                    <strong className="text-[#141923]">{backtest.summary.poolMaxHit}</strong> ·{' '}
+                    <strong className="text-[#141923] dark:text-slate-100">{backtest.summary.poolMaxHit}</strong> ·{' '}
                     {backtest.summary.poolHits20}× 20/20 · {backtest.summary.poolHits19}× 19/20 ·{' '}
                     {backtest.summary.poolHits18}× 18/20 · {backtest.summary.poolHits15Plus}× 15+.
                   </p>
@@ -2667,7 +2667,7 @@ export function Pontos19Tab({
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-400 leading-relaxed pt-2 border-t border-slate-100">
+          <p className="text-[11px] text-slate-400 leading-relaxed pt-2 border-t border-slate-100 dark:border-slate-800/80">
             Nota: testar dezenas escolhidas pela própria janela histórica eleva naturalmente a média passada (viés dentro da amostra) e não altera as probabilidades independentes de sorteios futuros.
           </p>
         </section>
@@ -2677,17 +2677,17 @@ export function Pontos19Tab({
       <section
         ref={gamesSectionRef}
         aria-labelledby="jogos-19-heading"
-        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
+        className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h2
               id="jogos-19-heading"
-              className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+              className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
             >
               Jogos gerados ({backtest.games.length})
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {isPoolReady ? (
                 <>
                   {effectiveV} dezenas combinadas em {backtest.games.length}{' '}
@@ -2712,7 +2712,7 @@ export function Pontos19Tab({
               <button
                 type="button"
                 onClick={() => handleGenerateVariation(false)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Nova variação
@@ -2720,7 +2720,7 @@ export function Pontos19Tab({
               <button
                 type="button"
                 onClick={() => handleOpenGuide(0)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
                 Guia / Imprimir
@@ -2728,7 +2728,7 @@ export function Pontos19Tab({
               <button
                 type="button"
                 onClick={handleCopyAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] bg-white border border-slate-200 hover:border-slate-400 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 Copiar todos
@@ -2747,10 +2747,10 @@ export function Pontos19Tab({
 
         {!isPoolReady ? (
           <div className="py-8 text-center space-y-3">
-            <p className="text-sm text-slate-500">
-              Você tem <strong className="text-[#141923]">{activePool.length}</strong> dezenas
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Você tem <strong className="text-[#141923] dark:text-slate-100">{activePool.length}</strong> dezenas
               selecionadas. Complete até pelo menos{' '}
-              <strong className="text-[#141923]">{poolSize}</strong> para gerar os jogos.
+              <strong className="text-[#141923] dark:text-slate-100">{poolSize}</strong> para gerar os jogos.
             </p>
             <button
               type="button"
@@ -2761,7 +2761,7 @@ export function Pontos19Tab({
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {visibleGames.map((game) => {
               const isExpanded = expandedGameIds.has(game.id);
               const totalPrem = game.hits15Plus + game.hits0;
@@ -2770,23 +2770,23 @@ export function Pontos19Tab({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-sm">
-                        <strong className="font-bold text-[#141923]">{game.titulo}</strong>
-                        <span className="text-xs font-mono font-bold tabular-nums text-[#15803D] whitespace-nowrap shrink-0">
+                        <strong className="font-bold text-[#141923] dark:text-slate-100">{game.titulo}</strong>
+                        <span className="text-xs font-mono font-bold tabular-nums text-[#15803D] dark:text-emerald-400 whitespace-nowrap shrink-0">
                           {game.nums.length} dezenas
                         </span>
                         {backtest.summary.drawCount > 0 && (
-                          <span className="text-xs font-mono tabular-nums text-slate-500">
+                          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                             · Máx.{' '}
                             <strong
                               className={
-                                game.bestHit >= 15 ? 'text-[#15803D]' : 'text-[#141923]'
+                                game.bestHit >= 15 ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#141923] dark:text-slate-100'
                               }
                             >
                               {game.bestHit}
                             </strong>{' '}
                             · Méd. {formatPtDec(game.avgHits, 1)}
                             {totalPrem > 0 && (
-                              <span className="text-[#15803D] font-semibold">
+                              <span className="text-[#15803D] dark:text-emerald-400 font-semibold">
                                 {' '}
                                 · {totalPrem} prem.
                                 {game.hits19Plus > 0 ? ` (${game.hits19Plus}× 19+)` : ''}
@@ -2795,9 +2795,9 @@ export function Pontos19Tab({
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] font-mono tabular-nums text-slate-500 truncate">
+                      <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">
                         {game.excludedFromPool.length === 0 ? (
-                          <span className="font-sans text-[#15803D]">
+                          <span className="font-sans text-[#15803D] dark:text-emerald-400">
                             Todas as 50 dezenas do grupo incluídas nesta cartela.
                           </span>
                         ) : (
@@ -2815,7 +2815,7 @@ export function Pontos19Tab({
                       <button
                         type="button"
                         onClick={() => toggleExpandGame(game.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap"
                       >
                         {isExpanded ? 'Ocultar' : 'Ver 50'}
                         {isExpanded ? (
@@ -2832,7 +2832,7 @@ export function Pontos19Tab({
                             `${game.titulo} (${game.nums.length} dezenas) copiado.`
                           )
                         }
-                        className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap"
+                        className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-md transition-colors whitespace-nowrap"
                       >
                         Copiar
                       </button>
@@ -2849,7 +2849,7 @@ export function Pontos19Tab({
                             }
                           )
                         }
-                        className="inline-flex items-center gap-0.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-0.5 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-md transition-colors whitespace-nowrap"
                       >
                         Volante
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -2857,7 +2857,7 @@ export function Pontos19Tab({
                       <button
                         type="button"
                         onClick={() => handleOpenGuide(game.index - 1)}
-                        className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap"
+                        className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 rounded-md transition-colors whitespace-nowrap"
                       >
                         Guia
                       </button>
@@ -2870,7 +2870,7 @@ export function Pontos19Tab({
                             'fechamento'
                           )
                         }
-                        className="px-2.5 py-1 text-xs font-semibold text-[#15803D] bg-[#DCFCE7]/70 hover:bg-[#BBF7D0] rounded-md transition-colors whitespace-nowrap"
+                        className="px-2.5 py-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#DCFCE7]/70 dark:bg-emerald-900/35 hover:bg-[#BBF7D0] dark:hover:bg-emerald-900/60 rounded-md transition-colors whitespace-nowrap"
                       >
                         Salvar
                       </button>
@@ -2895,7 +2895,7 @@ export function Pontos19Tab({
                 <button
                   type="button"
                   onClick={() => setShowAllGames((v) => !v)}
-                  className="px-4 py-2 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                  className="px-4 py-2 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
                 >
                   {showAllGames
                     ? 'Mostrar apenas os 12 primeiros jogos'

@@ -227,18 +227,18 @@ export function DrawRepeatsSection({
   return (
     <section
       aria-labelledby="repetidas-sorteios-heading"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5"
+      className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h2
             id="repetidas-sorteios-heading"
-            className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+            className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
           >
             Dezenas repetidas entre sorteios
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             Veja quantas e quais dezenas se repetiram de um concurso para outro (ou compare quaisquer dois sorteios).
           </p>
         </div>
@@ -250,14 +250,14 @@ export function DrawRepeatsSection({
       {/* 4-Column Summary KPIs (2-col on mobile) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4">
         <div>
-          <p className="text-[11px] font-medium text-slate-500">
+          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
             Último ({latestPair ? `${latestPair.prev.concurso}→${latestPair.current.concurso}` : '—'})
           </p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#15803D]">
+          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
             {latestPair ? latestPair.repeated.length : '—'}
             <span className="text-xs font-normal text-slate-400"> / 20</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             {latestPair
               ? `${latestPair.repeated.length === 1 ? 'repetida' : 'repetidas'} · ${latestPair.current.data}`
               : '—'}
@@ -265,24 +265,24 @@ export function DrawRepeatsSection({
         </div>
 
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Média na janela</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Média na janela</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
             {formatPtDec(stats.avg, 2)}
             <span className="text-xs font-normal text-slate-400"> / 20</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             Esperado ao acaso: 4,0
           </p>
         </div>
 
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Mín. / Máx. repetidas</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Mín. / Máx. repetidas</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
             {stats.min}
             <span className="text-slate-300 mx-1">/</span>
             {stats.max}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums truncate">
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
             {stats.minPair && stats.maxPair
               ? `${stats.minPair.prev.concurso}→${stats.minPair.current.concurso} · ${stats.maxPair.prev.concurso}→${stats.maxPair.current.concurso}`
               : '—'}
@@ -290,22 +290,22 @@ export function DrawRepeatsSection({
         </div>
 
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Mais frequente</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923]">
+          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Mais frequente</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#141923] dark:text-slate-100">
             {stats.modeCount}
             <span className="text-xs font-normal text-slate-400"> rep.</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
             {stats.modeFreq}× ({formatPct(stats.modeFreq, stats.total)})
           </p>
         </div>
       </div>
 
       {/* Direct Pair Comparator (ex: 3006 com 3007) */}
-      <div className="pt-4 border-t border-slate-200 space-y-3">
+      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#141923]">Comparar:</span>
+            <span className="text-xs font-semibold text-[#141923] dark:text-slate-100">Comparar:</span>
             <label className="sr-only" htmlFor="rep-conc-a">
               Primeiro concurso
             </label>
@@ -319,7 +319,7 @@ export function DrawRepeatsSection({
                 setConcAInput(e.target.value.replace(/\D/g, ''));
               }}
               placeholder="Ex: 3006"
-              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:bg-white focus:border-[#EA6A00]"
             />
             <span className="text-xs text-slate-400 inline-flex items-center gap-1">
               <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -338,17 +338,17 @@ export function DrawRepeatsSection({
                 setConcBInput(e.target.value.replace(/\D/g, ''));
               }}
               placeholder="Ex: 3007"
-              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:bg-white focus:border-[#EA6A00]"
             />
 
-            <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+            <div className="inline-flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-[#131924]">
               <button
                 type="button"
                 onClick={() => stepConsecutivePair('older')}
                 disabled={!canStepOlder}
                 aria-label="Par de concursos anterior"
                 title="Par anterior"
-                className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                className="px-2 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -358,7 +358,7 @@ export function DrawRepeatsSection({
                 disabled={!canStepNewer}
                 aria-label="Próximo par de concursos"
                 title="Próximo par"
-                className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 border-l border-slate-200"
+                className="px-2 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 border-l border-slate-200 dark:border-slate-800"
               >
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -368,7 +368,7 @@ export function DrawRepeatsSection({
               <button
                 type="button"
                 onClick={resetToLatestPair}
-                className="text-xs font-semibold text-[#15803D] hover:underline underline-offset-2 whitespace-nowrap"
+                className="text-xs font-semibold text-[#15803D] dark:text-emerald-400 hover:underline underline-offset-2 whitespace-nowrap"
               >
                 Último ({latestPair.prev.concurso}→{latestPair.current.concurso})
               </button>
@@ -398,7 +398,7 @@ export function DrawRepeatsSection({
                     `${comparison.repeated.length} repetida(s) de ${drawA.concurso} × ${drawB.concurso} copiadas.`
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#141923] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#141923] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 Copiar
@@ -409,36 +409,36 @@ export function DrawRepeatsSection({
 
         {/* Comparison readout */}
         {!drawA || !drawB ? (
-          <p className="text-xs text-slate-500 py-2">
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
             Informe dois números de concurso válidos entre{' '}
-            <strong className="font-mono text-[#141923]">
+            <strong className="font-mono text-[#141923] dark:text-slate-100">
               {allDraws[allDraws.length - 1].concurso}
             </strong>{' '}
             e{' '}
-            <strong className="font-mono text-[#141923]">
+            <strong className="font-mono text-[#141923] dark:text-slate-100">
               {allDraws[0].concurso}
             </strong>
             .
           </p>
         ) : drawA.concurso === drawB.concurso ? (
-          <p className="text-xs text-slate-500 py-2">
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
             Selecione dois concursos diferentes para comparar as dezenas repetidas.
           </p>
         ) : (
           comparison && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2.5">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                <span className="text-slate-600 tabular-nums">
-                  <strong className="text-[#141923] font-mono">
+                <span className="text-slate-600 dark:text-slate-300 tabular-nums">
+                  <strong className="text-[#141923] dark:text-slate-100 font-mono">
                     Conc. {drawA.concurso}
                   </strong>{' '}
                   ({drawA.data}) ×{' '}
-                  <strong className="text-[#141923] font-mono">
+                  <strong className="text-[#141923] dark:text-slate-100 font-mono">
                     Conc. {drawB.concurso}
                   </strong>{' '}
                   ({drawB.data})
                 </span>
-                <span className="font-mono tabular-nums text-sm font-bold text-[#15803D]">
+                <span className="font-mono tabular-nums text-sm font-bold text-[#15803D] dark:text-emerald-400">
                   {comparison.repeated.length}{' '}
                   {comparison.repeated.length === 1
                     ? 'dezena repetida'
@@ -447,7 +447,7 @@ export function DrawRepeatsSection({
               </div>
 
               {comparison.repeated.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Nenhuma dezena repetiu entre estes dois concursos (20 dezenas novas).
                 </p>
               ) : (
@@ -463,7 +463,7 @@ export function DrawRepeatsSection({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
                 <span className="tabular-nums">
                   {comparison.onlyA.length} saíram só no {drawA.concurso} ·{' '}
                   {comparison.onlyB.length} novas no {drawB.concurso}
@@ -471,16 +471,16 @@ export function DrawRepeatsSection({
                 <button
                   type="button"
                   onClick={() => setShowUniqueNums((v) => !v)}
-                  className="font-medium text-slate-600 hover:text-[#141923] underline underline-offset-2"
+                  className="font-medium text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white underline underline-offset-2"
                 >
                   {showUniqueNums ? 'Ocultar não repetidas' : 'Ver não repetidas'}
                 </button>
               </div>
 
               {showUniqueNums && (
-                <div className="pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono tabular-nums text-slate-600">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
                   <div>
-                    <span className="font-sans font-semibold text-slate-500 block mb-0.5">
+                    <span className="font-sans font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
                       Só no {drawA.concurso} ({comparison.onlyA.length}):
                     </span>
                     <span className="leading-relaxed">
@@ -488,7 +488,7 @@ export function DrawRepeatsSection({
                     </span>
                   </div>
                   <div>
-                    <span className="font-sans font-semibold text-slate-500 block mb-0.5">
+                    <span className="font-sans font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
                       Novas no {drawB.concurso} ({comparison.onlyB.length}):
                     </span>
                     <span className="leading-relaxed">
@@ -503,11 +503,11 @@ export function DrawRepeatsSection({
       </div>
 
       {/* Detail row: Sequential table + Repeat distribution histogram */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-200">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-200 dark:border-slate-800">
         {/* Left: Consecutive contest-to-contest table */}
         <div className="lg:col-span-7 space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-semibold text-[#141923]">
+            <h3 className="text-xs font-semibold text-[#141923] dark:text-slate-100">
               Concurso a concurso
             </h3>
             <span className="text-[11px] text-slate-400">
@@ -515,9 +515,9 @@ export function DrawRepeatsSection({
             </span>
           </div>
 
-          <div className="max-h-[340px] overflow-y-auto border-y border-slate-200">
+          <div className="max-h-[340px] overflow-y-auto border-y border-slate-200 dark:border-slate-800">
             <table className="w-full text-xs border-collapse font-mono tabular-nums">
-              <thead className="sticky top-0 bg-slate-50 z-10 border-b border-slate-200 text-[11px] font-sans text-slate-500">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 z-10 border-b border-slate-200 dark:border-slate-800 text-[11px] font-sans text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-1.5 pr-2 text-left font-medium whitespace-nowrap">
                     Sorteios
@@ -533,7 +533,7 @@ export function DrawRepeatsSection({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {visibleRows.map((row) => {
                   const isActive =
                     drawA?.concurso === row.prev.concurso &&
@@ -545,24 +545,24 @@ export function DrawRepeatsSection({
                       onClick={() => selectPair(row.prev.concurso, row.current.concurso)}
                       className={`cursor-pointer transition-colors ${
                         isActive
-                          ? 'bg-[#F0FDF4] text-[#141923]'
-                          : 'hover:bg-slate-50 text-slate-700'
+                          ? 'bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#141923] dark:text-slate-100'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200'
                       }`}
                     >
-                      <td className="py-2 pr-2 font-semibold text-[#141923] whitespace-nowrap">
+                      <td className="py-2 pr-2 font-semibold text-[#141923] dark:text-slate-100 whitespace-nowrap">
                         {row.prev.concurso} → {row.current.concurso}
                       </td>
-                      <td className="py-2 px-2 font-sans text-[11px] text-slate-500 whitespace-nowrap hidden sm:table-cell">
+                      <td className="py-2 px-2 font-sans text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap hidden sm:table-cell">
                         {row.current.data}
                       </td>
                       <td className="py-2 px-2 text-right whitespace-nowrap">
                         <strong
                           className={
                             c >= 6
-                              ? 'text-[#EA6A00]'
+                              ? 'text-[#EA6A00] dark:text-orange-400'
                               : c >= 4
-                                ? 'text-[#15803D]'
-                                : 'text-[#141923]'
+                                ? 'text-[#15803D] dark:text-emerald-400'
+                                : 'text-[#141923] dark:text-slate-100'
                           }
                         >
                           {c}
@@ -571,7 +571,7 @@ export function DrawRepeatsSection({
                           rep.
                         </span>
                       </td>
-                      <td className="py-2 pl-2 text-[11px] text-slate-600 leading-snug">
+                      <td className="py-2 pl-2 text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
                         {row.repeated.length > 0 ? (
                           row.repeated.map(formatNum).join(' ')
                         ) : (
@@ -593,7 +593,7 @@ export function DrawRepeatsSection({
               <button
                 type="button"
                 onClick={() => setShowAllRows((v) => !v)}
-                className="font-semibold text-[#141923] hover:text-[#EA6A00] underline underline-offset-2"
+                className="font-semibold text-[#141923] dark:text-slate-100 hover:text-[#EA6A00] underline underline-offset-2"
               >
                 {showAllRows
                   ? 'Mostrar 15 mais recentes'
@@ -604,9 +604,9 @@ export function DrawRepeatsSection({
         </div>
 
         {/* Right: Histogram of repeat counts */}
-        <div className="lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-6 space-y-2.5">
+        <div className="lg:col-span-5 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6 space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-semibold text-[#141923]">
+            <h3 className="text-xs font-semibold text-[#141923] dark:text-slate-100">
               Distribuição das repetições
             </h3>
             <span className="text-[11px] text-slate-400 font-mono tabular-nums">
@@ -631,13 +631,13 @@ export function DrawRepeatsSection({
                   <span
                     className={`text-right ${
                       isMode || isCurrent
-                        ? 'font-bold text-[#141923]'
-                        : 'text-slate-600'
+                        ? 'font-bold text-[#141923] dark:text-slate-100'
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {row.count} rep.
                   </span>
-                  <div className="h-4 bg-slate-100 rounded-[3px] overflow-hidden">
+                  <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded-[3px] overflow-hidden">
                     {row.freq > 0 && (
                       <div
                         className={`h-full rounded-[3px] transition-all ${
@@ -651,8 +651,8 @@ export function DrawRepeatsSection({
                       />
                     )}
                   </div>
-                  <span className="text-right text-slate-600 whitespace-nowrap">
-                    <strong className="text-[#141923]">{row.freq}</strong>{' '}
+                  <span className="text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    <strong className="text-[#141923] dark:text-slate-100">{row.freq}</strong>{' '}
                     <span className="text-slate-400">
                       ({formatPct(row.freq, stats.total)})
                     </span>
@@ -663,7 +663,7 @@ export function DrawRepeatsSection({
           </div>
 
           <p className="text-[11px] text-slate-400 pt-1 leading-relaxed">
-            A barra em <span className="text-[#15803D] font-semibold">verde</span> marca a quantidade repetida do par selecionado acima. Na Lotomania, em média 4 dezenas se repetem de um sorteio para o seguinte.
+            A barra em <span className="text-[#15803D] dark:text-emerald-400 font-semibold">verde</span> marca a quantidade repetida do par selecionado acima. Na Lotomania, em média 4 dezenas se repetem de um sorteio para o seguinte.
           </p>
         </div>
       </div>

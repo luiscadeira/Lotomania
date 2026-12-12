@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  ArrowLeft,
   BarChart3,
   Bookmark,
   CheckSquare,
   Cloud,
   CloudOff,
+  Clover,
   Grid2x2,
+  Grid3x3,
+  Home,
   Layers,
+  LayoutGrid,
+  Moon,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Sun,
   Trophy,
 } from 'lucide-react';
 import { auth, signInWithGooglePopup, signOutFromCloud } from './firebase';
@@ -33,6 +41,9 @@ import { ZeroPontosTab } from './components/ZeroPontosTab';
 import { ConferidorTab } from './components/ConferidorTab';
 import { FechamentoTab } from './components/FechamentoTab';
 import { FillTicketModal } from './components/FillTicketModal';
+import { HomePage } from './components/HomePage';
+import { LotofacilModule } from './components/modules/LotofacilModule';
+import { MegaSenaModule } from './components/modules/MegaSenaModule';
 import { Pontos19Tab } from './components/Pontos19Tab';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { SalvosTab } from './components/SalvosTab';
@@ -48,7 +59,25 @@ import {
   readCachedOfficialHistory,
   writeCachedOfficialHistory,
 } from './utils/historyCache';
+import type { BolaoModalityFilter } from './components/BolaoWalletSection';
+import { readCachedLotofacilHistory } from './utils/lotinha';
+import {
+  readStoredLotofacilSavedGames,
+  writeStoredLotofacilSavedGames,
+} from './utils/lotofacilSalvos';
+import {
+  readStoredMegaSenaSavedGames,
+  writeStoredMegaSenaSavedGames,
+} from './utils/megasena';
+import {
+  readCachedMegaSenaHistory,
+  readStoredMegaSenaAltSavedGames,
+  writeStoredMegaSenaAltSavedGames,
+} from './utils/megasenaAlternativa';
+import type { LotofacilTabId } from './types/lotofacil';
+import type { MegaSenaTabId } from './types/megasena';
 import type {
+  ActiveModule,
   BolaoRecord,
   DrawRecord,
   FechamentoGame,
@@ -418,8 +447,43 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
+const STORAGE_THEME_KEY = 'loterias_theme_v1';
+
+function readInitialTheme(): 'light' | 'dark' {
+  try {
+    const stored = localStorage.getItem(STORAGE_THEME_KEY);
+    if (stored === 'dark' || stored === 'light') return stored;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ) {
+      return 'dark';
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
+
 export default function App() {
+  const [activeModule, setActiveModule] = useState<ActiveModule>('home');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => readInitialTheme());
   const [activeTab, setActiveTab] = useState<TabId>('volante');
+  const [lotofacilTab, setLotofacilTab] = useState<LotofacilTabId>('alternativos');
+  const [megaSenaTab, setMegaSenaTab] = useState<MegaSenaTabId>('alternativa');
+  const [lotofacilSavedCount, setLotofacilSavedCount] = useState<number>(
+    () => readStoredLotofacilSavedGames().length
+  );
+  const [megaSenaSavedCount, setMegaSenaSavedCount] = useState<number>(
+    () => readStoredMegaSenaSavedGames().length + readStoredMegaSenaAltSavedGames().length
+  );
+  const [salvosSubTab, setSalvosSubTab] = useState<'jogos' | 'boloes'>('jogos');
+  const [boloesModalityFilter, setBoloesModalityFilter] =
+    useState<BolaoModalityFilter>('todas');
+  const [boloesReturnModule, setBoloesReturnModule] = useState<
+    'lotomania' | 'lotofacil' | 'megasena' | null
+  >(null);
   const [selected, setSelected] = useState<Set<number>>(() => readStoredVolante());
   const [volanteTarget, setVolanteTarget] = useState<number>(() =>
     readStoredVolanteTarget(selected.size)
@@ -498,6 +562,34 @@ export default function App() {
     }, 3400);
   }, []);
 
+  const handleSelectModule = useCallback((mod: ActiveModule) => {
+    setActiveModule(mod);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        isDark
+          ? '#0B0F17'
+          : activeModule === 'megasena'
+            ? '#009E4C'
+            : activeModule === 'lotofacil'
+              ? '#7E22CE'
+              : '#EA6A00'
+      );
+    }
+  }, [theme, activeModule]);
+
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
@@ -521,9 +613,10 @@ export default function App() {
   useEffect(() => {
     if (!authReady || !cloudUid) return;
     let active = true;
+    let unsubCloud: (() => void) | null = null;
     setIsCloudSyncing(true);
 
-    const runInitialMerge = async () => {
+    const startSync = async () => {
       if (mergedUidRef.current !== cloudUid) {
         mergedUidRef.current = cloudUid;
         try {
@@ -531,7 +624,12 @@ export default function App() {
             cloudUid,
             savedGamesRef.current,
             boloesRef.current,
-            drawHistoryRef.current
+            drawHistoryRef.current,
+            {
+              lotofacilGames: readStoredLotofacilSavedGames(),
+              megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
+              megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+            }
           );
           if (active && res.uploadedGames > 0) {
             notify(
@@ -543,38 +641,53 @@ export default function App() {
           console.error('Erro ao mesclar dados locais com a nuvem:', err);
         }
       }
+
+      if (!active) return;
+
+      let firstGamesSnapshot = true;
+      unsubCloud = subscribeUserCloudData(cloudUid, {
+        onSavedGames: (games) => {
+          if (!active) return;
+          setSavedGames(games);
+          if (firstGamesSnapshot) {
+            firstGamesSnapshot = false;
+            setIsCloudSyncing(false);
+          }
+        },
+        onBoloes: (cloudBoloes) => {
+          if (!active) return;
+          setBoloes(cloudBoloes);
+        },
+        onDrawHistory: (cloudDraws) => {
+          if (!active) return;
+          setDrawHistory(cloudDraws);
+        },
+        onLotofacilGames: (cloudLotofacil) => {
+          if (!active) return;
+          writeStoredLotofacilSavedGames(cloudLotofacil);
+          setLotofacilSavedCount(cloudLotofacil.length);
+          window.dispatchEvent(new Event('loterias-storage-updated'));
+        },
+        onMegaSenaGames: (cloudOfficial, cloudAlternativa) => {
+          if (!active) return;
+          writeStoredMegaSenaSavedGames(cloudOfficial);
+          writeStoredMegaSenaAltSavedGames(cloudAlternativa);
+          setMegaSenaSavedCount(cloudOfficial.length + cloudAlternativa.length);
+          window.dispatchEvent(new Event('loterias-storage-updated'));
+        },
+        onError: (err) => {
+          if (!active) return;
+          setIsCloudSyncing(false);
+          console.error('Erro na sincronização em tempo real:', err);
+        },
+      });
     };
 
-    void runInitialMerge();
-
-    let firstGamesSnapshot = true;
-    const unsubCloud = subscribeUserCloudData(cloudUid, {
-      onSavedGames: (games) => {
-        if (!active) return;
-        setSavedGames(games);
-        if (firstGamesSnapshot) {
-          firstGamesSnapshot = false;
-          setIsCloudSyncing(false);
-        }
-      },
-      onBoloes: (cloudBoloes) => {
-        if (!active) return;
-        setBoloes(cloudBoloes);
-      },
-      onDrawHistory: (cloudDraws) => {
-        if (!active) return;
-        setDrawHistory(cloudDraws);
-      },
-      onError: (err) => {
-        if (!active) return;
-        setIsCloudSyncing(false);
-        console.error('Erro na sincronização em tempo real:', err);
-      },
-    });
+    void startSync();
 
     return () => {
       active = false;
-      unsubCloud();
+      unsubCloud?.();
     };
   }, [authReady, cloudUid, notify]);
 
@@ -630,7 +743,12 @@ export default function App() {
         cloudUid,
         savedGamesRef.current,
         boloesRef.current,
-        drawHistoryRef.current
+        drawHistoryRef.current,
+        {
+          lotofacilGames: readStoredLotofacilSavedGames(),
+          megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
+          megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+        }
       );
       notify(
         res.uploadedGames > 0
@@ -743,6 +861,7 @@ export default function App() {
 
   // Also pick up any newer draw cached by Analisador / 19 pontos when returning to Volante or Salvos
   useEffect(() => {
+    if (activeModule !== 'lotomania') return;
     if (activeTab !== 'volante' && activeTab !== 'salvos') return;
     const fromCache = readCachedLatestOfficialDraw();
     if (!fromCache || fromCache.concurso === null) return;
@@ -751,7 +870,7 @@ export default function App() {
         ? fromCache
         : curr
     );
-  }, [activeTab]);
+  }, [activeModule, activeTab]);
 
   useEffect(() => {
     try {
@@ -1131,6 +1250,7 @@ export default function App() {
   const handleQuickNewGame = useCallback(() => {
     const available = TOTAL_NUMBERS - excluded.size;
     if (available < volanteTarget || fixed.size > volanteTarget) {
+      setActiveModule('lotomania');
       setActiveTab('volante');
       notify(
         available < volanteTarget
@@ -1149,6 +1269,7 @@ export default function App() {
     );
     setSelected(new Set(res.nums));
     setVolanteSourceMeta(null);
+    setActiveModule('lotomania');
     setActiveTab('volante');
     if (volanteTarget === BET_SIZE && generatorFilters.enabled) {
       notify(
@@ -1816,6 +1937,7 @@ export default function App() {
         saveOrigin: meta?.saveOrigin ?? 'principal',
         nota: meta?.nota?.trim() || undefined,
       });
+      setActiveModule('lotomania');
       setActiveTab('volante');
       notify(
         `"${cleanLabel}" (${origemLabel}) carregado no volante (${nextSel.size} dezenas).`,
@@ -1830,6 +1952,7 @@ export default function App() {
       const preset = getPresetById(presetId);
       const result = montarFechamento(presetId, nums);
       setFechamento(result);
+      setActiveModule('lotomania');
       setActiveTab('fechamento');
       notify(
         `Fechamento ${preset.shortLabel} montado com as ${nums.length} dezenas do ${sourceLabel}.`,
@@ -1858,6 +1981,7 @@ export default function App() {
       }
 
       setAlternativaIncomingPool({ nums: sorted, token: Date.now() });
+      setActiveModule('lotomania');
       setActiveTab('alternativa');
       notify(
         `${sorted.length} dezenas levadas para a grade da Alternativa.`,
@@ -1966,6 +2090,7 @@ export default function App() {
       setDrawInput(sorted.map(formatNum).join(' '));
       setCheckedDraw(sorted);
       setActiveDrawMeta(saved);
+      setActiveModule('lotomania');
       setActiveTab('conferidor');
       notify(`Concurso ${draw.concurso} carregado no Conferidor.`, 'success');
     },
@@ -2178,6 +2303,7 @@ export default function App() {
           : [];
       const created: BolaoRecord = {
         id: createId(),
+        modalidade: 'lotomania',
         titulo: data.titulo,
         concurso: data.concurso,
         data: new Date().toLocaleDateString('pt-BR'),
@@ -2201,7 +2327,7 @@ export default function App() {
     [cloudUid, notify]
   );
 
-  const navItems: {
+  const lotomaniaNavItems: {
     id: TabId;
     label: string;
     mobileLabel: string;
@@ -2222,43 +2348,214 @@ export default function App() {
     },
   ];
 
+  const lotofacilNavItems: {
+    id: LotofacilTabId;
+    label: string;
+    mobileLabel: string;
+    icon: typeof Sparkles;
+  }[] = [
+    {
+      id: 'alternativos',
+      label: 'Jogos Alternativos',
+      mobileLabel: 'Alternat.',
+      icon: Sparkles,
+    },
+    {
+      id: 'oficiais',
+      label: 'Jogos Oficiais',
+      mobileLabel: 'Oficiais',
+      icon: ShieldCheck,
+    },
+    {
+      id: 'salvos',
+      label:
+        lotofacilSavedCount > 0 ? `Meus Jogos (${lotofacilSavedCount})` : 'Meus Jogos',
+      mobileLabel:
+        lotofacilSavedCount > 0 ? `Salvos (${lotofacilSavedCount})` : 'Salvos',
+      icon: Bookmark,
+    },
+  ];
+
+  const megaSenaNavItems: {
+    id: MegaSenaTabId;
+    label: string;
+    mobileLabel: string;
+    icon: typeof LayoutGrid;
+  }[] = [
+    {
+      id: 'alternativa',
+      label: 'Alternativa',
+      mobileLabel: 'Alternat.',
+      icon: Sparkles,
+    },
+    {
+      id: 'visao-geral',
+      label: 'Visão Geral',
+      mobileLabel: 'Resumo',
+      icon: LayoutGrid,
+    },
+    {
+      id: 'volante',
+      label: 'Volante',
+      mobileLabel: 'Volante',
+      icon: Grid3x3,
+    },
+    {
+      id: 'analisador',
+      label: 'Estatísticas',
+      mobileLabel: 'Análise',
+      icon: BarChart3,
+    },
+    {
+      id: 'conferidor',
+      label: 'Conferidor',
+      mobileLabel: 'Conferir',
+      icon: CheckSquare,
+    },
+    {
+      id: 'salvos',
+      label:
+        megaSenaSavedCount > 0 ? `Meus Jogos (${megaSenaSavedCount})` : 'Meus Jogos',
+      mobileLabel:
+        megaSenaSavedCount > 0 ? `Salvos (${megaSenaSavedCount})` : 'Salvos',
+      icon: Bookmark,
+    },
+  ];
+
+  const activeModuleSubNav =
+    activeModule === 'lotomania'
+      ? {
+          moduleName: 'Lotomania',
+          ariaLabel: 'Ferramentas da Lotomania',
+          brandTextClass: 'text-[#EA6A00] dark:text-orange-400',
+          hoverTextClass: 'hover:text-[#EA6A00] dark:hover:text-orange-400',
+          accentBarClass: 'bg-[#EA6A00]',
+          focusOutlineClass: 'focus-visible:outline-[#EA6A00]',
+          items: lotomaniaNavItems,
+          currentTabId: activeTab,
+          onSelectTab: (id: string) => setActiveTab(id as TabId),
+        }
+      : activeModule === 'lotofacil'
+        ? {
+            moduleName: 'Lotofácil',
+            ariaLabel: 'Ferramentas da Lotofácil',
+            brandTextClass: 'text-[#7E22CE] dark:text-purple-400',
+            hoverTextClass: 'hover:text-[#7E22CE] dark:hover:text-purple-400',
+            accentBarClass: 'bg-[#7E22CE]',
+            focusOutlineClass: 'focus-visible:outline-[#7E22CE]',
+            items: lotofacilNavItems,
+            currentTabId: lotofacilTab,
+            onSelectTab: (id: string) => setLotofacilTab(id as LotofacilTabId),
+          }
+        : activeModule === 'megasena'
+          ? {
+              moduleName: 'Mega-Sena',
+              ariaLabel: 'Ferramentas da Mega-Sena',
+              brandTextClass: 'text-[#009E4C] dark:text-emerald-400',
+              hoverTextClass: 'hover:text-[#009E4C] dark:hover:text-emerald-400',
+              accentBarClass: 'bg-[#009E4C]',
+              focusOutlineClass: 'focus-visible:outline-[#009E4C]',
+              items: megaSenaNavItems,
+              currentTabId: megaSenaTab,
+              onSelectTab: (id: string) => setMegaSenaTab(id as MegaSenaTabId),
+            }
+          : null;
+
+  const moduleNavItems: {
+    id: ActiveModule;
+    label: string;
+    mobileLabel: string;
+    icon: typeof Home;
+    accentBar: string;
+    activeText: string;
+  }[] = [
+    {
+      id: 'home',
+      label: 'Página Inicial',
+      mobileLabel: 'Início',
+      icon: Home,
+      accentBar: 'bg-[#141923] dark:bg-white',
+      activeText: 'text-[#141923] dark:text-white',
+    },
+    {
+      id: 'megasena',
+      label: 'Mega-Sena',
+      mobileLabel: 'Mega-Sena',
+      icon: Clover,
+      accentBar: 'bg-[#009E4C]',
+      activeText: 'text-[#009E4C] dark:text-emerald-400',
+    },
+    {
+      id: 'lotomania',
+      label: 'Lotomania',
+      mobileLabel: 'Lotomania',
+      icon: Grid2x2,
+      accentBar: 'bg-[#EA6A00]',
+      activeText: 'text-[#EA6A00] dark:text-orange-400',
+    },
+    {
+      id: 'lotofacil',
+      label: 'Lotofácil',
+      mobileLabel: 'Lotofácil',
+      icon: Grid3x3,
+      accentBar: 'bg-[#7E22CE]',
+      activeText: 'text-[#7E22CE] dark:text-purple-400',
+    },
+  ];
+
+  const homeOverviewCounts = useMemo(() => {
+    const lotofacilGames = readStoredLotofacilSavedGames();
+    const lotofacilCached = readCachedLotofacilHistory();
+    const megasenaGames = readStoredMegaSenaSavedGames();
+    const megasenaAltGames = readStoredMegaSenaAltSavedGames();
+    const megasenaCached = readCachedMegaSenaHistory();
+    return {
+      lotinhaSavedCount: lotofacilGames.length,
+      megasenaSavedCount: megasenaGames.length + megasenaAltGames.length,
+      latestLotofacilConcurso: lotofacilCached?.draws[0]?.concurso ?? null,
+      latestMegasenaConcurso: megasenaCached?.draws[0]?.concurso ?? null,
+    };
+  }, [activeModule, lotofacilSavedCount, megaSenaSavedCount]);
+
   return (
     <>
-    <div className="app-main-shell min-h-screen flex flex-col bg-[#F5F6F8] text-[#141923]">
+    <div className="app-main-shell min-h-screen flex flex-col bg-[#F5F6F8] dark:bg-[#0B0F17] text-[#141923] dark:text-slate-100 transition-colors duration-200">
       {/* TOP BAR: strict 3-zone single-row contract */}
-      <header className="no-print bg-white border-b border-slate-200 md:sticky md:top-0 z-30">
+      <header className="no-print bg-white dark:bg-[#131924] border-b border-slate-200 dark:border-slate-800 md:sticky md:top-0 z-30">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 lg:gap-8">
+          {/* Zone 1: Brand wordmark */}
           <button
             type="button"
-            onClick={() => setActiveTab('volante')}
-            className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#141923] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA6A00]"
+            onClick={() => handleSelectModule('home')}
+            className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#141923] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA6A00]"
           >
-            Sistema <span className="text-[#EA6A00]">Lotomania</span>
+            LOTERIAS
           </button>
 
+          {/* Zone 2: 4 clean single-line module links */}
           <nav
-            aria-label="Navegação principal"
-            className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-6 h-full"
+            aria-label="Modalidades do sistema"
+            className="hidden md:flex items-center gap-5 lg:gap-7 h-full overflow-x-auto"
           >
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
+            {moduleNavItems.map((item) => {
+              const active = activeModule === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`relative h-full inline-flex items-center text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA6A00] ${
+                  onClick={() => handleSelectModule(item.id)}
+                  className={`relative h-full inline-flex items-center text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA6A00] ${
                     active
-                      ? 'text-[#141923] font-semibold'
-                      : 'text-slate-600 hover:text-[#141923]'
+                      ? `${item.activeText} font-bold`
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
                   {item.label}
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#EA6A00]"
+                      className={`absolute bottom-0 left-0 right-0 h-[2px] ${item.accentBar}`}
                     />
                   )}
                 </button>
@@ -2266,14 +2563,41 @@ export default function App() {
             })}
           </nav>
 
+          {/* Zone 3: Theme toggle + primary action */}
           <div className="shrink-0 flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab('salvos')}
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              title={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {theme === 'dark' ? 'Claro' : 'Escuro'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!cloudUser) {
+                  void handleSignInCloud();
+                } else if (activeModule === 'lotomania' && activeTab !== 'salvos') {
+                  setActiveTab('salvos');
+                } else {
+                  void handleForceSyncCloud();
+                }
+              }}
+              disabled={isAuthLoading || isCloudSyncing}
               title={
                 cloudUser
-                  ? `Sincronizado na nuvem (${cloudUser.email ?? 'Google'})`
-                  : 'Conectar conta Google para sincronizar Meus Jogos'
+                  ? `Sincronizado na nuvem (${cloudUser.email ?? 'Google'}). Clique para sincronizar agora.`
+                  : 'Conectar conta Google para sincronizar jogos das três modalidades'
               }
               aria-label={
                 cloudUser
@@ -2282,8 +2606,8 @@ export default function App() {
               }
               className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                 cloudUser
-                  ? 'text-[#15803D] bg-[#F0FDF4] border-[#86EFAC] hover:bg-[#DCFCE7]'
-                  : 'text-slate-600 bg-white border-slate-200 hover:border-[#EA6A00] hover:text-[#141923]'
+                  ? 'text-[#15803D] bg-[#F0FDF4] border-[#86EFAC] hover:bg-[#DCFCE7] dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300'
+                  : 'text-slate-600 dark:text-slate-200 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-[#EA6A00] hover:text-[#141923] dark:hover:text-white'
               }`}
             >
               {cloudUser ? (
@@ -2295,243 +2619,380 @@ export default function App() {
                 {cloudUser ? 'Nuvem' : 'Sincronizar'}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={handleQuickNewGame}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA6A00]"
-            >
-              Gerar jogo
-            </button>
+
+            {activeModule === 'lotomania' ? (
+              <button
+                type="button"
+                onClick={handleQuickNewGame}
+                className="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#EA6A00] hover:bg-[#C95800] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA6A00]"
+              >
+                Gerar jogo
+              </button>
+            ) : null}
           </div>
         </div>
       </header>
 
+      {/* UNIFIED MODULE SUB-NAVIGATION BAR (Desktop) */}
+      {activeModuleSubNav && (
+        <div className="no-print hidden md:block bg-white/95 dark:bg-[#131924]/95 border-b border-slate-200 dark:border-slate-800">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleSelectModule('home')}
+                className={`inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 ${activeModuleSubNav.hoverTextClass} transition-colors whitespace-nowrap shrink-0`}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Página Inicial</span>
+              </button>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                /
+              </span>
+              <span className={`text-xs font-bold whitespace-nowrap ${activeModuleSubNav.brandTextClass}`}>
+                {activeModuleSubNav.moduleName}
+              </span>
+            </div>
+
+            <nav
+              aria-label={activeModuleSubNav.ariaLabel}
+              className="flex items-center gap-3 lg:gap-5 h-full overflow-x-auto"
+            >
+              {activeModuleSubNav.items.map((item) => {
+                const active = activeModuleSubNav.currentTabId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => activeModuleSubNav.onSelectTab(item.id)}
+                    className={`relative h-full inline-flex items-center text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${activeModuleSubNav.focusOutlineClass} ${
+                      active
+                        ? 'text-[#141923] dark:text-white font-semibold'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute bottom-0 left-0 right-0 h-[2px] ${activeModuleSubNav.accentBarClass}`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      )}
+
       {/* Print-only header */}
       <div className="hidden print-only px-6 pt-4 pb-2 border-b border-black">
-        <h1 className="text-lg font-bold">Sistema Lotomania — Apostas</h1>
+        <h1 className="text-lg font-bold">
+          {activeModule === 'lotofacil'
+            ? 'Lotofácil — Lotinha'
+            : activeModule === 'megasena'
+              ? 'Mega-Sena — Apostas'
+              : 'Sistema Lotomania — Apostas'}
+        </h1>
         <p className="text-xs">Impresso em {new Date().toLocaleString('pt-BR')}</p>
       </div>
 
       {/* MAIN CONTENT */}
       <main className="flex-1 w-full max-w-[1240px] mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-20 md:pb-10">
-        {activeTab === 'volante' && (
-          <VolanteTab
-            selected={selected}
-            targetCount={volanteTarget}
-            fixed={fixed}
-            excluded={excluded}
-            gradeMode={gradeMode}
-            flaggedQuads={flaggedQuads}
-            latestDraw={latestDraw}
-            isRefreshingLatestDraw={isRefreshingLatestDraw}
-            onRefreshLatestDraw={() => void handleRefreshLatestDraw(true)}
-            isLoadingLast5Draws={isLoadingLast5Draws}
-            onSelectLast5Draws={() => void handleSelectLast5Draws()}
-            onGenerateLast5Balanced50={() => void handleGenerateLast5Balanced50()}
-            generatorFilters={generatorFilters}
-            onChangeGeneratorFilters={setGeneratorFilters}
-            onChangeTargetCount={handleChangeVolanteTarget}
-            onTrimToTarget={handleTrimToTarget}
-            onCellClick={handleCellClick}
-            onClearLocks={handleClearLocks}
-            onChangeGrade={handleChangeGrade}
-            onToggleQuad={handleToggleQuad}
-            onSetAllQuads={handleSetAllQuads}
-            onGenerateInQuads={handleGenerateInQuads}
-            onGenerateBalanced={handleGenerateBalanced}
-            onCompleteRemaining={handleCompleteRemaining}
-            onInvertSelection={handleInvertSelection}
-            onClearVolante={handleClearVolante}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            savedGamesCount={savedGames.length}
-            isCurrentSelectionSaved={isVolanteSaved}
-            sourceMeta={volanteSourceMeta}
-            onClearSourceMeta={() => setVolanteSourceMeta(null)}
-            onSaveGame={handleSaveGame}
-            onSavePair={handleSavePair}
-            onSendPoolToFechamento={(nums, presetId) =>
-              handleSendPoolToFechamento(nums, presetId, 'Volante')
-            }
-            onSendPoolToAlternativa={handleSendPoolToAlternativa}
-            onGoToTab={setActiveTab}
-            onGoToConferidor={() => setActiveTab('conferidor')}
-            onOpenTicketGuide={handleOpenTicketGuide}
+        {activeModule === 'home' && (
+          <HomePage
+            onSelectModule={(mod) => handleSelectModule(mod)}
+            lotomaniaSavedCount={savedGames.length}
+            lotinhaSavedCount={homeOverviewCounts.lotinhaSavedCount}
+            megasenaSavedCount={homeOverviewCounts.megasenaSavedCount}
+            latestLotomaniaConcurso={latestDraw?.concurso ?? null}
+            latestLotofacilConcurso={homeOverviewCounts.latestLotofacilConcurso}
+            latestMegasenaConcurso={homeOverviewCounts.latestMegasenaConcurso}
           />
         )}
 
-        {activeTab === 'fechamento' && (
-          <FechamentoTab
-            volanteSelected={selected}
-            volanteFixed={fixed}
-            volanteExcluded={excluded}
-            fechamento={fechamento}
-            betPrice={betPrice}
-            onChangeBetPrice={setBetPrice}
-            onSetFechamento={setFechamento}
+        {activeModule === 'megasena' && (
+          <MegaSenaModule
+            activeTab={megaSenaTab}
+            onChangeTab={setMegaSenaTab}
             onCopyText={handleCopyText}
             onNotify={notify}
-            onLoadInVolante={handleLoadInVolante}
-            onSaveGame={handleSaveGame}
-            onSaveAllGames={handleSaveAllFechamento}
-            onOpenTicketGuide={handleOpenTicketGuide}
-            onRegisterBolao={handleRegisterBolaoFromFechamento}
-          />
-        )}
-
-        {activeTab === 'analisador' && (
-          <AnalisadorTab
-            volanteSelected={selected}
-            volanteFixed={fixed}
-            volanteExcluded={excluded}
-            fechamento={fechamento}
-            savedGames={savedGames}
-            latestDraw={latestDraw}
-            localDrawHistory={drawHistory}
-            generatorFilters={generatorFilters}
-            onChangeGeneratorFilters={setGeneratorFilters}
-            onLoadInVolante={handleLoadInVolante}
-            onSendPoolToFechamento={handleSendPoolToFechamento}
-            onSaveGame={handleSaveGame}
-            onSaveManyGames={handleSaveManyGames}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            onSendDrawToConferidor={handleSendDrawToConferidor}
-            onOpenTicketGuide={handleOpenTicketGuide}
-          />
-        )}
-
-        {activeTab === 'alternativa' && (
-          <AlternativaTab
-            volanteSelected={selected}
-            volanteFixed={fixed}
-            volanteExcluded={excluded}
-            fechamento={fechamento}
-            savedGames={savedGames}
-            latestDraw={latestDraw}
-            localDrawHistory={drawHistory}
-            generatorFilters={generatorFilters}
-            onChangeGeneratorFilters={setGeneratorFilters}
-            onLoadInVolante={handleLoadInVolante}
-            onSendPoolToFechamento={handleSendPoolToFechamento}
-            onSaveGame={handleSaveGame}
-            onSaveManyGames={handleSaveManyGames}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            onSendDrawToConferidor={handleSendDrawToConferidor}
-            onOpenTicketGuide={handleOpenTicketGuide}
-            incomingPool={alternativaIncomingPool}
-            onConsumeIncomingPool={() => setAlternativaIncomingPool(null)}
-          />
-        )}
-
-        {activeTab === 'zeropontos' && (
-          <ZeroPontosTab
-            volanteSelected={selected}
-            volanteFixed={fixed}
-            volanteExcluded={excluded}
-            fechamento={fechamento}
-            savedGames={savedGames}
-            latestDraw={latestDraw}
-            localDrawHistory={drawHistory}
-            generatorFilters={generatorFilters}
-            onChangeGeneratorFilters={setGeneratorFilters}
-            onLoadInVolante={handleLoadInVolante}
-            onSendPoolToFechamento={handleSendPoolToFechamento}
-            onSaveGame={handleSaveGame}
-            onSaveManyGames={handleSaveManyGames}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            onSendDrawToConferidor={handleSendDrawToConferidor}
-            onOpenTicketGuide={handleOpenTicketGuide}
-          />
-        )}
-
-        {activeTab === 'pontos19' && (
-          <Pontos19Tab
-            volanteSelected={selected}
-            volanteFixed={fixed}
-            fechamento={fechamento}
-            latestDraw={latestDraw}
-            localDrawHistory={drawHistory}
-            betPrice={betPrice}
-            onChangeBetPrice={setBetPrice}
-            onLoadInVolante={handleLoadInVolante}
-            onSaveGame={handleSaveGame}
-            onSaveManyGames={handleSaveManyGames}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            onOpenTicketGuide={handleOpenTicketGuide}
-          />
-        )}
-
-        {activeTab === 'conferidor' && (
-          <ConferidorTab
-            volanteSelected={selected}
-            fechamento={fechamento}
-            savedGames={savedGames}
-            drawHistory={drawHistory}
-            betPrice={betPrice}
-            drawInput={drawInput}
-            checkedDraw={checkedDraw}
-            activeDrawMeta={activeDrawMeta}
-            onChangeDrawInput={setDrawInput}
-            onSetCheckedDraw={handleSetCheckedDraw}
-            onSaveDrawToHistory={handleSaveDrawToHistory}
-            onDeleteDrawFromHistory={handleDeleteDrawFromHistory}
-            onClearDrawHistory={handleClearDrawHistory}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            onGoToTab={setActiveTab}
-          />
-        )}
-
-        {activeTab === 'salvos' && (
-          <SalvosTab
-            savedGames={savedGames}
-            boloes={boloes}
-            betPrice={betPrice}
-            latestDraw={latestDraw}
-            drawHistory={drawHistory}
-            cloudUser={cloudUser}
-            isCloudSyncing={isCloudSyncing}
-            isAuthLoading={isAuthLoading}
-            onSignInCloud={() => void handleSignInCloud()}
-            onSignOutCloud={() => void handleSignOutCloud()}
-            onForceSyncCloud={() => void handleForceSyncCloud()}
-            onDeleteGame={handleDeleteSavedGame}
-            onClearAll={handleClearAllSaved}
-            onUpdateGame={handleUpdateSavedGame}
-            onLoadInVolante={handleLoadInVolante}
-            onSendToAlternativa={handleSendPoolToAlternativa}
-            onCopyText={handleCopyText}
-            onNotify={notify}
-            onGoToTab={setActiveTab}
-            onSaveDrawToHistory={handleSaveDrawToHistory}
-            onOpenDrawInConferidor={(draw) => {
-              const sorted = [...draw.dezenas].sort((a, b) => a - b);
-              setDrawInput(sorted.map(formatNum).join(' '));
-              setCheckedDraw(sorted);
-              setActiveDrawMeta(draw);
-              setActiveTab('conferidor');
-              notify(`${draw.label} aberto no Conferidor.`, 'info');
-            }}
-            onExportBackup={handleExportBackup}
-            onImportTextGames={handleImportTextGames}
-            onRestoreBackup={handleRestoreBackup}
             onAddBolao={handleAddBolao}
-            onUpdateBolao={handleUpdateBolao}
-            onDeleteBolao={handleDeleteBolao}
-            onOpenTicketGuide={handleOpenTicketGuide}
+            onOpenBoloes={() => {
+              setBoloesModalityFilter('megasena');
+              setBoloesReturnModule('megasena');
+              setSalvosSubTab('boloes');
+              setActiveModule('lotomania');
+              setActiveTab('salvos');
+            }}
+            onSavedCountChange={setMegaSenaSavedCount}
           />
+        )}
+
+        {activeModule === 'lotofacil' && (
+          <LotofacilModule
+            activeTab={lotofacilTab}
+            onChangeTab={setLotofacilTab}
+            onCopyText={handleCopyText}
+            onNotify={notify}
+            onAddBolao={handleAddBolao}
+            onOpenBoloes={() => {
+              setBoloesModalityFilter('lotofacil');
+              setBoloesReturnModule('lotofacil');
+              setSalvosSubTab('boloes');
+              setActiveModule('lotomania');
+              setActiveTab('salvos');
+            }}
+            onSavedCountChange={setLotofacilSavedCount}
+          />
+        )}
+
+        {activeModule === 'lotomania' && (
+          <>
+            {activeTab === 'volante' && (
+              <VolanteTab
+                selected={selected}
+                targetCount={volanteTarget}
+                fixed={fixed}
+                excluded={excluded}
+                gradeMode={gradeMode}
+                flaggedQuads={flaggedQuads}
+                latestDraw={latestDraw}
+                isRefreshingLatestDraw={isRefreshingLatestDraw}
+                onRefreshLatestDraw={() => void handleRefreshLatestDraw(true)}
+                isLoadingLast5Draws={isLoadingLast5Draws}
+                onSelectLast5Draws={() => void handleSelectLast5Draws()}
+                onGenerateLast5Balanced50={() => void handleGenerateLast5Balanced50()}
+                generatorFilters={generatorFilters}
+                onChangeGeneratorFilters={setGeneratorFilters}
+                onChangeTargetCount={handleChangeVolanteTarget}
+                onTrimToTarget={handleTrimToTarget}
+                onCellClick={handleCellClick}
+                onClearLocks={handleClearLocks}
+                onChangeGrade={handleChangeGrade}
+                onToggleQuad={handleToggleQuad}
+                onSetAllQuads={handleSetAllQuads}
+                onGenerateInQuads={handleGenerateInQuads}
+                onGenerateBalanced={handleGenerateBalanced}
+                onCompleteRemaining={handleCompleteRemaining}
+                onInvertSelection={handleInvertSelection}
+                onClearVolante={handleClearVolante}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                savedGamesCount={savedGames.length}
+                isCurrentSelectionSaved={isVolanteSaved}
+                sourceMeta={volanteSourceMeta}
+                onClearSourceMeta={() => setVolanteSourceMeta(null)}
+                onSaveGame={handleSaveGame}
+                onSavePair={handleSavePair}
+                onSendPoolToFechamento={(nums, presetId) =>
+                  handleSendPoolToFechamento(nums, presetId, 'Volante')
+                }
+                onSendPoolToAlternativa={handleSendPoolToAlternativa}
+                onGoToTab={setActiveTab}
+                onGoToConferidor={() => setActiveTab('conferidor')}
+                onOpenTicketGuide={handleOpenTicketGuide}
+              />
+            )}
+
+            {activeTab === 'fechamento' && (
+              <FechamentoTab
+                volanteSelected={selected}
+                volanteFixed={fixed}
+                volanteExcluded={excluded}
+                fechamento={fechamento}
+                betPrice={betPrice}
+                onChangeBetPrice={setBetPrice}
+                onSetFechamento={setFechamento}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onLoadInVolante={handleLoadInVolante}
+                onSaveGame={handleSaveGame}
+                onSaveAllGames={handleSaveAllFechamento}
+                onOpenTicketGuide={handleOpenTicketGuide}
+                onRegisterBolao={handleRegisterBolaoFromFechamento}
+              />
+            )}
+
+            {activeTab === 'analisador' && (
+              <AnalisadorTab
+                volanteSelected={selected}
+                volanteFixed={fixed}
+                volanteExcluded={excluded}
+                fechamento={fechamento}
+                savedGames={savedGames}
+                latestDraw={latestDraw}
+                localDrawHistory={drawHistory}
+                generatorFilters={generatorFilters}
+                onChangeGeneratorFilters={setGeneratorFilters}
+                onLoadInVolante={handleLoadInVolante}
+                onSendPoolToFechamento={handleSendPoolToFechamento}
+                onSaveGame={handleSaveGame}
+                onSaveManyGames={handleSaveManyGames}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onSendDrawToConferidor={handleSendDrawToConferidor}
+                onOpenTicketGuide={handleOpenTicketGuide}
+              />
+            )}
+
+            {activeTab === 'alternativa' && (
+              <AlternativaTab
+                volanteSelected={selected}
+                volanteFixed={fixed}
+                volanteExcluded={excluded}
+                fechamento={fechamento}
+                savedGames={savedGames}
+                latestDraw={latestDraw}
+                localDrawHistory={drawHistory}
+                generatorFilters={generatorFilters}
+                onChangeGeneratorFilters={setGeneratorFilters}
+                onLoadInVolante={handleLoadInVolante}
+                onSendPoolToFechamento={handleSendPoolToFechamento}
+                onSaveGame={handleSaveGame}
+                onSaveManyGames={handleSaveManyGames}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onSendDrawToConferidor={handleSendDrawToConferidor}
+                onOpenTicketGuide={handleOpenTicketGuide}
+                incomingPool={alternativaIncomingPool}
+                onConsumeIncomingPool={() => setAlternativaIncomingPool(null)}
+              />
+            )}
+
+            {activeTab === 'zeropontos' && (
+              <ZeroPontosTab
+                volanteSelected={selected}
+                volanteFixed={fixed}
+                volanteExcluded={excluded}
+                fechamento={fechamento}
+                savedGames={savedGames}
+                latestDraw={latestDraw}
+                localDrawHistory={drawHistory}
+                generatorFilters={generatorFilters}
+                onChangeGeneratorFilters={setGeneratorFilters}
+                onLoadInVolante={handleLoadInVolante}
+                onSendPoolToFechamento={handleSendPoolToFechamento}
+                onSaveGame={handleSaveGame}
+                onSaveManyGames={handleSaveManyGames}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onSendDrawToConferidor={handleSendDrawToConferidor}
+                onOpenTicketGuide={handleOpenTicketGuide}
+              />
+            )}
+
+            {activeTab === 'pontos19' && (
+              <Pontos19Tab
+                volanteSelected={selected}
+                volanteFixed={fixed}
+                fechamento={fechamento}
+                latestDraw={latestDraw}
+                localDrawHistory={drawHistory}
+                betPrice={betPrice}
+                onChangeBetPrice={setBetPrice}
+                onLoadInVolante={handleLoadInVolante}
+                onSaveGame={handleSaveGame}
+                onSaveManyGames={handleSaveManyGames}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onOpenTicketGuide={handleOpenTicketGuide}
+              />
+            )}
+
+            {activeTab === 'conferidor' && (
+              <ConferidorTab
+                volanteSelected={selected}
+                fechamento={fechamento}
+                savedGames={savedGames}
+                drawHistory={drawHistory}
+                betPrice={betPrice}
+                drawInput={drawInput}
+                checkedDraw={checkedDraw}
+                activeDrawMeta={activeDrawMeta}
+                onChangeDrawInput={setDrawInput}
+                onSetCheckedDraw={handleSetCheckedDraw}
+                onSaveDrawToHistory={handleSaveDrawToHistory}
+                onDeleteDrawFromHistory={handleDeleteDrawFromHistory}
+                onClearDrawHistory={handleClearDrawHistory}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onGoToTab={setActiveTab}
+                onAddBolao={handleAddBolao}
+                onOpenBoloes={() => {
+                  setBoloesModalityFilter('lotomania');
+                  setBoloesReturnModule(null);
+                  setSalvosSubTab('boloes');
+                  setActiveTab('salvos');
+                }}
+              />
+            )}
+
+            {activeTab === 'salvos' && (
+              <SalvosTab
+                savedGames={savedGames}
+                boloes={boloes}
+                betPrice={betPrice}
+                latestDraw={latestDraw}
+                drawHistory={drawHistory}
+                cloudUser={cloudUser}
+                isCloudSyncing={isCloudSyncing}
+                isAuthLoading={isAuthLoading}
+                onSignInCloud={() => void handleSignInCloud()}
+                onSignOutCloud={() => void handleSignOutCloud()}
+                onForceSyncCloud={() => void handleForceSyncCloud()}
+                onDeleteGame={handleDeleteSavedGame}
+                onClearAll={handleClearAllSaved}
+                onUpdateGame={handleUpdateSavedGame}
+                onLoadInVolante={handleLoadInVolante}
+                onSendToAlternativa={handleSendPoolToAlternativa}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onGoToTab={setActiveTab}
+                onSaveDrawToHistory={handleSaveDrawToHistory}
+                onOpenDrawInConferidor={(draw) => {
+                  const sorted = [...draw.dezenas].sort((a, b) => a - b);
+                  setDrawInput(sorted.map(formatNum).join(' '));
+                  setCheckedDraw(sorted);
+                  setActiveDrawMeta(draw);
+                  setActiveTab('conferidor');
+                  notify(`${draw.label} aberto no Conferidor.`, 'info');
+                }}
+                onExportBackup={handleExportBackup}
+                onImportTextGames={handleImportTextGames}
+                onRestoreBackup={handleRestoreBackup}
+                onAddBolao={handleAddBolao}
+                onUpdateBolao={handleUpdateBolao}
+                onDeleteBolao={handleDeleteBolao}
+                onOpenTicketGuide={handleOpenTicketGuide}
+                subTab={salvosSubTab}
+                onChangeSubTab={setSalvosSubTab}
+                boloesModalityFilter={boloesModalityFilter}
+                onChangeBoloesModalityFilter={setBoloesModalityFilter}
+                boloesReturnModule={boloesReturnModule}
+                onReturnFromBoloes={(mod) => {
+                  setBoloesReturnModule(null);
+                  setActiveModule(mod);
+                }}
+              />
+            )}
+          </>
         )}
       </main>
 
       {/* QUIET FOOTER WITH DISCLAIMER & IN-APP INSTALL ACTION */}
-      <footer className="no-print border-t border-slate-200 bg-white/80 pb-16 md:pb-0">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 leading-relaxed">
+      <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#131924]/80 pb-16 md:pb-0">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
           <p className="text-center sm:text-left max-w-3xl">
-            Todas as combinações de 50 números possuem a mesma probabilidade matemática (1 em 11.372.635 para 20 ou 0 acertos). Este aplicativo organiza suas apostas para evitar padrões visuais óbvios e estruturar fechamentos dentro do seu orçamento.
+            {activeModule === 'lotomania'
+              ? 'Todas as combinações de 50 números possuem a mesma probabilidade matemática (1 em 11.372.635 para 20 ou 0 acertos). Este aplicativo organiza suas apostas para evitar padrões visuais óbvios e estruturar fechamentos dentro do seu orçamento.'
+              : activeModule === 'lotofacil'
+                ? 'Lotofácil & Lotinha (01 a 25): organize suas combinações de 15 a 23 dezenas, simule garantias combinatórias e confira resultados oficiais.'
+                : activeModule === 'megasena'
+                  ? 'Mega-Sena (01 a 60): estrutura preparada para análise estatística, volante interativo, geração e conferência de Sena, Quina e Quadra.'
+                  : 'Plataforma unificada de análise estatística, fechamentos e gerenciamento de apostas para Mega-Sena, Lotomania e Lotofácil.'}
           </p>
           <PWAInstallButton
             onInstalled={() =>
@@ -2544,26 +3005,61 @@ export default function App() {
       {/* MOBILE BOTTOM NAVIGATION (56px, well under 15% viewport sticky cap) */}
       <nav
         aria-label="Navegação móvel"
-        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white border-t border-slate-200 flex items-stretch overflow-x-auto"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white dark:bg-[#131924] border-t border-slate-200 dark:border-slate-800 flex items-stretch overflow-x-auto"
       >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
+        {activeModuleSubNav ? (
+          <>
             <button
-              key={item.id}
               type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => setActiveTab(item.id)}
-              className={`min-w-[44px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[9px] font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums px-0.5 ${
-                active ? 'text-[#EA6A00] font-semibold' : 'text-slate-500'
-              }`}
+              onClick={() => handleSelectModule('home')}
+              className="min-w-[46px] flex flex-col items-center justify-center gap-0.5 text-[9px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#141923] dark:hover:text-white border-r border-slate-200 dark:border-slate-800 whitespace-nowrap shrink-0 px-1.5"
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span className="truncate max-w-[54px]">{item.mobileLabel}</span>
+              <Home className="h-4 w-4" aria-hidden="true" />
+              <span>Início</span>
             </button>
-          );
-        })}
+            {activeModuleSubNav.items.map((item) => {
+              const Icon = item.icon;
+              const active = activeModuleSubNav.currentTabId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => activeModuleSubNav.onSelectTab(item.id)}
+                  className={`min-w-[46px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[9px] font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums px-0.5 ${
+                    active
+                      ? `${activeModuleSubNav.brandTextClass} font-semibold`
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span className="truncate max-w-[60px]">{item.mobileLabel}</span>
+                </button>
+              );
+            })}
+          </>
+        ) : (
+          moduleNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeModule === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleSelectModule(item.id)}
+                className={`min-w-[60px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 px-1 ${
+                  active
+                    ? `${item.activeText} font-semibold`
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className="truncate">{item.mobileLabel}</span>
+              </button>
+            );
+          })
+        )}
       </nav>
 
       <OfflineIndicator />

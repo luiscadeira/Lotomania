@@ -12,11 +12,49 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
-import type { BolaoRecord, DrawRecord, SavedGame, SavedGameOrigin } from '../types/lotomania';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import type {
+  BolaoRecord,
+  DrawRecord,
+  LotteryModality,
+  SavedGame,
+  SavedGameOrigin,
+} from '../types/lotomania';
+import type { MegaSenaOfficialOrigin, MegaSenaSavedGame } from '../types/megasena';
+import type { LotofacilGameOrigin, LotofacilSavedGame } from './lotofacilSalvos';
+import type { MegaSenaAltSavedGame } from './megasenaAlternativa';
 
 const VALID_ORIGINS = new Set<SavedGameOrigin>(['principal', 'espelho', 'fechamento', 'manual']);
 const VALID_DRAW_ORIGINS = new Set<DrawRecord['origem']>(['oficial', 'manual', 'simulado']);
+const VALID_MODALITIES = new Set<LotteryModality>(['lotomania', 'lotofacil', 'megasena']);
+const VALID_LOTOFACIL_ORIGINS = new Set<LotofacilGameOrigin>([
+  'lotinha',
+  'desdobramento',
+  'surpresinha',
+  'manual',
+]);
+const VALID_MEGASENA_ORIGINS = new Set<MegaSenaOfficialOrigin>([
+  'manual',
+  'equilibrado',
+  'surpresinha',
+  'fechamento',
+]);
+
+export function inferBolaoModalidade(
+  record: Pick<BolaoRecord, 'modalidade' | 'titulo' | 'nota'>
+): LotteryModality {
+  if (record.modalidade && VALID_MODALITIES.has(record.modalidade)) {
+    return record.modalidade;
+  }
+  const combined = `${record.titulo} ${record.nota ?? ''}`.toLowerCase();
+  if (combined.includes('mega-sena') || combined.includes('mega sena') || combined.includes('megasena')) {
+    return 'megasena';
+  }
+  if (combined.includes('lotofácil') || combined.includes('lotofacil') || combined.includes('lotinha')) {
+    return 'lotofacil';
+  }
+  return 'lotomania';
+}
 
 export function sanitizeFirestoreId(rawId: string, fallbackPrefix = 'item'): string {
   const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
@@ -24,11 +62,11 @@ export function sanitizeFirestoreId(rawId: string, fallbackPrefix = 'item'): str
   return `${fallbackPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function sanitizeNums(raw: unknown, maxLen: number): number[] {
+function sanitizeNums(raw: unknown, maxLen: number, minVal = 0, maxVal = 99): number[] {
   if (!Array.isArray(raw)) return [];
   const set = new Set<number>();
   for (const v of raw) {
-    if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 99) {
+    if (typeof v === 'number' && Number.isInteger(v) && v >= minVal && v <= maxVal) {
       set.add(v);
     }
   }
@@ -69,9 +107,75 @@ function toSavedGamePayload(uid: string, game: SavedGame) {
   return { id, data: base };
 }
 
+function toLotofacilGamePayload(uid: string, game: LotofacilSavedGame) {
+  const id = sanitizeFirestoreId(game.id, 'lf');
+  const nums = sanitizeNums(game.nums, 23, 1, 25);
+  const titulo = clampString(game.titulo, 120, `Lotofácil (${nums.length} dezenas)`);
+  const stake =
+    typeof game.stake === 'number' && Number.isFinite(game.stake) && game.stake >= 0
+      ? Math.min(100000, Math.round(game.stake * 100) / 100)
+      : 1;
+  const createdAt = toValidIsoDate(game.createdAt);
+  const base: Record<string, unknown> = {
+    id,
+    userId: uid,
+    titulo,
+    nums,
+    stake,
+    createdAt,
+  };
+  if (game.origin && VALID_LOTOFACIL_ORIGINS.has(game.origin)) {
+    base.origin = game.origin;
+  }
+  if (typeof game.nota === 'string' && game.nota.trim()) {
+    base.nota = game.nota.trim().slice(0, 250);
+  }
+  return { id, data: base };
+}
+
+export interface MegaSenaCloudRecord {
+  id: string;
+  titulo: string;
+  nums: number[];
+  stake: number;
+  kind: 'oficial' | 'alternativa';
+  origin?: MegaSenaOfficialOrigin;
+  nota?: string;
+  createdAt: string;
+}
+
+function toMegaSenaGamePayload(uid: string, game: MegaSenaCloudRecord) {
+  const id = sanitizeFirestoreId(game.id, 'ms');
+  const nums = sanitizeNums(game.nums, 45, 1, 60);
+  const titulo = clampString(game.titulo, 120, `Mega-Sena (${nums.length} dezenas)`);
+  const stake =
+    typeof game.stake === 'number' && Number.isFinite(game.stake) && game.stake >= 0
+      ? Math.min(100000, Math.round(game.stake * 100) / 100)
+      : 5;
+  const kind: 'oficial' | 'alternativa' = game.kind === 'alternativa' ? 'alternativa' : 'oficial';
+  const createdAt = toValidIsoDate(game.createdAt);
+  const base: Record<string, unknown> = {
+    id,
+    userId: uid,
+    titulo,
+    nums,
+    stake,
+    kind,
+    createdAt,
+  };
+  if (game.origin && VALID_MEGASENA_ORIGINS.has(game.origin)) {
+    base.origin = game.origin;
+  }
+  if (typeof game.nota === 'string' && game.nota.trim()) {
+    base.nota = game.nota.trim().slice(0, 250);
+  }
+  return { id, data: base };
+}
+
 function toBolaoPayload(uid: string, record: BolaoRecord) {
   const id = sanitizeFirestoreId(record.id, 'bolao');
   const titulo = clampString(record.titulo, 120, 'Bolão');
+  const modalidade = inferBolaoModalidade(record);
   const concurso = typeof record.concurso === 'string' ? record.concurso.slice(0, 40) : '';
   const data = typeof record.data === 'string' ? record.data.slice(0, 40) : '';
   const jogosCount = Number.isFinite(record.jogosCount)
@@ -98,6 +202,7 @@ function toBolaoPayload(uid: string, record: BolaoRecord) {
     id,
     userId: uid,
     titulo,
+    modalidade,
     concurso,
     data,
     jogosCount,
@@ -173,11 +278,54 @@ function parseSavedGameDoc(raw: Record<string, unknown>): SavedGame | null {
   };
 }
 
-function parseBolaoDoc(raw: Record<string, unknown>): BolaoRecord | null {
+function parseLotofacilGameDoc(raw: Record<string, unknown>): LotofacilSavedGame | null {
   if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+  const nums = sanitizeNums(raw.nums, 23, 1, 25);
+  if (nums.length < 15 || nums.length > 23) return null;
+  const origin = VALID_LOTOFACIL_ORIGINS.has(raw.origin as LotofacilGameOrigin)
+    ? (raw.origin as LotofacilGameOrigin)
+    : 'lotinha';
   return {
     id: raw.id,
     titulo: raw.titulo,
+    nums,
+    stake: typeof raw.stake === 'number' && Number.isFinite(raw.stake) ? raw.stake : 1,
+    origin,
+    nota: typeof raw.nota === 'string' && raw.nota ? raw.nota : undefined,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+}
+
+function parseMegaSenaGameDoc(raw: Record<string, unknown>): MegaSenaCloudRecord | null {
+  if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+  const nums = sanitizeNums(raw.nums, 45, 1, 60);
+  if (nums.length < 6 || nums.length > 45) return null;
+  const kind: 'oficial' | 'alternativa' =
+    raw.kind === 'alternativa' ? 'alternativa' : 'oficial';
+  const origin = VALID_MEGASENA_ORIGINS.has(raw.origin as MegaSenaOfficialOrigin)
+    ? (raw.origin as MegaSenaOfficialOrigin)
+    : undefined;
+  return {
+    id: raw.id,
+    titulo: raw.titulo,
+    nums,
+    stake: typeof raw.stake === 'number' && Number.isFinite(raw.stake) ? raw.stake : 5,
+    kind,
+    origin,
+    nota: typeof raw.nota === 'string' && raw.nota ? raw.nota : undefined,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+}
+
+function parseBolaoDoc(raw: Record<string, unknown>): BolaoRecord | null {
+  if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+  const modalidade = VALID_MODALITIES.has(raw.modalidade as LotteryModality)
+    ? (raw.modalidade as LotteryModality)
+    : undefined;
+  return {
+    id: raw.id,
+    titulo: raw.titulo,
+    modalidade,
     concurso: typeof raw.concurso === 'string' ? raw.concurso : '',
     data: typeof raw.data === 'string' ? raw.data : '',
     jogosCount: typeof raw.jogosCount === 'number' ? raw.jogosCount : 1,
@@ -219,12 +367,16 @@ export function subscribeUserCloudData(
     onSavedGames: (games: SavedGame[]) => void;
     onBoloes: (boloes: BolaoRecord[]) => void;
     onDrawHistory: (draws: DrawRecord[]) => void;
+    onLotofacilGames?: (games: LotofacilSavedGame[]) => void;
+    onMegaSenaGames?: (official: MegaSenaSavedGame[], alternativa: MegaSenaAltSavedGame[]) => void;
     onError: (err: unknown) => void;
   }
 ): Unsubscribe {
   const gamesPath = `users/${uid}/savedGames`;
   const boloesPath = `users/${uid}/boloes`;
   const drawsPath = `users/${uid}/drawHistory`;
+  const lotofacilPath = `users/${uid}/lotofacilGames`;
+  const megaSenaPath = `users/${uid}/megaSenaGames`;
 
   const unsubGames = onSnapshot(
     query(collection(db, gamesPath), where('userId', '==', uid), limit(300)),
@@ -289,10 +441,78 @@ export function subscribeUserCloudData(
     }
   );
 
+  const unsubLotofacil = callbacks.onLotofacilGames
+    ? onSnapshot(
+        query(collection(db, lotofacilPath), where('userId', '==', uid), limit(300)),
+        (snap) => {
+          const items: LotofacilSavedGame[] = [];
+          snap.forEach((docSnap) => {
+            const parsed = parseLotofacilGameDoc(docSnap.data() as Record<string, unknown>);
+            if (parsed) items.push(parsed);
+          });
+          items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          callbacks.onLotofacilGames?.(items);
+        },
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.LIST, lotofacilPath);
+          } catch (wrapped) {
+            callbacks.onError(wrapped);
+          }
+        }
+      )
+    : null;
+
+  const unsubMegaSena = callbacks.onMegaSenaGames
+    ? onSnapshot(
+        query(collection(db, megaSenaPath), where('userId', '==', uid), limit(300)),
+        (snap) => {
+          const official: MegaSenaSavedGame[] = [];
+          const alternativa: MegaSenaAltSavedGame[] = [];
+          snap.forEach((docSnap) => {
+            const parsed = parseMegaSenaGameDoc(docSnap.data() as Record<string, unknown>);
+            if (!parsed) return;
+            if (parsed.kind === 'alternativa' && parsed.nums.length >= 7) {
+              alternativa.push({
+                id: parsed.id,
+                titulo: parsed.titulo,
+                nums: parsed.nums,
+                stake: parsed.stake,
+                nota: parsed.nota,
+                createdAt: parsed.createdAt,
+              });
+            } else if (parsed.nums.length >= 6 && parsed.nums.length <= 20) {
+              official.push({
+                id: parsed.id,
+                titulo: parsed.titulo,
+                nums: parsed.nums,
+                stake: parsed.stake,
+                origin: parsed.origin,
+                nota: parsed.nota,
+                createdAt: parsed.createdAt,
+              });
+            }
+          });
+          official.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          alternativa.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          callbacks.onMegaSenaGames?.(official, alternativa);
+        },
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.LIST, megaSenaPath);
+          } catch (wrapped) {
+            callbacks.onError(wrapped);
+          }
+        }
+      )
+    : null;
+
   return () => {
     unsubGames();
     unsubBoloes();
     unsubDraws();
+    unsubLotofacil?.();
+    unsubMegaSena?.();
   };
 }
 
@@ -300,22 +520,32 @@ export async function mergeLocalDataToCloud(
   uid: string,
   localSavedGames: SavedGame[],
   localBoloes: BolaoRecord[],
-  localDrawHistory: DrawRecord[]
+  localDrawHistory: DrawRecord[],
+  extra?: {
+    lotofacilGames?: LotofacilSavedGame[];
+    megaSenaOfficialGames?: MegaSenaSavedGame[];
+    megaSenaAltGames?: MegaSenaAltSavedGame[];
+  }
 ): Promise<{ uploadedGames: number; uploadedBoloes: number; uploadedDraws: number }> {
   const gamesPath = `users/${uid}/savedGames`;
   const boloesPath = `users/${uid}/boloes`;
   const drawsPath = `users/${uid}/drawHistory`;
+  const lotofacilPath = `users/${uid}/lotofacilGames`;
+  const megaSenaPath = `users/${uid}/megaSenaGames`;
 
   let uploadedGames = 0;
   let uploadedBoloes = 0;
   let uploadedDraws = 0;
 
   try {
-    const [cloudGamesSnap, cloudBoloesSnap, cloudDrawsSnap] = await Promise.all([
-      getDocs(query(collection(db, gamesPath), where('userId', '==', uid), limit(300))),
-      getDocs(query(collection(db, boloesPath), where('userId', '==', uid), limit(150))),
-      getDocs(query(collection(db, drawsPath), where('userId', '==', uid), limit(150))),
-    ]);
+    const [cloudGamesSnap, cloudBoloesSnap, cloudDrawsSnap, cloudLfSnap, cloudMsSnap] =
+      await Promise.all([
+        getDocs(query(collection(db, gamesPath), where('userId', '==', uid), limit(300))),
+        getDocs(query(collection(db, boloesPath), where('userId', '==', uid), limit(150))),
+        getDocs(query(collection(db, drawsPath), where('userId', '==', uid), limit(150))),
+        getDocs(query(collection(db, lotofacilPath), where('userId', '==', uid), limit(300))),
+        getDocs(query(collection(db, megaSenaPath), where('userId', '==', uid), limit(300))),
+      ]);
 
     const existingGameIds = new Set<string>();
     const existingGameSigs = new Set<string>();
@@ -339,6 +569,22 @@ export async function mergeLocalDataToCloud(
       }
     });
 
+    const existingLfIds = new Set<string>();
+    const existingLfSigs = new Set<string>();
+    cloudLfSnap.forEach((d) => {
+      existingLfIds.add(d.id);
+      const parsed = parseLotofacilGameDoc(d.data() as Record<string, unknown>);
+      if (parsed) existingLfSigs.add(`${parsed.nums.join(',')}|${parsed.stake}`);
+    });
+
+    const existingMsIds = new Set<string>();
+    const existingMsSigs = new Set<string>();
+    cloudMsSnap.forEach((d) => {
+      existingMsIds.add(d.id);
+      const parsed = parseMegaSenaGameDoc(d.data() as Record<string, unknown>);
+      if (parsed) existingMsSigs.add(`${parsed.kind}|${parsed.nums.join(',')}|${parsed.stake}`);
+    });
+
     const pendingWrites: Array<{ path: string; id: string; data: Record<string, unknown> }> = [];
 
     for (const g of localSavedGames) {
@@ -349,6 +595,65 @@ export async function mergeLocalDataToCloud(
           existingGameIds.add(payload.id);
           existingGameSigs.add(sig);
           pendingWrites.push({ path: gamesPath, id: payload.id, data: payload.data });
+          uploadedGames += 1;
+        }
+      }
+    }
+
+    for (const g of extra?.lotofacilGames ?? []) {
+      const payload = toLotofacilGamePayload(uid, g);
+      const nums = payload.data.nums as number[];
+      if (nums.length >= 15 && nums.length <= 23) {
+        const sig = `${nums.join(',')}|${payload.data.stake}`;
+        if (!existingLfIds.has(payload.id) && !existingLfSigs.has(sig)) {
+          existingLfIds.add(payload.id);
+          existingLfSigs.add(sig);
+          pendingWrites.push({ path: lotofacilPath, id: payload.id, data: payload.data });
+          uploadedGames += 1;
+        }
+      }
+    }
+
+    for (const g of extra?.megaSenaOfficialGames ?? []) {
+      const payload = toMegaSenaGamePayload(uid, {
+        id: g.id,
+        titulo: g.titulo,
+        nums: g.nums,
+        stake: g.stake ?? 5,
+        kind: 'oficial',
+        origin: g.origin,
+        nota: g.nota,
+        createdAt: g.createdAt,
+      });
+      const nums = payload.data.nums as number[];
+      if (nums.length >= 6 && nums.length <= 20) {
+        const sig = `oficial|${nums.join(',')}|${payload.data.stake}`;
+        if (!existingMsIds.has(payload.id) && !existingMsSigs.has(sig)) {
+          existingMsIds.add(payload.id);
+          existingMsSigs.add(sig);
+          pendingWrites.push({ path: megaSenaPath, id: payload.id, data: payload.data });
+          uploadedGames += 1;
+        }
+      }
+    }
+
+    for (const g of extra?.megaSenaAltGames ?? []) {
+      const payload = toMegaSenaGamePayload(uid, {
+        id: g.id,
+        titulo: g.titulo,
+        nums: g.nums,
+        stake: g.stake,
+        kind: 'alternativa',
+        nota: g.nota,
+        createdAt: g.createdAt,
+      });
+      const nums = payload.data.nums as number[];
+      if (nums.length >= 7 && nums.length <= 45) {
+        const sig = `alternativa|${nums.join(',')}|${payload.data.stake}`;
+        if (!existingMsIds.has(payload.id) && !existingMsSigs.has(sig)) {
+          existingMsIds.add(payload.id);
+          existingMsSigs.add(sig);
+          pendingWrites.push({ path: megaSenaPath, id: payload.id, data: payload.data });
           uploadedGames += 1;
         }
       }
@@ -455,6 +760,104 @@ export async function cloudClearAllSavedGames(uid: string, ids: string[]): Promi
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+/* ---------- LOTOFÁCIL CLOUD SYNC ---------- */
+
+export function syncSaveLotofacilGamesToCloud(games: LotofacilSavedGame[]): void {
+  const uid = auth.currentUser?.uid;
+  if (!uid || games.length === 0) return;
+  const path = `users/${uid}/lotofacilGames`;
+  const run = async () => {
+    for (let i = 0; i < games.length; i += 400) {
+      const chunk = games.slice(i, i + 400);
+      const batch = writeBatch(db);
+      for (const g of chunk) {
+        const payload = toLotofacilGamePayload(uid, g);
+        const nums = payload.data.nums as number[];
+        if (nums.length >= 15 && nums.length <= 23) {
+          batch.set(doc(db, path, payload.id), payload.data);
+        }
+      }
+      await batch.commit();
+    }
+  };
+  void run().catch((err) => console.error('Erro sync Lotofácil nuvem:', err));
+}
+
+export function syncDeleteLotofacilGameFromCloud(id: string): void {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  const safeId = sanitizeFirestoreId(id, 'lf');
+  void deleteDoc(doc(db, `users/${uid}/lotofacilGames`, safeId)).catch((err) =>
+    console.error('Erro delete Lotofácil nuvem:', err)
+  );
+}
+
+export function syncClearLotofacilGamesFromCloud(ids: string[]): void {
+  const uid = auth.currentUser?.uid;
+  if (!uid || ids.length === 0) return;
+  const path = `users/${uid}/lotofacilGames`;
+  const run = async () => {
+    for (let i = 0; i < ids.length; i += 400) {
+      const chunk = ids.slice(i, i + 400);
+      const batch = writeBatch(db);
+      for (const id of chunk) {
+        batch.delete(doc(db, path, sanitizeFirestoreId(id, 'lf')));
+      }
+      await batch.commit();
+    }
+  };
+  void run().catch((err) => console.error('Erro clear Lotofácil nuvem:', err));
+}
+
+/* ---------- MEGA-SENA CLOUD SYNC ---------- */
+
+export function syncSaveMegaSenaGamesToCloud(games: MegaSenaCloudRecord[]): void {
+  const uid = auth.currentUser?.uid;
+  if (!uid || games.length === 0) return;
+  const path = `users/${uid}/megaSenaGames`;
+  const run = async () => {
+    for (let i = 0; i < games.length; i += 400) {
+      const chunk = games.slice(i, i + 400);
+      const batch = writeBatch(db);
+      for (const g of chunk) {
+        const payload = toMegaSenaGamePayload(uid, g);
+        const nums = payload.data.nums as number[];
+        if (nums.length >= 6 && nums.length <= 45) {
+          batch.set(doc(db, path, payload.id), payload.data);
+        }
+      }
+      await batch.commit();
+    }
+  };
+  void run().catch((err) => console.error('Erro sync Mega-Sena nuvem:', err));
+}
+
+export function syncDeleteMegaSenaGameFromCloud(id: string): void {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  const safeId = sanitizeFirestoreId(id, 'ms');
+  void deleteDoc(doc(db, `users/${uid}/megaSenaGames`, safeId)).catch((err) =>
+    console.error('Erro delete Mega-Sena nuvem:', err)
+  );
+}
+
+export function syncClearMegaSenaGamesFromCloud(ids: string[]): void {
+  const uid = auth.currentUser?.uid;
+  if (!uid || ids.length === 0) return;
+  const path = `users/${uid}/megaSenaGames`;
+  const run = async () => {
+    for (let i = 0; i < ids.length; i += 400) {
+      const chunk = ids.slice(i, i + 400);
+      const batch = writeBatch(db);
+      for (const id of chunk) {
+        batch.delete(doc(db, path, sanitizeFirestoreId(id, 'ms')));
+      }
+      await batch.commit();
+    }
+  };
+  void run().catch((err) => console.error('Erro clear Mega-Sena nuvem:', err));
 }
 
 export async function cloudSaveBolao(uid: string, bolao: BolaoRecord): Promise<void> {

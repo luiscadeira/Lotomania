@@ -38,6 +38,64 @@ export function getAlternativaPrize(gameSize: number, hits: number): number {
   return prizeTable[hits] || 0;
 }
 
+export interface AlternativaPrizeProfile {
+  matchedSize: number;
+  entries: { hits: AlternativaTier; prizeValue: number }[];
+}
+
+export function getAlternativaPrizeProfile(
+  gameSize: number
+): AlternativaPrizeProfile | null {
+  if (gameSize < 50 || gameSize > 90) return null;
+  const availableSizes = Object.keys(ALTERNATIVA_PRIZES)
+    .map(Number)
+    .sort((a, b) => a - b);
+  let matchedSize = availableSizes[0];
+  for (const sz of availableSizes) {
+    if (sz <= gameSize) {
+      matchedSize = sz;
+    } else {
+      break;
+    }
+  }
+  const table = ALTERNATIVA_PRIZES[matchedSize] || {};
+  const entries = ALTERNATIVA_TIERS.filter((h) => (table[h] || 0) > 0).map(
+    (hits) => ({
+      hits,
+      prizeValue: table[hits],
+    })
+  );
+  return { matchedSize, entries };
+}
+
+export function isAlternativaSavedGame(game: {
+  titulo: string;
+  nota?: string;
+}): boolean {
+  return (
+    /\balternativa\b/i.test(game.titulo) ||
+    /\balternativa\b/i.test(game.nota ?? '')
+  );
+}
+
+export function isAlternativaSavedGrade(game: {
+  titulo: string;
+  nota?: string;
+  nums: number[];
+}): boolean {
+  if (!isAlternativaSavedGame(game)) return false;
+  if (game.nums.length > 90) return true;
+  const titulo = game.titulo.trim();
+  const nota = (game.nota ?? '').trim();
+  if (/dezenas\/jogo/i.test(nota)) return false;
+  return (
+    /^grade\b/i.test(titulo) ||
+    /\bgrade\s+alternativa\b/i.test(titulo) ||
+    /^grade\b/i.test(nota) ||
+    /\bgrade\s+alternativa\b/i.test(nota)
+  );
+}
+
 export interface AlternativaTierSimulation {
   hits: AlternativaTier;
   prizeValue: number;

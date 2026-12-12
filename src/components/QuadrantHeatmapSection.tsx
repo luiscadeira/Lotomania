@@ -21,13 +21,13 @@ function getDeviationTone(devPct: number, isActive: boolean): string {
     return `bg-[#EA6A00] text-white border-[#C95800] ${ring}`;
   }
   if (devPct >= 4) {
-    return `bg-[#FDBA74] text-[#431407] border-[#FB923C] ${ring}`;
+    return `bg-[#FDBA74] dark:bg-orange-800/80 text-[#431407] dark:text-orange-100 border-[#FB923C] dark:border-orange-600 ${ring}`;
   }
   if (devPct > -4) {
-    return `bg-slate-50 text-[#141923] border-slate-200 hover:border-slate-400 ${ring}`;
+    return `bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 ${ring}`;
   }
   if (devPct > -10) {
-    return `bg-[#DBEAFE] text-[#1E3A8A] border-[#93C5FD] ${ring}`;
+    return `bg-[#DBEAFE] dark:bg-blue-900/45 text-[#1E3A8A] dark:text-blue-100 border-[#93C5FD] ${ring}`;
   }
   return `bg-[#1D4ED8] text-white border-[#1E40AF] ${ring}`;
 }
@@ -89,18 +89,18 @@ export function QuadrantHeatmapSection({
   return (
     <section
       aria-labelledby="quad-sample-heading"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-6"
+      className="bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-6"
     >
       {/* Header + Grade Mode */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h2
             id="quad-sample-heading"
-            className="text-base sm:text-lg font-bold tracking-tight text-[#141923]"
+            className="text-base sm:text-lg font-bold tracking-tight text-[#141923] dark:text-slate-100"
           >
             Amostra por quadrantes, linhas e finais
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             Densidade normalizada pelo tamanho de cada bloco nos {analysis.drawCount}{' '}
             concursos analisados. Toque em um bloco para destacar na grade.
           </p>
@@ -109,7 +109,7 @@ export function QuadrantHeatmapSection({
         <div
           role="radiogroup"
           aria-label="Grade de análise de quadrantes"
-          className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80"
+          className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-800/80"
         >
           {GRADE_OPTIONS.map((opt) => {
             const active = gradeMode === opt.mode;
@@ -122,8 +122,8 @@ export function QuadrantHeatmapSection({
                 onClick={() => onChangeGrade(opt.mode)}
                 className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-white text-[#141923] shadow-2xs'
-                    : 'text-slate-600 hover:text-[#141923]'
+                    ? 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                 }`}
               >
                 {opt.mode}×{opt.mode}
@@ -173,17 +173,17 @@ export function QuadrantHeatmapSection({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
               Bem acima da média (≥ +10%)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FDBA74]" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-[#FDBA74] dark:bg-orange-800/80" />
               Acima (+4% a +10%)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-slate-100 border border-slate-300" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
               Neutro
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -194,10 +194,10 @@ export function QuadrantHeatmapSection({
         </div>
 
         {/* 2-column Hot vs Cold Quadrant Summary (always 2 cols on mobile & desktop) */}
-        <div className="grid grid-cols-2 border-y border-slate-200">
-          <div className="py-3.5 pr-3 sm:pr-4 border-r border-slate-200 flex flex-col justify-between gap-3 min-w-0">
+        <div className="grid grid-cols-2 border-y border-slate-200 dark:border-slate-800">
+          <div className="py-3.5 pr-3 sm:pr-4 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3 min-w-0">
             <div>
-              <div className="inline-flex items-center gap-1 text-xs font-bold text-[#B04A00]">
+              <div className="inline-flex items-center gap-1 text-xs font-bold text-[#B04A00] dark:text-orange-300">
                 <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Onde mais sai</span>
               </div>
@@ -212,11 +212,11 @@ export function QuadrantHeatmapSection({
                           `Bloco ${q.label} (${gradeMode}×${gradeMode})`
                         )
                       }
-                      className="font-bold text-[#141923] hover:text-[#EA6A00] underline-offset-2 hover:underline"
+                      className="font-bold text-[#141923] dark:text-slate-100 hover:text-[#EA6A00] underline-offset-2 hover:underline"
                     >
                       {q.label}
                     </button>
-                    <span className="text-[#B04A00] font-semibold">
+                    <span className="text-[#B04A00] dark:text-orange-300 font-semibold">
                       {formatSignedPct(q.densityPct)}
                     </span>
                   </li>
@@ -234,7 +234,7 @@ export function QuadrantHeatmapSection({
 
           <div className="py-3.5 pl-3 sm:pl-4 flex flex-col justify-between gap-3 min-w-0">
             <div>
-              <div className="inline-flex items-center gap-1 text-xs font-bold text-[#1D4ED8]">
+              <div className="inline-flex items-center gap-1 text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
                 <Snowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Onde menos sai</span>
               </div>
@@ -249,11 +249,11 @@ export function QuadrantHeatmapSection({
                           `Bloco ${q.label} (${gradeMode}×${gradeMode})`
                         )
                       }
-                      className="font-bold text-[#141923] hover:text-[#1D4ED8] underline-offset-2 hover:underline"
+                      className="font-bold text-[#141923] dark:text-slate-100 hover:text-[#1D4ED8] underline-offset-2 hover:underline"
                     >
                       {q.label}
                     </button>
-                    <span className="text-[#1D4ED8] font-semibold">
+                    <span className="text-[#1D4ED8] dark:text-blue-400 font-semibold">
                       {formatSignedPct(q.densityPct)}
                     </span>
                   </li>
@@ -272,10 +272,10 @@ export function QuadrantHeatmapSection({
       </div>
 
       {/* Rows (Casas 00–99) & Columns (Finais 0–9) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5 border-t border-slate-200">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5 border-t border-slate-200 dark:border-slate-800">
         <div>
           <div className="flex items-baseline justify-between mb-3">
-            <h3 className="text-sm font-bold text-[#141923]">
+            <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100">
               Linhas / Casas (00–09 a 90–99)
             </h3>
             <span className="text-[11px] text-slate-400 tabular-nums">
@@ -300,19 +300,19 @@ export function QuadrantHeatmapSection({
                   type="button"
                   onClick={() => toggleGroup(row.numbers, label)}
                   className={`w-full flex items-center gap-2.5 py-1 px-1.5 rounded-md text-xs transition-colors ${
-                    active ? 'bg-slate-100 ring-1 ring-slate-300' : 'hover:bg-slate-50'
+                    active ? 'bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-300 dark:ring-slate-700' : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
-                  <span className="w-12 text-left font-mono tabular-nums font-semibold text-[#141923] shrink-0">
+                  <span className="w-12 text-left font-mono tabular-nums font-semibold text-[#141923] dark:text-slate-100 shrink-0">
                     {row.label}
                   </span>
-                  <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${barColor} rounded-full`}
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
-                  <span className="w-24 text-right font-mono tabular-nums text-[11px] text-slate-600 shrink-0">
+                  <span className="w-24 text-right font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
                     {row.avgPerDraw.toFixed(2).replace('.', ',')} ({row.totalHits}×)
                   </span>
                 </button>
@@ -323,7 +323,7 @@ export function QuadrantHeatmapSection({
 
         <div>
           <div className="flex items-baseline justify-between mb-3">
-            <h3 className="text-sm font-bold text-[#141923]">
+            <h3 className="text-sm font-bold text-[#141923] dark:text-slate-100">
               Colunas / Finais (0 a 9)
             </h3>
             <span className="text-[11px] text-slate-400 tabular-nums">
@@ -348,19 +348,19 @@ export function QuadrantHeatmapSection({
                   type="button"
                   onClick={() => toggleGroup(col.numbers, label)}
                   className={`w-full flex items-center gap-2.5 py-1 px-1.5 rounded-md text-xs transition-colors ${
-                    active ? 'bg-slate-100 ring-1 ring-slate-300' : 'hover:bg-slate-50'
+                    active ? 'bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-300 dark:ring-slate-700' : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
-                  <span className="w-14 text-left font-mono tabular-nums font-semibold text-[#141923] shrink-0">
+                  <span className="w-14 text-left font-mono tabular-nums font-semibold text-[#141923] dark:text-slate-100 shrink-0">
                     {col.label}
                   </span>
-                  <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${barColor} rounded-full`}
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
-                  <span className="w-24 text-right font-mono tabular-nums text-[11px] text-slate-600 shrink-0">
+                  <span className="w-24 text-right font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
                     {col.avgPerDraw.toFixed(2).replace('.', ',')} ({col.totalHits}×)
                   </span>
                 </button>
@@ -371,16 +371,16 @@ export function QuadrantHeatmapSection({
       </div>
 
       {/* Top Parity & Repeat Patterns (2 columns always) */}
-      <div className="grid grid-cols-2 pt-5 border-t border-slate-200">
-        <div className="pr-3 sm:pr-6 border-r border-slate-200 min-w-0">
-          <h3 className="text-xs sm:text-sm font-bold text-[#141923] mb-2.5">
+      <div className="grid grid-cols-2 pt-5 border-t border-slate-200 dark:border-slate-800">
+        <div className="pr-3 sm:pr-6 border-r border-slate-200 dark:border-slate-800 min-w-0">
+          <h3 className="text-xs sm:text-sm font-bold text-[#141923] dark:text-slate-100 mb-2.5">
             Pares / Ímpares mais frequentes
           </h3>
           <ul className="space-y-1.5 text-xs font-mono tabular-nums">
             {analysis.topParitySplits.map((s) => (
               <li key={s.label} className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#141923] truncate">{s.label}</span>
-                <span className="text-slate-600 shrink-0">
+                <span className="font-semibold text-[#141923] dark:text-slate-100 truncate">{s.label}</span>
+                <span className="text-slate-600 dark:text-slate-300 shrink-0">
                   {s.count}× ({s.pct.toFixed(0)}%)
                 </span>
               </li>
@@ -389,22 +389,22 @@ export function QuadrantHeatmapSection({
         </div>
 
         <div className="pl-3 sm:pl-6 min-w-0">
-          <h3 className="text-xs sm:text-sm font-bold text-[#141923] mb-2.5">
+          <h3 className="text-xs sm:text-sm font-bold text-[#141923] dark:text-slate-100 mb-2.5">
             Repetidas do anterior
           </h3>
           {analysis.topRepeatCounts.length > 0 ? (
             <ul className="space-y-1.5 text-xs font-mono tabular-nums">
               {analysis.topRepeatCounts.map((s) => (
                 <li key={s.label} className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#141923] truncate">{s.label}</span>
-                  <span className="text-slate-600 shrink-0">
+                  <span className="font-semibold text-[#141923] dark:text-slate-100 truncate">{s.label}</span>
+                  <span className="text-slate-600 dark:text-slate-300 shrink-0">
                     {s.count}× ({s.pct.toFixed(0)}%)
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Necessário ao menos 2 concursos.
             </p>
           )}
