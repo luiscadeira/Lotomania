@@ -22,6 +22,10 @@ import {
 } from 'lucide-react';
 import { auth, signInWithGooglePopup, signOutFromCloud } from './firebase';
 import {
+  addKnownCloudGameIds,
+  addPendingDeleteGameIds,
+  addUnsyncedLocalGameIds,
+  clearAllPendingDeleteGameIds,
   cloudClearAllSavedGames,
   cloudClearDraws,
   cloudDeleteBolao,
@@ -32,7 +36,17 @@ import {
   cloudSaveDraw,
   cloudSaveGames,
   cloudUpdateSavedGame,
+  flushPendingSavedGameDeletes,
   mergeLocalDataToCloud,
+  readKnownCloudGameIds,
+  readPendingClearGamesBefore,
+  readPendingDeleteGameIds,
+  readUnsyncedLocalGameIds,
+  removeKnownCloudGameIds,
+  removePendingDeleteGameIds,
+  removeUnsyncedLocalGameIds,
+  sanitizeFirestoreId,
+  setPendingClearGamesBefore,
   subscribeUserCloudData,
 } from './utils/cloudSync';
 import { AnalisadorTab } from './components/AnalisadorTab';
@@ -225,13 +239,31 @@ function readStoredVolanteSource(): VolanteSourceMeta | null {
   return null;
 }
 
+function filterPendingDeletedSavedGames(games: SavedGame[]): SavedGame[] {
+  const pendingDeletes = readPendingDeleteGameIds();
+  const clearBefore = readPendingClearGamesBefore();
+  if (pendingDeletes.size === 0 && !clearBefore) return games;
+  return games.filter((g) => {
+    if (
+      pendingDeletes.has(g.id) ||
+      pendingDeletes.has(sanitizeFirestoreId(g.id, 'game'))
+    ) {
+      return false;
+    }
+    if (clearBefore && g.createdAt <= clearBefore) {
+      return false;
+    }
+    return true;
+  });
+}
+
 function readStoredSavedGames(): SavedGame[] {
   try {
     const raw = localStorage.getItem(STORAGE_SAVED_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.filter(
+        const valid = parsed.filter(
           (item): item is SavedGame =>
             Boolean(item) &&
             typeof item === 'object' &&
@@ -240,6 +272,7 @@ function readStoredSavedGames(): SavedGame[] {
             isValidNumberArray((item as SavedGame).nums, TOTAL_NUMBERS) &&
             (item as SavedGame).nums.length >= 1
         );
+        return filterPendingDeletedSavedGames(valid);
       }
     }
   } catch {
@@ -550,6 +583,9 @@ export default function App() {
   const drawHistoryRef = useRef<DrawRecord[]>(drawHistory);
   drawHistoryRef.current = drawHistory;
   const mergedUidRef = useRef<string | null>(null);
+  const isOnlineRef = useRef<boolean>(isOnline);
+  isOnlineRef.current = isOnline;
+  const retryingDeleteFlushRef = useRef<boolean>(false);
 
   const notify = useCallback((text: string, kind: ToastKind = 'info') => {
     if (toastTimerRef.current !== null) {
@@ -611,34 +647,62 @@ export default function App() {
   const cloudUid = cloudUser?.uid ?? null;
 
   useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (
+        e.key === 'lotomania_pending_delete_games_v1' ||
+        e.key === 'lotomania_pending_clear_games_before_v1'
+      ) {
+        setSavedGames((prev) => filterPendingDeletedSavedGames(prev));
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  useEffect(() => {
     if (!authReady || !cloudUid) return;
     let active = true;
     let unsubCloud: (() => void) | null = null;
     setIsCloudSyncing(true);
 
     const startSync = async () => {
-      if (mergedUidRef.current !== cloudUid) {
-        mergedUidRef.current = cloudUid;
+      if (isOnlineRef.current) {
         try {
-          const res = await mergeLocalDataToCloud(
-            cloudUid,
-            savedGamesRef.current,
-            boloesRef.current,
-            drawHistoryRef.current,
-            {
-              lotofacilGames: readStoredLotofacilSavedGames(),
-              megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
-              megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
-            }
-          );
-          if (active && res.uploadedGames > 0) {
-            notify(
-              `${res.uploadedGames} jogo(s) deste dispositivo enviado(s) para a nuvem.`,
-              'success'
-            );
-          }
+          await flushPendingSavedGameDeletes(cloudUid);
         } catch (err) {
-          console.error('Erro ao mesclar dados locais com a nuvem:', err);
+          console.error('Erro ao concluir exclusões pendentes na nuvem:', err);
+        }
+
+        if (active && mergedUidRef.current !== cloudUid) {
+          try {
+            const res = await mergeLocalDataToCloud(
+              cloudUid,
+              filterPendingDeletedSavedGames(savedGamesRef.current),
+              boloesRef.current,
+              drawHistoryRef.current,
+              {
+                lotofacilGames: readStoredLotofacilSavedGames(),
+                megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
+                megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+                pendingDeleteGameIds: readPendingDeleteGameIds(),
+                pendingClearGamesBefore: readPendingClearGamesBefore(),
+                knownCloudGameIds: readKnownCloudGameIds(cloudUid),
+              }
+            );
+            mergedUidRef.current = cloudUid;
+            if (active && res.removedInCloudGameIds.length > 0) {
+              const removedSet = new Set(res.removedInCloudGameIds);
+              setSavedGames((prev) => prev.filter((g) => !removedSet.has(g.id)));
+            }
+            if (active && res.uploadedGames > 0) {
+              notify(
+                `${res.uploadedGames} jogo(s) deste dispositivo enviado(s) para a nuvem.`,
+                'success'
+              );
+            }
+          } catch (err) {
+            console.error('Erro ao mesclar dados locais com a nuvem:', err);
+          }
         }
       }
 
@@ -646,9 +710,84 @@ export default function App() {
 
       let firstGamesSnapshot = true;
       unsubCloud = subscribeUserCloudData(cloudUid, {
-        onSavedGames: (games) => {
+        onSavedGames: (games, meta) => {
           if (!active) return;
-          setSavedGames(games);
+          const pendingDeletes = readPendingDeleteGameIds();
+          const clearBefore = readPendingClearGamesBefore();
+
+          const stillOnCloud = games.filter(
+            (g) =>
+              pendingDeletes.has(g.id) ||
+              pendingDeletes.has(sanitizeFirestoreId(g.id, 'game')) ||
+              (clearBefore !== null && g.createdAt <= clearBefore)
+          );
+          if (
+            stillOnCloud.length > 0 &&
+            isOnlineRef.current &&
+            !meta.fromCache &&
+            !retryingDeleteFlushRef.current
+          ) {
+            retryingDeleteFlushRef.current = true;
+            void flushPendingSavedGameDeletes(cloudUid)
+              .catch(() => {})
+              .finally(() => {
+                retryingDeleteFlushRef.current = false;
+              });
+          }
+
+          const visibleCloudGames = filterPendingDeletedSavedGames(games);
+
+          if (!meta.fromCache && !meta.hasPendingWrites) {
+            addKnownCloudGameIds(
+              cloudUid,
+              visibleCloudGames.map((g) => g.id)
+            );
+            if (visibleCloudGames.length > 0) {
+              removeUnsyncedLocalGameIds(visibleCloudGames.map((g) => g.id));
+            }
+            if (pendingDeletes.size > 0) {
+              const onServerIds = new Set<string>();
+              for (const g of games) {
+                onServerIds.add(g.id);
+                onServerIds.add(sanitizeFirestoreId(g.id, 'game'));
+              }
+              const confirmedGone = Array.from(pendingDeletes).filter(
+                (id) => !onServerIds.has(id)
+              );
+              if (confirmedGone.length > 0) {
+                removePendingDeleteGameIds(confirmedGone);
+              }
+            }
+            if (clearBefore && !games.some((g) => g.createdAt <= clearBefore)) {
+              setPendingClearGamesBefore(null);
+            }
+          }
+
+          const unsyncedIds = readUnsyncedLocalGameIds();
+          let finalGames = visibleCloudGames;
+          if (unsyncedIds.size > 0) {
+            const cloudIdSet = new Set(
+              visibleCloudGames.flatMap((g) => [g.id, sanitizeFirestoreId(g.id, 'game')])
+            );
+            const cloudSigSet = new Set(visibleCloudGames.map((g) => g.nums.join(',')));
+            const localOnly = filterPendingDeletedSavedGames(
+              savedGamesRef.current.filter(
+                (g) =>
+                  (unsyncedIds.has(g.id) ||
+                    unsyncedIds.has(sanitizeFirestoreId(g.id, 'game'))) &&
+                  !cloudIdSet.has(g.id) &&
+                  !cloudIdSet.has(sanitizeFirestoreId(g.id, 'game')) &&
+                  !cloudSigSet.has(g.nums.join(','))
+              )
+            );
+            if (localOnly.length > 0) {
+              finalGames = [...localOnly, ...visibleCloudGames].sort((a, b) =>
+                b.createdAt.localeCompare(a.createdAt)
+              );
+            }
+          }
+
+          setSavedGames(finalGames);
           if (firstGamesSnapshot) {
             firstGamesSnapshot = false;
             setIsCloudSyncing(false);
@@ -690,6 +829,48 @@ export default function App() {
       unsubCloud?.();
     };
   }, [authReady, cloudUid, notify]);
+
+  useEffect(() => {
+    if (!authReady || !cloudUid || !isOnline) return;
+    let active = true;
+    const syncPendingOnReconnect = async () => {
+      try {
+        await flushPendingSavedGameDeletes(cloudUid);
+      } catch {
+        return;
+      }
+      if (!active) return;
+      if (mergedUidRef.current !== cloudUid || readUnsyncedLocalGameIds().size > 0) {
+        try {
+          const res = await mergeLocalDataToCloud(
+            cloudUid,
+            filterPendingDeletedSavedGames(savedGamesRef.current),
+            boloesRef.current,
+            drawHistoryRef.current,
+            {
+              lotofacilGames: readStoredLotofacilSavedGames(),
+              megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
+              megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+              pendingDeleteGameIds: readPendingDeleteGameIds(),
+              pendingClearGamesBefore: readPendingClearGamesBefore(),
+              knownCloudGameIds: readKnownCloudGameIds(cloudUid),
+            }
+          );
+          mergedUidRef.current = cloudUid;
+          if (active && res.removedInCloudGameIds.length > 0) {
+            const removedSet = new Set(res.removedInCloudGameIds);
+            setSavedGames((prev) => prev.filter((g) => !removedSet.has(g.id)));
+          }
+        } catch {
+          // keep pending state for next retry
+        }
+      }
+    };
+    void syncPendingOnReconnect();
+    return () => {
+      active = false;
+    };
+  }, [authReady, cloudUid, isOnline]);
 
   const handleSignInCloud = useCallback(async () => {
     setIsAuthLoading(true);
@@ -739,17 +920,28 @@ export default function App() {
     }
     setIsCloudSyncing(true);
     try {
+      await flushPendingSavedGameDeletes(cloudUid);
       const res = await mergeLocalDataToCloud(
         cloudUid,
-        savedGamesRef.current,
+        filterPendingDeletedSavedGames(savedGamesRef.current),
         boloesRef.current,
         drawHistoryRef.current,
         {
           lotofacilGames: readStoredLotofacilSavedGames(),
           megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
           megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+          pendingDeleteGameIds: readPendingDeleteGameIds(),
+          pendingClearGamesBefore: readPendingClearGamesBefore(),
+          knownCloudGameIds: readKnownCloudGameIds(cloudUid),
         }
       );
+      mergedUidRef.current = cloudUid;
+      if (res.removedInCloudGameIds.length > 0) {
+        const removedSet = new Set(res.removedInCloudGameIds);
+        setSavedGames((prev) =>
+          filterPendingDeletedSavedGames(prev.filter((g) => !removedSet.has(g.id)))
+        );
+      }
       notify(
         res.uploadedGames > 0
           ? `Sincronizado! +${res.uploadedGames} jogo(s) enviado(s) para a nuvem.`
@@ -1686,15 +1878,25 @@ export default function App() {
           nota: nota ?? existingGame.nota,
           createdAt: new Date().toISOString(),
         };
+        addPendingDeleteGameIds([existingGame.id]);
+        removeUnsyncedLocalGameIds([existingGame.id]);
+        removePendingDeleteGameIds([updatedItem.id]);
         setSavedGames((prev) => [
           updatedItem,
           ...prev.filter((g) => g.id !== existingGame.id),
         ]);
-        if (cloudUid) {
+        if (cloudUid && isOnlineRef.current) {
           void cloudDeleteSavedGame(cloudUid, existingGame.id).catch(() => {});
-          void cloudSaveGames(cloudUid, [updatedItem]).catch(() =>
-            notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
-          );
+          void cloudSaveGames(cloudUid, [updatedItem])
+            .then(() => {
+              addKnownCloudGameIds(cloudUid, [updatedItem.id]);
+            })
+            .catch(() => {
+              addUnsyncedLocalGameIds([updatedItem.id]);
+              notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning');
+            });
+        } else {
+          addUnsyncedLocalGameIds([updatedItem.id]);
         }
         notify(`"${cleanTitle}" atualizado no topo de Meus Jogos.`, 'success');
         return;
@@ -1707,11 +1909,19 @@ export default function App() {
         nota: nota || undefined,
         createdAt: new Date().toISOString(),
       };
+      removePendingDeleteGameIds([next.id]);
       setSavedGames((prev) => [next, ...prev]);
-      if (cloudUid) {
-        void cloudSaveGames(cloudUid, [next]).catch(() =>
-          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
-        );
+      if (cloudUid && isOnlineRef.current) {
+        void cloudSaveGames(cloudUid, [next])
+          .then(() => {
+            addKnownCloudGameIds(cloudUid, [next.id]);
+          })
+          .catch(() => {
+            addUnsyncedLocalGameIds([next.id]);
+            notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning');
+          });
+      } else {
+        addUnsyncedLocalGameIds([next.id]);
       }
       notify(`"${next.titulo}" salvo em Meus Jogos.`, 'success');
     },
@@ -1770,11 +1980,20 @@ export default function App() {
         notify('Este par de apostas já está salvo em Meus Jogos.', 'warning');
         return;
       }
+      const addedIds = toAdd.map((g) => g.id);
+      removePendingDeleteGameIds(addedIds);
       setSavedGames((prev) => [...toAdd, ...prev]);
-      if (cloudUid) {
-        void cloudSaveGames(cloudUid, toAdd).catch(() =>
-          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
-        );
+      if (cloudUid && isOnlineRef.current) {
+        void cloudSaveGames(cloudUid, toAdd)
+          .then(() => {
+            addKnownCloudGameIds(cloudUid, addedIds);
+          })
+          .catch(() => {
+            addUnsyncedLocalGameIds(addedIds);
+            notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning');
+          });
+      } else {
+        addUnsyncedLocalGameIds(addedIds);
       }
       notify(
         toAdd.length === 2
@@ -1812,11 +2031,20 @@ export default function App() {
         notify('Todos os jogos deste fechamento já estão salvos em Meus Jogos.', 'warning');
         return;
       }
+      const addedIds = newItems.map((g) => g.id);
+      removePendingDeleteGameIds(addedIds);
       setSavedGames((prev) => [...newItems, ...prev]);
-      if (cloudUid) {
-        void cloudSaveGames(cloudUid, newItems).catch(() =>
-          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
-        );
+      if (cloudUid && isOnlineRef.current) {
+        void cloudSaveGames(cloudUid, newItems)
+          .then(() => {
+            addKnownCloudGameIds(cloudUid, addedIds);
+          })
+          .catch(() => {
+            addUnsyncedLocalGameIds(addedIds);
+            notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning');
+          });
+      } else {
+        addUnsyncedLocalGameIds(addedIds);
       }
       notify(
         `${newItems.length} jogo(s) do fechamento salvo(s) em Meus Jogos.`,
@@ -1858,11 +2086,20 @@ export default function App() {
         notify('Todos esses jogos já estão salvos em Meus Jogos.', 'warning');
         return;
       }
+      const addedIds = newItems.map((g) => g.id);
+      removePendingDeleteGameIds(addedIds);
       setSavedGames((prev) => [...newItems, ...prev]);
-      if (cloudUid) {
-        void cloudSaveGames(cloudUid, newItems).catch(() =>
-          notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning')
-        );
+      if (cloudUid && isOnlineRef.current) {
+        void cloudSaveGames(cloudUid, newItems)
+          .then(() => {
+            addKnownCloudGameIds(cloudUid, addedIds);
+          })
+          .catch(() => {
+            addUnsyncedLocalGameIds(addedIds);
+            notify('Salvo localmente, mas falhou ao enviar para a nuvem.', 'warning');
+          });
+      } else {
+        addUnsyncedLocalGameIds(addedIds);
       }
       notify(
         `${newItems.length} jogo${newItems.length === 1 ? '' : 's'} salvo${
@@ -1876,9 +2113,16 @@ export default function App() {
 
   const handleDeleteSavedGame = useCallback(
     (id: string) => {
+      addPendingDeleteGameIds([id]);
+      removeUnsyncedLocalGameIds([id]);
       setSavedGames((prev) => prev.filter((g) => g.id !== id));
-      if (cloudUid) {
-        void cloudDeleteSavedGame(cloudUid, id).catch(() => {});
+      if (cloudUid && isOnlineRef.current) {
+        void cloudDeleteSavedGame(cloudUid, id).catch(() => {
+          notify(
+            'Jogo removido localmente; sincronizando exclusão na nuvem na próxima tentativa.',
+            'warning'
+          );
+        });
       }
       notify('Jogo removido de Meus Jogos.', 'info');
     },
@@ -1886,10 +2130,28 @@ export default function App() {
   );
 
   const handleClearAllSaved = useCallback(() => {
+    const clearIso = new Date().toISOString();
     const idsToDelete = savedGamesRef.current.map((g) => g.id);
+    setPendingClearGamesBefore(clearIso);
+    if (idsToDelete.length > 0) {
+      addPendingDeleteGameIds(idsToDelete);
+      removeUnsyncedLocalGameIds(idsToDelete);
+    }
     setSavedGames([]);
-    if (cloudUid && idsToDelete.length > 0) {
-      void cloudClearAllSavedGames(cloudUid, idsToDelete).catch(() => {});
+    if (cloudUid && isOnlineRef.current) {
+      void cloudClearAllSavedGames(cloudUid, idsToDelete, clearIso)
+        .then(() => {
+          setPendingClearGamesBefore(null);
+          if (idsToDelete.length > 0) {
+            removePendingDeleteGameIds(idsToDelete);
+          }
+        })
+        .catch(() => {
+          notify(
+            'Jogos removidos localmente; sincronizando limpeza na nuvem na próxima tentativa.',
+            'warning'
+          );
+        });
     }
     notify('Todos os jogos salvos foram removidos.', 'info');
   }, [cloudUid, notify]);
@@ -2147,13 +2409,20 @@ export default function App() {
         const oldGameIds = savedGamesRef.current.map((g) => g.id);
         const oldBolaoIds = boloesRef.current.map((b) => b.id);
         const oldDrawIds = drawHistoryRef.current.map((d) => d.id);
+        const restoredIds = payload.savedGames.map((g) => g.id);
+        setPendingClearGamesBefore(null);
+        clearAllPendingDeleteGameIds();
+        if (cloudUid) {
+          removeKnownCloudGameIds(cloudUid, restoredIds);
+        }
+        addUnsyncedLocalGameIds(restoredIds);
         setSavedGames(payload.savedGames);
         setDrawHistory(payload.drawHistory);
         setBoloes(payload.boloes);
         setFixed(new Set(payload.fixed));
         setExcluded(new Set(payload.excluded));
         setBetPrice(payload.betPrice);
-        if (cloudUid) {
+        if (cloudUid && isOnlineRef.current) {
           void cloudReplaceAllData(
             cloudUid,
             oldGameIds,
@@ -2162,7 +2431,12 @@ export default function App() {
             payload.savedGames,
             payload.boloes,
             payload.drawHistory
-          ).catch(() => {});
+          )
+            .then(() => {
+              removeUnsyncedLocalGameIds(restoredIds);
+              addKnownCloudGameIds(cloudUid, restoredIds);
+            })
+            .catch(() => {});
         }
         notify(
           `Backup restaurado: ${payload.savedGames.length} jogos, ${payload.drawHistory.length} concursos e ${payload.boloes.length} bolões.`,
@@ -2182,9 +2456,19 @@ export default function App() {
         }
       }
       if (incomingGames.length > 0) {
+        const incomingIds = incomingGames.map((g) => g.id);
+        removePendingDeleteGameIds(incomingIds);
         setSavedGames([...incomingGames, ...savedGames]);
-        if (cloudUid) {
-          void cloudSaveGames(cloudUid, incomingGames).catch(() => {});
+        if (cloudUid && isOnlineRef.current) {
+          void cloudSaveGames(cloudUid, incomingGames)
+            .then(() => {
+              addKnownCloudGameIds(cloudUid, incomingIds);
+            })
+            .catch(() => {
+              addUnsyncedLocalGameIds(incomingIds);
+            });
+        } else {
+          addUnsyncedLocalGameIds(incomingIds);
         }
       }
 
@@ -2365,6 +2649,12 @@ export default function App() {
       label: 'Jogos Oficiais',
       mobileLabel: 'Oficiais',
       icon: ShieldCheck,
+    },
+    {
+      id: 'analisador',
+      label: 'Analisador',
+      mobileLabel: 'Analisar',
+      icon: BarChart3,
     },
     {
       id: 'salvos',

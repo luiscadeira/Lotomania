@@ -2,7 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   query,
@@ -57,9 +57,152 @@ export function inferBolaoModalidade(
 }
 
 export function sanitizeFirestoreId(rawId: string, fallbackPrefix = 'item'): string {
-  const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  if (/^[a-zA-Z0-9_-]{1,128}$/.test(rawId)) return rawId;
+  const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
   if (cleaned.length >= 1) return cleaned;
   return `${fallbackPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const STORAGE_PENDING_DELETE_GAMES_KEY = 'lotomania_pending_delete_games_v1';
+const STORAGE_PENDING_CLEAR_GAMES_BEFORE_KEY = 'lotomania_pending_clear_games_before_v1';
+const STORAGE_UNSYNCED_LOCAL_GAMES_KEY = 'lotomania_unsynced_local_games_v1';
+const STORAGE_KNOWN_CLOUD_GAMES_PREFIX = 'lotomania_known_cloud_games_v1_';
+
+function readIdSetFromStorage(key: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((v): v is string => typeof v === 'string' && v.length > 0));
+  } catch {
+    return new Set();
+  }
+}
+
+function writeIdSetToStorage(key: string, set: Set<string>, maxItems = 1500): void {
+  try {
+    const arr = Array.from(set);
+    const trimmed = arr.length > maxItems ? arr.slice(arr.length - maxItems) : arr;
+    localStorage.setItem(key, JSON.stringify(trimmed));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function readPendingDeleteGameIds(): Set<string> {
+  return readIdSetFromStorage(STORAGE_PENDING_DELETE_GAMES_KEY);
+}
+
+export function addPendingDeleteGameIds(ids: string[]): Set<string> {
+  const next = readPendingDeleteGameIds();
+  for (const id of ids) {
+    if (!id) continue;
+    next.add(id);
+    next.add(sanitizeFirestoreId(id, 'game'));
+  }
+  writeIdSetToStorage(STORAGE_PENDING_DELETE_GAMES_KEY, next, 2000);
+  return next;
+}
+
+export function removePendingDeleteGameIds(ids: string[]): Set<string> {
+  const next = readPendingDeleteGameIds();
+  if (next.size === 0) return next;
+  for (const id of ids) {
+    if (!id) continue;
+    next.delete(id);
+    next.delete(sanitizeFirestoreId(id, 'game'));
+  }
+  writeIdSetToStorage(STORAGE_PENDING_DELETE_GAMES_KEY, next, 2000);
+  return next;
+}
+
+export function clearAllPendingDeleteGameIds(): void {
+  try {
+    localStorage.removeItem(STORAGE_PENDING_DELETE_GAMES_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function readPendingClearGamesBefore(): string | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_PENDING_CLEAR_GAMES_BEFORE_KEY);
+    return raw && raw.length >= 10 ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setPendingClearGamesBefore(iso: string | null): void {
+  try {
+    if (iso) {
+      localStorage.setItem(STORAGE_PENDING_CLEAR_GAMES_BEFORE_KEY, iso);
+    } else {
+      localStorage.removeItem(STORAGE_PENDING_CLEAR_GAMES_BEFORE_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function readUnsyncedLocalGameIds(): Set<string> {
+  return readIdSetFromStorage(STORAGE_UNSYNCED_LOCAL_GAMES_KEY);
+}
+
+export function addUnsyncedLocalGameIds(ids: string[]): Set<string> {
+  const next = readUnsyncedLocalGameIds();
+  for (const id of ids) {
+    if (!id) continue;
+    next.add(id);
+  }
+  writeIdSetToStorage(STORAGE_UNSYNCED_LOCAL_GAMES_KEY, next, 1500);
+  return next;
+}
+
+export function removeUnsyncedLocalGameIds(ids: string[]): Set<string> {
+  const next = readUnsyncedLocalGameIds();
+  if (next.size === 0) return next;
+  for (const id of ids) {
+    if (!id) continue;
+    next.delete(id);
+    next.delete(sanitizeFirestoreId(id, 'game'));
+  }
+  writeIdSetToStorage(STORAGE_UNSYNCED_LOCAL_GAMES_KEY, next, 1500);
+  return next;
+}
+
+export function readKnownCloudGameIds(uid: string): Set<string> | null {
+  try {
+    const raw = localStorage.getItem(`${STORAGE_KNOWN_CLOUD_GAMES_PREFIX}${uid}`);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((v): v is string => typeof v === 'string' && v.length > 0));
+  } catch {
+    return null;
+  }
+}
+
+export function addKnownCloudGameIds(uid: string, ids: string[]): void {
+  const existing = readKnownCloudGameIds(uid) ?? new Set<string>();
+  for (const id of ids) {
+    if (!id) continue;
+    existing.add(id);
+    existing.add(sanitizeFirestoreId(id, 'game'));
+  }
+  writeIdSetToStorage(`${STORAGE_KNOWN_CLOUD_GAMES_PREFIX}${uid}`, existing, 2000);
+}
+
+export function removeKnownCloudGameIds(uid: string, ids: string[]): void {
+  const existing = readKnownCloudGameIds(uid);
+  if (!existing) return;
+  for (const id of ids) {
+    if (!id) continue;
+    existing.delete(id);
+    existing.delete(sanitizeFirestoreId(id, 'game'));
+  }
+  writeIdSetToStorage(`${STORAGE_KNOWN_CLOUD_GAMES_PREFIX}${uid}`, existing, 2000);
 }
 
 function sanitizeNums(raw: unknown, maxLen: number, minVal = 0, maxVal = 99): number[] {
@@ -261,15 +404,16 @@ function toDrawPayload(uid: string, record: DrawRecord) {
   return { id, data: base };
 }
 
-function parseSavedGameDoc(raw: Record<string, unknown>): SavedGame | null {
-  if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+function parseSavedGameDoc(raw: Record<string, unknown>, docId?: string): SavedGame | null {
+  const resolvedId = docId || (typeof raw.id === 'string' ? raw.id : '');
+  if (!resolvedId || typeof raw.titulo !== 'string') return null;
   const nums = sanitizeNums(raw.nums, 100);
   if (nums.length === 0) return null;
   const origem = VALID_ORIGINS.has(raw.origem as SavedGameOrigin)
     ? (raw.origem as SavedGameOrigin)
     : 'manual';
   return {
-    id: raw.id,
+    id: resolvedId,
     titulo: raw.titulo,
     origem,
     nums,
@@ -278,15 +422,19 @@ function parseSavedGameDoc(raw: Record<string, unknown>): SavedGame | null {
   };
 }
 
-function parseLotofacilGameDoc(raw: Record<string, unknown>): LotofacilSavedGame | null {
-  if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+function parseLotofacilGameDoc(
+  raw: Record<string, unknown>,
+  docId?: string
+): LotofacilSavedGame | null {
+  const resolvedId = docId || (typeof raw.id === 'string' ? raw.id : '');
+  if (!resolvedId || typeof raw.titulo !== 'string') return null;
   const nums = sanitizeNums(raw.nums, 23, 1, 25);
   if (nums.length < 15 || nums.length > 23) return null;
   const origin = VALID_LOTOFACIL_ORIGINS.has(raw.origin as LotofacilGameOrigin)
     ? (raw.origin as LotofacilGameOrigin)
     : 'lotinha';
   return {
-    id: raw.id,
+    id: resolvedId,
     titulo: raw.titulo,
     nums,
     stake: typeof raw.stake === 'number' && Number.isFinite(raw.stake) ? raw.stake : 1,
@@ -296,8 +444,12 @@ function parseLotofacilGameDoc(raw: Record<string, unknown>): LotofacilSavedGame
   };
 }
 
-function parseMegaSenaGameDoc(raw: Record<string, unknown>): MegaSenaCloudRecord | null {
-  if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+function parseMegaSenaGameDoc(
+  raw: Record<string, unknown>,
+  docId?: string
+): MegaSenaCloudRecord | null {
+  const resolvedId = docId || (typeof raw.id === 'string' ? raw.id : '');
+  if (!resolvedId || typeof raw.titulo !== 'string') return null;
   const nums = sanitizeNums(raw.nums, 45, 1, 60);
   if (nums.length < 6 || nums.length > 45) return null;
   const kind: 'oficial' | 'alternativa' =
@@ -306,7 +458,7 @@ function parseMegaSenaGameDoc(raw: Record<string, unknown>): MegaSenaCloudRecord
     ? (raw.origin as MegaSenaOfficialOrigin)
     : undefined;
   return {
-    id: raw.id,
+    id: resolvedId,
     titulo: raw.titulo,
     nums,
     stake: typeof raw.stake === 'number' && Number.isFinite(raw.stake) ? raw.stake : 5,
@@ -317,13 +469,14 @@ function parseMegaSenaGameDoc(raw: Record<string, unknown>): MegaSenaCloudRecord
   };
 }
 
-function parseBolaoDoc(raw: Record<string, unknown>): BolaoRecord | null {
-  if (typeof raw.id !== 'string' || typeof raw.titulo !== 'string') return null;
+function parseBolaoDoc(raw: Record<string, unknown>, docId?: string): BolaoRecord | null {
+  const resolvedId = docId || (typeof raw.id === 'string' ? raw.id : '');
+  if (!resolvedId || typeof raw.titulo !== 'string') return null;
   const modalidade = VALID_MODALITIES.has(raw.modalidade as LotteryModality)
     ? (raw.modalidade as LotteryModality)
     : undefined;
   return {
-    id: raw.id,
+    id: resolvedId,
     titulo: raw.titulo,
     modalidade,
     concurso: typeof raw.concurso === 'string' ? raw.concurso : '',
@@ -338,15 +491,16 @@ function parseBolaoDoc(raw: Record<string, unknown>): BolaoRecord | null {
   };
 }
 
-function parseDrawDoc(raw: Record<string, unknown>): DrawRecord | null {
-  if (typeof raw.id !== 'string' || typeof raw.label !== 'string') return null;
+function parseDrawDoc(raw: Record<string, unknown>, docId?: string): DrawRecord | null {
+  const resolvedId = docId || (typeof raw.id === 'string' ? raw.id : '');
+  if (!resolvedId || typeof raw.label !== 'string') return null;
   const dezenas = sanitizeNums(raw.dezenas, 30);
   if (dezenas.length === 0) return null;
   const origem = VALID_DRAW_ORIGINS.has(raw.origem as DrawRecord['origem'])
     ? (raw.origem as DrawRecord['origem'])
     : 'manual';
   return {
-    id: raw.id,
+    id: resolvedId,
     concurso: typeof raw.concurso === 'number' ? raw.concurso : null,
     label: raw.label,
     data: typeof raw.data === 'string' ? raw.data : '',
@@ -364,7 +518,10 @@ function parseDrawDoc(raw: Record<string, unknown>): DrawRecord | null {
 export function subscribeUserCloudData(
   uid: string,
   callbacks: {
-    onSavedGames: (games: SavedGame[]) => void;
+    onSavedGames: (
+      games: SavedGame[],
+      meta: { fromCache: boolean; hasPendingWrites: boolean }
+    ) => void;
     onBoloes: (boloes: BolaoRecord[]) => void;
     onDrawHistory: (draws: DrawRecord[]) => void;
     onLotofacilGames?: (games: LotofacilSavedGame[]) => void;
@@ -379,15 +536,18 @@ export function subscribeUserCloudData(
   const megaSenaPath = `users/${uid}/megaSenaGames`;
 
   const unsubGames = onSnapshot(
-    query(collection(db, gamesPath), where('userId', '==', uid), limit(300)),
+    query(collection(db, gamesPath), where('userId', '==', uid), limit(500)),
     (snap) => {
       const items: SavedGame[] = [];
       snap.forEach((docSnap) => {
-        const parsed = parseSavedGameDoc(docSnap.data() as Record<string, unknown>);
+        const parsed = parseSavedGameDoc(docSnap.data() as Record<string, unknown>, docSnap.id);
         if (parsed) items.push(parsed);
       });
       items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      callbacks.onSavedGames(items);
+      callbacks.onSavedGames(items, {
+        fromCache: snap.metadata.fromCache,
+        hasPendingWrites: snap.metadata.hasPendingWrites,
+      });
     },
     (error) => {
       try {
@@ -403,7 +563,7 @@ export function subscribeUserCloudData(
     (snap) => {
       const items: BolaoRecord[] = [];
       snap.forEach((docSnap) => {
-        const parsed = parseBolaoDoc(docSnap.data() as Record<string, unknown>);
+        const parsed = parseBolaoDoc(docSnap.data() as Record<string, unknown>, docSnap.id);
         if (parsed) items.push(parsed);
       });
       items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -423,7 +583,7 @@ export function subscribeUserCloudData(
     (snap) => {
       const items: DrawRecord[] = [];
       snap.forEach((docSnap) => {
-        const parsed = parseDrawDoc(docSnap.data() as Record<string, unknown>);
+        const parsed = parseDrawDoc(docSnap.data() as Record<string, unknown>, docSnap.id);
         if (parsed) items.push(parsed);
       });
       items.sort((a, b) => {
@@ -447,7 +607,10 @@ export function subscribeUserCloudData(
         (snap) => {
           const items: LotofacilSavedGame[] = [];
           snap.forEach((docSnap) => {
-            const parsed = parseLotofacilGameDoc(docSnap.data() as Record<string, unknown>);
+            const parsed = parseLotofacilGameDoc(
+              docSnap.data() as Record<string, unknown>,
+              docSnap.id
+            );
             if (parsed) items.push(parsed);
           });
           items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -470,7 +633,10 @@ export function subscribeUserCloudData(
           const official: MegaSenaSavedGame[] = [];
           const alternativa: MegaSenaAltSavedGame[] = [];
           snap.forEach((docSnap) => {
-            const parsed = parseMegaSenaGameDoc(docSnap.data() as Record<string, unknown>);
+            const parsed = parseMegaSenaGameDoc(
+              docSnap.data() as Record<string, unknown>,
+              docSnap.id
+            );
             if (!parsed) return;
             if (parsed.kind === 'alternativa' && parsed.nums.length >= 7) {
               alternativa.push({
@@ -525,8 +691,16 @@ export async function mergeLocalDataToCloud(
     lotofacilGames?: LotofacilSavedGame[];
     megaSenaOfficialGames?: MegaSenaSavedGame[];
     megaSenaAltGames?: MegaSenaAltSavedGame[];
+    pendingDeleteGameIds?: Set<string>;
+    pendingClearGamesBefore?: string | null;
+    knownCloudGameIds?: Set<string> | null;
   }
-): Promise<{ uploadedGames: number; uploadedBoloes: number; uploadedDraws: number }> {
+): Promise<{
+  uploadedGames: number;
+  uploadedBoloes: number;
+  uploadedDraws: number;
+  removedInCloudGameIds: string[];
+}> {
   const gamesPath = `users/${uid}/savedGames`;
   const boloesPath = `users/${uid}/boloes`;
   const drawsPath = `users/${uid}/drawHistory`;
@@ -536,23 +710,50 @@ export async function mergeLocalDataToCloud(
   let uploadedGames = 0;
   let uploadedBoloes = 0;
   let uploadedDraws = 0;
+  const removedInCloudGameIds: string[] = [];
 
   try {
     const [cloudGamesSnap, cloudBoloesSnap, cloudDrawsSnap, cloudLfSnap, cloudMsSnap] =
       await Promise.all([
-        getDocs(query(collection(db, gamesPath), where('userId', '==', uid), limit(300))),
-        getDocs(query(collection(db, boloesPath), where('userId', '==', uid), limit(150))),
-        getDocs(query(collection(db, drawsPath), where('userId', '==', uid), limit(150))),
-        getDocs(query(collection(db, lotofacilPath), where('userId', '==', uid), limit(300))),
-        getDocs(query(collection(db, megaSenaPath), where('userId', '==', uid), limit(300))),
+        getDocsFromServer(
+          query(collection(db, gamesPath), where('userId', '==', uid), limit(500))
+        ),
+        getDocsFromServer(
+          query(collection(db, boloesPath), where('userId', '==', uid), limit(150))
+        ),
+        getDocsFromServer(
+          query(collection(db, drawsPath), where('userId', '==', uid), limit(150))
+        ),
+        getDocsFromServer(
+          query(collection(db, lotofacilPath), where('userId', '==', uid), limit(300))
+        ),
+        getDocsFromServer(
+          query(collection(db, megaSenaPath), where('userId', '==', uid), limit(300))
+        ),
       ]);
+
+    const pendingDeleteGameIds = extra?.pendingDeleteGameIds ?? readPendingDeleteGameIds();
+    const pendingClearBefore =
+      extra?.pendingClearGamesBefore !== undefined
+        ? extra.pendingClearGamesBefore
+        : readPendingClearGamesBefore();
+    const knownCloudGameIds =
+      extra?.knownCloudGameIds !== undefined
+        ? extra.knownCloudGameIds
+        : readKnownCloudGameIds(uid);
 
     const existingGameIds = new Set<string>();
     const existingGameSigs = new Set<string>();
+    const serverKnownGameIds: string[] = [];
     cloudGamesSnap.forEach((d) => {
       existingGameIds.add(d.id);
-      const parsed = parseSavedGameDoc(d.data() as Record<string, unknown>);
-      if (parsed) existingGameSigs.add(parsed.nums.join(','));
+      const parsed = parseSavedGameDoc(d.data() as Record<string, unknown>, d.id);
+      if (parsed) {
+        if (!pendingDeleteGameIds.has(d.id) && !pendingDeleteGameIds.has(parsed.id)) {
+          serverKnownGameIds.push(d.id);
+        }
+        existingGameSigs.add(parsed.nums.join(','));
+      }
     });
 
     const existingBolaoIds = new Set<string>();
@@ -561,7 +762,7 @@ export async function mergeLocalDataToCloud(
     const existingDrawKeys = new Set<string>();
     cloudDrawsSnap.forEach((d) => {
       existingDrawKeys.add(`id:${d.id}`);
-      const parsed = parseDrawDoc(d.data() as Record<string, unknown>);
+      const parsed = parseDrawDoc(d.data() as Record<string, unknown>, d.id);
       if (parsed) {
         existingDrawKeys.add(
           parsed.concurso !== null ? `c:${parsed.concurso}` : `s:${parsed.dezenas.join(',')}`
@@ -573,7 +774,7 @@ export async function mergeLocalDataToCloud(
     const existingLfSigs = new Set<string>();
     cloudLfSnap.forEach((d) => {
       existingLfIds.add(d.id);
-      const parsed = parseLotofacilGameDoc(d.data() as Record<string, unknown>);
+      const parsed = parseLotofacilGameDoc(d.data() as Record<string, unknown>, d.id);
       if (parsed) existingLfSigs.add(`${parsed.nums.join(',')}|${parsed.stake}`);
     });
 
@@ -581,20 +782,36 @@ export async function mergeLocalDataToCloud(
     const existingMsSigs = new Set<string>();
     cloudMsSnap.forEach((d) => {
       existingMsIds.add(d.id);
-      const parsed = parseMegaSenaGameDoc(d.data() as Record<string, unknown>);
+      const parsed = parseMegaSenaGameDoc(d.data() as Record<string, unknown>, d.id);
       if (parsed) existingMsSigs.add(`${parsed.kind}|${parsed.nums.join(',')}|${parsed.stake}`);
     });
 
     const pendingWrites: Array<{ path: string; id: string; data: Record<string, unknown> }> = [];
+    const uploadedSavedGameIds: string[] = [];
 
     for (const g of localSavedGames) {
       const payload = toSavedGamePayload(uid, g);
+      if (
+        pendingDeleteGameIds.has(g.id) ||
+        pendingDeleteGameIds.has(payload.id) ||
+        (pendingClearBefore && g.createdAt <= pendingClearBefore)
+      ) {
+        continue;
+      }
+      const wasKnownInCloud =
+        knownCloudGameIds !== null &&
+        (knownCloudGameIds.has(g.id) || knownCloudGameIds.has(payload.id));
+      if (wasKnownInCloud && !existingGameIds.has(payload.id)) {
+        removedInCloudGameIds.push(g.id);
+        continue;
+      }
       if (payload.data && (payload.data.nums as number[]).length >= 1) {
         const sig = (payload.data.nums as number[]).join(',');
         if (!existingGameIds.has(payload.id) && !existingGameSigs.has(sig)) {
           existingGameIds.add(payload.id);
           existingGameSigs.add(sig);
           pendingWrites.push({ path: gamesPath, id: payload.id, data: payload.data });
+          uploadedSavedGameIds.push(payload.id);
           uploadedGames += 1;
         }
       }
@@ -690,7 +907,12 @@ export async function mergeLocalDataToCloud(
       await batch.commit();
     }
 
-    return { uploadedGames, uploadedBoloes, uploadedDraws };
+    addKnownCloudGameIds(uid, [...serverKnownGameIds, ...uploadedSavedGameIds]);
+    if (uploadedSavedGameIds.length > 0) {
+      removeUnsyncedLocalGameIds(uploadedSavedGameIds);
+    }
+
+    return { uploadedGames, uploadedBoloes, uploadedDraws, removedInCloudGameIds };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, gamesPath);
   }
@@ -738,28 +960,127 @@ export async function cloudUpdateSavedGame(
 
 export async function cloudDeleteSavedGame(uid: string, id: string): Promise<void> {
   const safeId = sanitizeFirestoreId(id, 'game');
-  const path = `users/${uid}/savedGames/${safeId}`;
+  const colPath = `users/${uid}/savedGames`;
+  const path = `${colPath}/${safeId}`;
   try {
-    await deleteDoc(doc(db, `users/${uid}/savedGames`, safeId));
+    await deleteDoc(doc(db, colPath, safeId));
+    if (id && id !== safeId && !id.includes('/')) {
+      await deleteDoc(doc(db, colPath, id)).catch(() => {});
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
-export async function cloudClearAllSavedGames(uid: string, ids: string[]): Promise<void> {
-  const path = `users/${uid}/savedGames`;
+export async function cloudDeleteSavedGamesBatch(uid: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const colPath = `users/${uid}/savedGames`;
+  const uniqueDocIds = Array.from(
+    new Set(
+      ids.flatMap((id) => {
+        if (!id) return [];
+        const safe = sanitizeFirestoreId(id, 'game');
+        return safe !== id && !id.includes('/') ? [safe, id] : [safe];
+      })
+    )
+  );
   try {
-    for (let i = 0; i < ids.length; i += 400) {
-      const chunk = ids.slice(i, i + 400);
+    for (let i = 0; i < uniqueDocIds.length; i += 400) {
+      const chunk = uniqueDocIds.slice(i, i + 400);
       const batch = writeBatch(db);
-      for (const id of chunk) {
-        batch.delete(doc(db, path, sanitizeFirestoreId(id, 'game')));
+      for (const docId of chunk) {
+        batch.delete(doc(db, colPath, docId));
       }
       await batch.commit();
     }
   } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, colPath);
+  }
+}
+
+export async function cloudClearAllSavedGames(
+  uid: string,
+  ids: string[] = [],
+  onlyCreatedAtOrBeforeIso?: string | null
+): Promise<void> {
+  const path = `users/${uid}/savedGames`;
+  try {
+    if (ids.length > 0) {
+      await cloudDeleteSavedGamesBatch(uid, ids);
+    }
+
+    // Delete every matching document on the server (handles >300 docs and orphaned doc IDs)
+    const q = query(collection(db, path), where('userId', '==', uid), limit(400));
+    while (true) {
+      const snap = await getDocsFromServer(q);
+      if (snap.empty) break;
+      const toDeleteIds: string[] = [];
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as Record<string, unknown>;
+        const createdAt = typeof data.createdAt === 'string' ? data.createdAt : '';
+        if (
+          !onlyCreatedAtOrBeforeIso ||
+          !createdAt ||
+          createdAt <= onlyCreatedAtOrBeforeIso
+        ) {
+          toDeleteIds.push(docSnap.id);
+        }
+      });
+      if (toDeleteIds.length === 0) break;
+      const batch = writeBatch(db);
+      for (const docId of toDeleteIds) {
+        batch.delete(doc(db, path, docId));
+      }
+      await batch.commit();
+      if (snap.size < 400 && toDeleteIds.length === snap.size) break;
+    }
+  } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+export async function flushPendingSavedGameDeletes(uid: string): Promise<{
+  clearedAll: boolean;
+  deletedIds: string[];
+}> {
+  const clearBefore = readPendingClearGamesBefore();
+  const pendingSet = readPendingDeleteGameIds();
+  const pendingIds = Array.from(pendingSet);
+  if (!clearBefore && pendingIds.length === 0) {
+    return { clearedAll: false, deletedIds: [] };
+  }
+
+  if (clearBefore) {
+    await cloudClearAllSavedGames(uid, pendingIds, clearBefore);
+    setPendingClearGamesBefore(null);
+    if (pendingIds.length > 0) {
+      removePendingDeleteGameIds(pendingIds);
+    }
+    return { clearedAll: true, deletedIds: pendingIds };
+  }
+
+  await cloudDeleteSavedGamesBatch(uid, pendingIds);
+  // Also ensure no server document whose internal `id` matches a pending delete survived under a different docSnap.id
+  const gamesPath = `users/${uid}/savedGames`;
+  const snap = await getDocsFromServer(
+    query(collection(db, gamesPath), where('userId', '==', uid), limit(500))
+  );
+  const matchingServerDocIds: string[] = [];
+  snap.forEach((docSnap) => {
+    const data = docSnap.data() as Record<string, unknown>;
+    const fieldId = typeof data.id === 'string' ? data.id : '';
+    if (
+      pendingSet.has(docSnap.id) ||
+      (fieldId && (pendingSet.has(fieldId) || pendingSet.has(sanitizeFirestoreId(fieldId, 'game'))))
+    ) {
+      matchingServerDocIds.push(docSnap.id);
+    }
+  });
+  if (matchingServerDocIds.length > 0) {
+    await cloudDeleteSavedGamesBatch(uid, matchingServerDocIds);
+  }
+  removePendingDeleteGameIds(pendingIds);
+  return { clearedAll: false, deletedIds: pendingIds };
 }
 
 /* ---------- LOTOFÁCIL CLOUD SYNC ---------- */
@@ -927,8 +1248,21 @@ export async function cloudReplaceAllData(
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
+    const existingGamesSnap = await getDocsFromServer(
+      query(collection(db, `users/${uid}/savedGames`), where('userId', '==', uid), limit(500))
+    );
+    const deleteGameIds = new Set<string>(
+      oldGameIds.map((id) => sanitizeFirestoreId(id, 'game'))
+    );
+    existingGamesSnap.forEach((d) => deleteGameIds.add(d.id));
+    const nextGameDocIds = new Set(nextGames.map((g) => toSavedGamePayload(uid, g).id));
+
     const ops: Array<{ type: 'delete' | 'set'; col: string; id: string; data?: Record<string, unknown> }> = [];
-    for (const id of oldGameIds) ops.push({ type: 'delete', col: `users/${uid}/savedGames`, id: sanitizeFirestoreId(id, 'game') });
+    for (const id of deleteGameIds) {
+      if (!nextGameDocIds.has(id)) {
+        ops.push({ type: 'delete', col: `users/${uid}/savedGames`, id });
+      }
+    }
     for (const id of oldBolaoIds) ops.push({ type: 'delete', col: `users/${uid}/boloes`, id: sanitizeFirestoreId(id, 'bolao') });
     for (const id of oldDrawIds) ops.push({ type: 'delete', col: `users/${uid}/drawHistory`, id: sanitizeFirestoreId(id, 'draw') });
 

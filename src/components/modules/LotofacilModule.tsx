@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
   Bookmark,
   BookmarkPlus,
   ClipboardCheck,
@@ -34,6 +35,7 @@ import {
   type LotofacilSavedGame,
 } from '../../utils/lotofacilSalvos';
 import { LotinhaTab } from '../LotinhaTab';
+import { LotofacilAnalisadorTab } from '../LotofacilAnalisadorTab';
 import { LotofacilSalvosTab } from '../LotofacilSalvosTab';
 
 interface LotofacilModuleProps {
@@ -104,6 +106,39 @@ export function LotofacilModule({
       window.removeEventListener('loterias-storage-updated', refresh);
     };
   }, [onSavedCountChange]);
+
+  const handleSendToVolanteFromAnalyzer = (
+    nums: number[],
+    label: string,
+    autoGenerateFechamento = false
+  ) => {
+    const clean = Array.from(
+      new Set(nums.filter((n) => n >= 1 && n <= LOTINHA_TOTAL_NUMBERS))
+    )
+      .sort((a, b) => a - b)
+      .slice(0, 22);
+    setOfficialSelected(clean);
+    if (autoGenerateFechamento && clean.length >= 16) {
+      const generated = generateLotofacilOfficialFechamento(clean, fechamentoDesiredCount);
+      setFechamentoGames(generated);
+      onNotify(
+        `${clean.length} dezenas de "${label}" carregadas e desdobradas em ${generated.length} bilhete(s) de 15 dezenas.`,
+        'success'
+      );
+    } else {
+      onNotify(`${clean.length} dezena(s) de "${label}" carregadas no Volante Oficial.`, 'success');
+    }
+    onChangeTab('oficiais');
+  };
+
+  const handleOpenDrawInConferidor = (draw: HistoricalDraw) => {
+    const sorted = [...draw.dezenas].sort((a, b) => a - b);
+    setActiveDraw({ ...draw, dezenas: sorted });
+    setContestInput(String(draw.concurso));
+    setManualDrawText(sorted.map(formatLotinhaNum).join(' '));
+    onNotify(`Concurso ${draw.concurso} carregado no Conferidor Oficial.`, 'success');
+    onChangeTab('oficiais');
+  };
 
   const officialCost = useMemo(
     () => CAIXA_LOTOFACIL_PRICES[officialSelected.length] ?? null,
@@ -373,6 +408,18 @@ export function LotofacilModule({
     );
   }
 
+  if (activeTab === 'analisador') {
+    return (
+      <LotofacilAnalisadorTab
+        onSendToVolante={handleSendToVolanteFromAnalyzer}
+        onOpenDrawInConferidor={handleOpenDrawInConferidor}
+        onCopyText={onCopyText}
+        onNotify={onNotify}
+        onSavedCountChange={onSavedCountChange}
+      />
+    );
+  }
+
   if (activeTab === 'salvos') {
     return (
       <LotofacilSalvosTab
@@ -412,6 +459,14 @@ export function LotofacilModule({
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Jogos Alternativos (Lotinha)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeTab('analisador')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Analisador</span>
             </button>
             <button
               type="button"

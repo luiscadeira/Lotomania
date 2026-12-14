@@ -1269,7 +1269,7 @@ export function MegaSenaAlternativaTab({
               </p>
             </div>
 
-            <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg self-start sm:self-auto overflow-x-auto max-w-full">
+            <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
               {(
                 [
                   { id: 'freq', label: 'Frequência', icon: Flame },
@@ -1285,13 +1285,13 @@ export function MegaSenaAlternativaTab({
                     key={mode.id}
                     type="button"
                     onClick={() => setGridView(mode.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-white dark:bg-[#131924] text-[#009E4C] dark:text-emerald-400 shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
+                        ? 'bg-[#009E4C] border-[#009E4C] text-white shadow-2xs'
+                        : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#009E4C]'
                     }`}
                   >
-                    <Icon className="h-3 w-3" aria-hidden="true" />
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{mode.label}</span>
                   </button>
                 );
