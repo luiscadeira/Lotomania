@@ -109,6 +109,63 @@ service cloud.firestore {
         data.savedAt is string && data.savedAt.size() >= 10 && data.savedAt.size() <= 40;
     }
 
+    function isValidLoto85BacktestSummary(bt) {
+      return bt is map &&
+        bt.keys().hasAll(['testedCount', 'hits20Count', 'hits19Count', 'hits18Count', 'avgHitsIn85', 'avgHitsIn15', 'coverage20Pct', 'coverage18PlusPct', 'randomHits20Count', 'randomAvgHits', 'netProfitAlt']) &&
+        bt.keys().hasOnly(['testedCount', 'hits20Count', 'hits19Count', 'hits18Count', 'avgHitsIn85', 'avgHitsIn15', 'coverage20Pct', 'coverage18PlusPct', 'randomHits20Count', 'randomAvgHits', 'netProfitAlt']) &&
+        bt.testedCount is int && bt.testedCount >= 1 && bt.testedCount <= 10000 &&
+        bt.hits20Count is int && bt.hits20Count >= 0 &&
+        bt.hits19Count is int && bt.hits19Count >= 0 &&
+        bt.hits18Count is int && bt.hits18Count >= 0 &&
+        bt.avgHitsIn85 is number && bt.avgHitsIn85 >= 0 && bt.avgHitsIn85 <= 20 &&
+        bt.avgHitsIn15 is number && bt.avgHitsIn15 >= 0 && bt.avgHitsIn15 <= 20 &&
+        bt.coverage20Pct is number && bt.coverage20Pct >= 0 && bt.coverage20Pct <= 100 &&
+        bt.coverage18PlusPct is number && bt.coverage18PlusPct >= 0 && bt.coverage18PlusPct <= 100 &&
+        bt.randomHits20Count is int && bt.randomHits20Count >= 0 &&
+        bt.randomAvgHits is number && bt.randomAvgHits >= 0 && bt.randomAvgHits <= 20 &&
+        bt.netProfitAlt is number;
+    }
+
+    function isValidLoto85Analysis(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'titulo', 'createdAt', 'referenceDate',
+          'recentDrawsCount', 'recentTargetCount', 'overdueTargetCount',
+          'selected85', 'eliminated15', 'recentOnlyNums', 'overdueOnlyNums',
+          'bothCriteriaNums', 'criteriaSummary', 'avgDelaySelected',
+          'avgDelayEliminated', 'repeatsFromLastDraw'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'titulo', 'createdAt', 'referenceConcurso', 'referenceDate',
+          'recentDrawsCount', 'recentTargetCount', 'overdueTargetCount',
+          'selected85', 'eliminated15', 'recentOnlyNums', 'overdueOnlyNums',
+          'bothCriteriaNums', 'criteriaSummary', 'avgDelaySelected',
+          'avgDelayEliminated', 'repeatsFromLastDraw', 'backtestSummary'
+        ]) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+        data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 120 &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        (!('referenceConcurso' in data) || data.referenceConcurso == null || (data.referenceConcurso is int && data.referenceConcurso >= 1 && data.referenceConcurso <= 999999)) &&
+        data.referenceDate is string && data.referenceDate.size() <= 40 &&
+        data.recentDrawsCount is int && data.recentDrawsCount >= 1 && data.recentDrawsCount <= 30 &&
+        data.recentTargetCount is int && data.recentTargetCount >= 0 && data.recentTargetCount <= 85 &&
+        data.overdueTargetCount is int && data.overdueTargetCount >= 0 && data.overdueTargetCount <= 85 &&
+        data.recentTargetCount + data.overdueTargetCount == 85 &&
+        data.selected85 is list && data.selected85.size() == 85 && data.selected85[0] is int &&
+        data.eliminated15 is list && data.eliminated15.size() == 15 && data.eliminated15[0] is int &&
+        data.recentOnlyNums is list && data.recentOnlyNums.size() <= 85 &&
+        (data.recentOnlyNums.size() == 0 || data.recentOnlyNums[0] is int) &&
+        data.overdueOnlyNums is list && data.overdueOnlyNums.size() <= 85 &&
+        (data.overdueOnlyNums.size() == 0 || data.overdueOnlyNums[0] is int) &&
+        data.bothCriteriaNums is list && data.bothCriteriaNums.size() <= 85 &&
+        (data.bothCriteriaNums.size() == 0 || data.bothCriteriaNums[0] is int) &&
+        data.criteriaSummary is string && data.criteriaSummary.size() <= 250 &&
+        data.avgDelaySelected is number && data.avgDelaySelected >= 0 && data.avgDelaySelected <= 10000 &&
+        data.avgDelayEliminated is number && data.avgDelayEliminated >= 0 && data.avgDelayEliminated <= 10000 &&
+        data.repeatsFromLastDraw is int && data.repeatsFromLastDraw >= 0 && data.repeatsFromLastDraw <= 20 &&
+        (!('backtestSummary' in data) || data.backtestSummary == null || isValidLoto85BacktestSummary(data.backtestSummary));
+    }
+
     match /users/{userId}/savedGames/{gameId} {
       allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
       allow get: if isOwner(userId);
@@ -195,6 +252,24 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().id == existing().id &&
         incoming().diff(existing()).affectedKeys().hasOnly(['concurso', 'label', 'data', 'dezenas', 'acumulado', 'valorEstimadoProximo', 'proximoConcurso', 'origem', 'fonte', 'savedAt']);
+      allow delete: if isVerifiedOwner(userId);
+    }
+
+    match /users/{userId}/loto85Analyses/{analysisId} {
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(analysisId) &&
+        isValidLoto85Analysis(incoming()) &&
+        incoming().id == analysisId &&
+        incoming().userId == userId;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(analysisId) &&
+        isValidLoto85Analysis(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'backtestSummary']);
       allow delete: if isVerifiedOwner(userId);
     }
   }

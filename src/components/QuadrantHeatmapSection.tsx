@@ -16,7 +16,7 @@ interface QuadrantHeatmapSectionProps {
 }
 
 function getDeviationTone(devPct: number, isActive: boolean): string {
-  const ring = isActive ? 'ring-2 ring-[#141923] z-10' : '';
+  const ring = isActive ? 'ring-2 ring-[#141923] dark:ring-slate-100 z-10' : '';
   if (devPct >= 10) {
     return `bg-[#EA6A00] text-white border-[#C95800] ${ring}`;
   }

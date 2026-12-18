@@ -1099,7 +1099,7 @@ export function AnalisadorTab({
                       }
                       aria-label={`Dezena ${formatNum(n)}, saiu ${analysis.numberStats[n].freq} vezes, atraso ${analysis.numberStats[n].atraso}`}
                       className={`rounded-[4px] border py-1 sm:py-1.5 min-h-[34px] sm:min-h-[44px] flex flex-col items-center justify-center font-mono tabular-nums leading-none transition-colors select-none ${bg} ${divR} ${divB} ${
-                        isInspected ? 'ring-2 ring-[#141923] z-10' : ''
+                        isInspected ? 'ring-2 ring-[#141923] dark:ring-slate-100 z-10' : ''
                       }`}
                     >
                       <span className="text-[11px] sm:text-[13px] font-bold">
@@ -1356,7 +1356,7 @@ export function AnalisadorTab({
                       value={drawSearch}
                       onChange={(e) => setDrawSearch(e.target.value)}
                       placeholder="Filtrar concurso, data ou dezena (ex: 07)"
-                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
                     />
                   </div>
 
@@ -1800,7 +1800,7 @@ export function AnalisadorTab({
                               }}
                               className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                                 isPlotted
-                                  ? 'bg-[#141923] text-white'
+                                  ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                               }`}
                             >

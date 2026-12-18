@@ -1085,7 +1085,7 @@ export function Pontos19Tab({
                   title="Ajusta automaticamente a quantidade de jogos ao trocar o total de dezenas"
                   className={`px-2 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     autoSyncGames
-                      ? 'bg-[#141923] text-white border-[#141923]'
+                      ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] border-[#141923] dark:border-slate-100'
                       : 'bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
@@ -1144,7 +1144,7 @@ export function Pontos19Tab({
                     onClick={() => applyGameCount(cnt)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors whitespace-nowrap shrink-0 disabled:opacity-35 ${
                       active
-                        ? 'bg-[#141923] text-white border-[#141923]'
+                        ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] border-[#141923] dark:border-slate-100'
                         : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                     }`}
                   >
@@ -1981,7 +1981,7 @@ export function Pontos19Tab({
                   onClick={() => setBrushMode('fixar')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     brushMode === 'fixar'
-                      ? 'bg-[#141923] text-white shadow-sm'
+                      ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] shadow-sm'
                       : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
@@ -2110,14 +2110,14 @@ export function Pontos19Tab({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="Cole dezenas entre 00 e 99 separadas por espaço ou vírgula..."
-                  className="flex-1 px-3 py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#EA6A00]"
+                  className="flex-1 px-3 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:border-[#EA6A00]"
                 />
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={handleApplyPaste}
                     disabled={!pasteText.trim()}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-[#141923] hover:bg-slate-800 disabled:opacity-40 rounded-lg whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-semibold text-white dark:text-[#141923] bg-[#141923] dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white disabled:opacity-40 rounded-lg whitespace-nowrap"
                   >
                     Aplicar
                   </button>
@@ -2151,7 +2151,7 @@ export function Pontos19Tab({
                       'bg-[#15803D] text-white border-[#166534] hover:bg-[#166534]';
                   } else if (isFixed) {
                     cellClass =
-                      'bg-[#141923] text-white border-[#0F172A] hover:bg-slate-800';
+                      'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] border-[#0F172A] dark:border-slate-200 hover:bg-slate-800 dark:hover:bg-white';
                   } else {
                     cellClass =
                       'bg-[#EA6A00] text-white border-[#C95800] hover:bg-[#C95800]';
@@ -2169,7 +2169,7 @@ export function Pontos19Tab({
                       isFixed ? 'fixada' : inPool ? 'selecionada' : 'não selecionada'
                     }, saiu ${rankedByNum[n].stat.freq} vezes, atraso ${rankedByNum[n].stat.atraso}`}
                     className={`relative rounded-[4px] border py-1 sm:py-1.5 min-h-[36px] sm:min-h-[44px] flex flex-col items-center justify-center font-mono tabular-nums leading-none transition-colors select-none ${cellClass} ${divR} ${divB} ${
-                      isFixed && inLatest ? 'ring-2 ring-[#141923] z-10' : ''
+                      isFixed && inLatest ? 'ring-2 ring-[#141923] dark:ring-slate-100 z-10' : ''
                     }`}
                   >
                     <span className="text-[11px] sm:text-[13px] font-bold">
@@ -2190,7 +2190,7 @@ export function Pontos19Tab({
                 No grupo ({activePool.length - activeFixedSet.size})
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#141923]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#141923] dark:bg-slate-100" />
                 Fixa em todos os jogos ({activeFixedSet.size})
               </span>
               {showLatestDraw && latestDraw && (
@@ -2323,7 +2323,7 @@ export function Pontos19Tab({
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value.replace(/\D/g, ''))}
                 placeholder="Buscar dezena (ex.: 07)"
-                className="w-full pl-8 pr-7 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#EA6A00]"
+                className="w-full pl-8 pr-7 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#EA6A00]"
               />
               {searchText && (
                 <button
@@ -2408,7 +2408,7 @@ export function Pontos19Tab({
                               }
                               className={`p-1 rounded transition-colors ${
                                 isFixed
-                                  ? 'bg-[#141923] text-white'
+                                  ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                                   : 'text-slate-400 hover:text-[#141923] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700'
                               }`}
                             >

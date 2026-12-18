@@ -526,7 +526,7 @@ export function BolaoWalletSection({
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder="Ex: Bolão do escritório"
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -536,7 +536,7 @@ export function BolaoWalletSection({
                 value={concurso}
                 onChange={(e) => setConcurso(e.target.value)}
                 placeholder="Ex: 3008"
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -546,7 +546,7 @@ export function BolaoWalletSection({
                 value={data}
                 onChange={(e) => setData(e.target.value)}
                 placeholder="DD/MM/AAAA"
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
           </div>
@@ -562,7 +562,7 @@ export function BolaoWalletSection({
                 onChange={(e) =>
                   setJogosCount(Math.max(1, Number.parseInt(e.target.value, 10) || 1))
                 }
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -572,7 +572,7 @@ export function BolaoWalletSection({
                 inputMode="decimal"
                 value={valorApostaDraft}
                 onChange={(e) => setValorApostaDraft(e.target.value)}
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -583,7 +583,7 @@ export function BolaoWalletSection({
                 value={premioDraft}
                 onChange={(e) => setPremioDraft(e.target.value)}
                 placeholder="0,00"
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-mono tabular-nums focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
             {formModalidade === 'lotomania' ? (
@@ -613,7 +613,7 @@ export function BolaoWalletSection({
                 value={nomesDraft}
                 onChange={(e) => setNomesDraft(e.target.value)}
                 placeholder="Ex: Ana, Carlos, Lucas, Marina"
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -625,7 +625,7 @@ export function BolaoWalletSection({
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
                 placeholder="Ex: Fechamento econômico (6 jogos)"
-                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg text-sm focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
               />
             </label>
           </div>
@@ -913,7 +913,7 @@ export function BolaoWalletSection({
                         }
                       }}
                       placeholder="Adicionar participante..."
-                      className="flex-1 min-w-[120px] max-w-xs px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                      className="flex-1 min-w-[120px] max-w-xs px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-md focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                     />
                     <input
                       type="number"
@@ -929,7 +929,7 @@ export function BolaoWalletSection({
                       }
                       aria-label="Quantidade de cotas"
                       title="Cotas"
-                      className="w-16 px-2 py-1 text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                      className="w-16 px-2 py-1 text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-md focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                     />
                     <button
                       type="button"

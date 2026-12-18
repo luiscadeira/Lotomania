@@ -847,7 +847,7 @@ export function ZeroPoolAnalyzerSection({
               }}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 isPlotted
-                  ? 'bg-[#141923] text-white'
+                  ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                   : 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]'
               }`}
             >

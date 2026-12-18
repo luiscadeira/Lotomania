@@ -421,7 +421,7 @@ export function HistoricalSimulatorSection({
                   step="any"
                   value={prizes[k]}
                   onChange={(e) => updatePrize(k, e.target.value)}
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
               </label>
             ))}

@@ -11,6 +11,7 @@ import {
   Grid2x2,
   Grid3x3,
   Home,
+  Image as ImageIcon,
   Layers,
   LayoutGrid,
   Moon,
@@ -18,32 +19,39 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Target,
   Trophy,
 } from 'lucide-react';
 import { auth, signInWithGooglePopup, signOutFromCloud } from './firebase';
 import {
   addKnownCloudGameIds,
   addPendingDeleteGameIds,
+  addPendingDeleteLoto85Ids,
   addUnsyncedLocalGameIds,
   clearAllPendingDeleteGameIds,
   cloudClearAllSavedGames,
   cloudClearDraws,
   cloudDeleteBolao,
   cloudDeleteDraw,
+  cloudDeleteLoto85Analysis,
   cloudDeleteSavedGame,
   cloudReplaceAllData,
   cloudSaveBolao,
   cloudSaveDraw,
   cloudSaveGames,
+  cloudSaveLoto85Analysis,
   cloudUpdateSavedGame,
+  flushPendingLoto85Deletes,
   flushPendingSavedGameDeletes,
   mergeLocalDataToCloud,
   readKnownCloudGameIds,
   readPendingClearGamesBefore,
   readPendingDeleteGameIds,
+  readPendingDeleteLoto85Ids,
   readUnsyncedLocalGameIds,
   removeKnownCloudGameIds,
   removePendingDeleteGameIds,
+  removePendingDeleteLoto85Ids,
   removeUnsyncedLocalGameIds,
   sanitizeFirestoreId,
   setPendingClearGamesBefore,
@@ -51,11 +59,13 @@ import {
 } from './utils/cloudSync';
 import { AnalisadorTab } from './components/AnalisadorTab';
 import { AlternativaTab } from './components/AlternativaTab';
+import { Loto85Tab } from './components/Loto85Tab';
 import { ZeroPontosTab } from './components/ZeroPontosTab';
 import { ConferidorTab } from './components/ConferidorTab';
 import { FechamentoTab } from './components/FechamentoTab';
 import { FillTicketModal } from './components/FillTicketModal';
 import { HomePage } from './components/HomePage';
+import { ImagemTab } from './components/ImagemTab';
 import { LotofacilModule } from './components/modules/LotofacilModule';
 import { MegaSenaModule } from './components/modules/MegaSenaModule';
 import { Pontos19Tab } from './components/Pontos19Tab';
@@ -88,6 +98,10 @@ import {
   readStoredMegaSenaAltSavedGames,
   writeStoredMegaSenaAltSavedGames,
 } from './utils/megasenaAlternativa';
+import {
+  readStoredLoto85Analyses,
+  writeStoredLoto85Analyses,
+} from './utils/loto85';
 import type { LotofacilTabId } from './types/lotofacil';
 import type { MegaSenaTabId } from './types/megasena';
 import type {
@@ -99,6 +113,7 @@ import type {
   FechamentoResult,
   GeneratorFilters,
   GradeMode,
+  Loto85SavedAnalysis,
   SavedGame,
   SavedGameOrigin,
   TabId,
@@ -338,6 +353,66 @@ function readCachedLatestOfficialDraw(): DrawRecord | null {
   };
 }
 
+type VolantePresetKey = 'lastDraw' | 'last5' | 'frias15' | 'quentes15';
+
+function computeLastDrawNums(draws: HistoricalDraw[]): number[] {
+  const top = draws[0];
+  if (!top || !Array.isArray(top.dezenas)) return [];
+  return Array.from(
+    new Set(top.dezenas.filter((n) => Number.isInteger(n) && n >= 0 && n < TOTAL_NUMBERS))
+  ).sort((a, b) => a - b);
+}
+
+function computeLast5DrawsNums(draws: HistoricalDraw[]): number[] {
+  const last5 = draws.slice(0, 5);
+  const set = new Set<number>();
+  for (const d of last5) {
+    for (const n of d.dezenas) {
+      if (Number.isInteger(n) && n >= 0 && n < TOTAL_NUMBERS) {
+        set.add(n);
+      }
+    }
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+function compute15FriasNums(draws: HistoricalDraw[]): number[] {
+  if (draws.length === 0) return [];
+  const atrasoMap = new Map<number, number>();
+  for (let n = 0; n < TOTAL_NUMBERS; n++) {
+    let delay = draws.length;
+    for (let i = 0; i < draws.length; i++) {
+      if (draws[i].dezenas.includes(n)) {
+        delay = i;
+        break;
+      }
+    }
+    atrasoMap.set(n, delay);
+  }
+  return Array.from({ length: TOTAL_NUMBERS }, (_, n) => n)
+    .sort((a, b) => (atrasoMap.get(b) ?? 0) - (atrasoMap.get(a) ?? 0) || a - b)
+    .slice(0, 15);
+}
+
+function compute15QuentesExcludingLastNums(draws: HistoricalDraw[]): number[] {
+  if (draws.length === 0) return [];
+  const lastDrawSet = new Set(draws[0]?.dezenas ?? []);
+  const freqMap = new Map<number, number>();
+  for (let n = 0; n < TOTAL_NUMBERS; n++) freqMap.set(n, 0);
+  const windowDraws = draws.slice(0, 30);
+  for (const d of windowDraws) {
+    for (const n of d.dezenas) {
+      if (n >= 0 && n < TOTAL_NUMBERS) {
+        freqMap.set(n, (freqMap.get(n) ?? 0) + 1);
+      }
+    }
+  }
+  return Array.from({ length: TOTAL_NUMBERS }, (_, n) => n)
+    .filter((n) => !lastDrawSet.has(n))
+    .sort((a, b) => (freqMap.get(b) ?? 0) - (freqMap.get(a) ?? 0) || a - b)
+    .slice(0, 15);
+}
+
 function readStoredHistory(): DrawRecord[] {
   try {
     const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
@@ -540,6 +615,12 @@ export default function App() {
   const [savedGames, setSavedGames] = useState<SavedGame[]>(() =>
     readStoredSavedGames()
   );
+  const [loto85Analyses, setLoto85Analyses] = useState<Loto85SavedAnalysis[]>(() => {
+    const pending = readPendingDeleteLoto85Ids();
+    return readStoredLoto85Analyses().filter(
+      (a) => !pending.has(a.id) && !pending.has(sanitizeFirestoreId(a.id, 'l85'))
+    );
+  });
   const [drawHistory, setDrawHistory] = useState<DrawRecord[]>(() =>
     readStoredHistory()
   );
@@ -559,6 +640,7 @@ export default function App() {
   );
   const [isRefreshingLatestDraw, setIsRefreshingLatestDraw] = useState(false);
   const [isLoadingLast5Draws, setIsLoadingLast5Draws] = useState(false);
+  const [officialHistoryTick, setOfficialHistoryTick] = useState(0);
   const [alternativaIncomingPool, setAlternativaIncomingPool] = useState<{
     nums: number[];
     token: number;
@@ -574,10 +656,22 @@ export default function App() {
   const [isAuthLoading, setIsAuthLoading] = useState(false);
 
   const toastTimerRef = useRef<number | null>(null);
+  const selectedRef = useRef<Set<number>>(selected);
+  selectedRef.current = selected;
+  const volanteTargetRef = useRef<number>(volanteTarget);
+  volanteTargetRef.current = volanteTarget;
+  const [toggledPresets, setToggledPresets] = useState<Set<VolantePresetKey>>(
+    () => new Set()
+  );
+  const toggledPresetsRef = useRef<Set<VolantePresetKey>>(toggledPresets);
+  toggledPresetsRef.current = toggledPresets;
+  const autoTargetFromPresetRef = useRef<number | null>(null);
   const latestOfficialRef = useRef<DrawRecord | null>(latestOfficialDraw);
   latestOfficialRef.current = latestOfficialDraw;
   const savedGamesRef = useRef<SavedGame[]>(savedGames);
   savedGamesRef.current = savedGames;
+  const loto85AnalysesRef = useRef<Loto85SavedAnalysis[]>(loto85Analyses);
+  loto85AnalysesRef.current = loto85Analyses;
   const boloesRef = useRef<BolaoRecord[]>(boloes);
   boloesRef.current = boloes;
   const drawHistoryRef = useRef<DrawRecord[]>(drawHistory);
@@ -669,6 +763,7 @@ export default function App() {
       if (isOnlineRef.current) {
         try {
           await flushPendingSavedGameDeletes(cloudUid);
+          await flushPendingLoto85Deletes(cloudUid);
         } catch (err) {
           console.error('Erro ao concluir exclusões pendentes na nuvem:', err);
         }
@@ -684,6 +779,7 @@ export default function App() {
                 lotofacilGames: readStoredLotofacilSavedGames(),
                 megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
                 megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+                loto85Analyses: loto85AnalysesRef.current,
                 pendingDeleteGameIds: readPendingDeleteGameIds(),
                 pendingClearGamesBefore: readPendingClearGamesBefore(),
                 knownCloudGameIds: readKnownCloudGameIds(cloudUid),
@@ -814,6 +910,23 @@ export default function App() {
           setMegaSenaSavedCount(cloudOfficial.length + cloudAlternativa.length);
           window.dispatchEvent(new Event('loterias-storage-updated'));
         },
+        onLoto85Analyses: (cloudL85, meta) => {
+          if (!active) return;
+          const pendingL85 = readPendingDeleteLoto85Ids();
+          const visible = cloudL85.filter(
+            (a) =>
+              !pendingL85.has(a.id) &&
+              !pendingL85.has(sanitizeFirestoreId(a.id, 'l85'))
+          );
+          if (!meta.fromCache && !meta.hasPendingWrites && pendingL85.size > 0) {
+            const onServerIds = new Set<string>(
+              cloudL85.flatMap((a) => [a.id, sanitizeFirestoreId(a.id, 'l85')])
+            );
+            const gone = Array.from(pendingL85).filter((id) => !onServerIds.has(id));
+            if (gone.length > 0) removePendingDeleteLoto85Ids(gone);
+          }
+          setLoto85Analyses(visible);
+        },
         onError: (err) => {
           if (!active) return;
           setIsCloudSyncing(false);
@@ -836,6 +949,7 @@ export default function App() {
     const syncPendingOnReconnect = async () => {
       try {
         await flushPendingSavedGameDeletes(cloudUid);
+        await flushPendingLoto85Deletes(cloudUid);
       } catch {
         return;
       }
@@ -851,6 +965,7 @@ export default function App() {
               lotofacilGames: readStoredLotofacilSavedGames(),
               megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
               megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+              loto85Analyses: loto85AnalysesRef.current,
               pendingDeleteGameIds: readPendingDeleteGameIds(),
               pendingClearGamesBefore: readPendingClearGamesBefore(),
               knownCloudGameIds: readKnownCloudGameIds(cloudUid),
@@ -921,6 +1036,7 @@ export default function App() {
     setIsCloudSyncing(true);
     try {
       await flushPendingSavedGameDeletes(cloudUid);
+      await flushPendingLoto85Deletes(cloudUid);
       const res = await mergeLocalDataToCloud(
         cloudUid,
         filterPendingDeletedSavedGames(savedGamesRef.current),
@@ -930,6 +1046,7 @@ export default function App() {
           lotofacilGames: readStoredLotofacilSavedGames(),
           megaSenaOfficialGames: readStoredMegaSenaSavedGames(),
           megaSenaAltGames: readStoredMegaSenaAltSavedGames(),
+          loto85Analyses: loto85AnalysesRef.current,
           pendingDeleteGameIds: readPendingDeleteGameIds(),
           pendingClearGamesBefore: readPendingClearGamesBefore(),
           knownCloudGameIds: readKnownCloudGameIds(cloudUid),
@@ -1023,6 +1140,7 @@ export default function App() {
             nowIso
           );
         }
+        setOfficialHistoryTick((t) => t + 1);
 
         if (showToast) {
           const isNew = prevConcurso > 0 && data.concurso > prevConcurso;
@@ -1055,6 +1173,7 @@ export default function App() {
   useEffect(() => {
     if (activeModule !== 'lotomania') return;
     if (activeTab !== 'volante' && activeTab !== 'salvos') return;
+    setOfficialHistoryTick((t) => t + 1);
     const fromCache = readCachedLatestOfficialDraw();
     if (!fromCache || fromCache.concurso === null) return;
     setLatestOfficialDraw((curr) =>
@@ -1127,6 +1246,10 @@ export default function App() {
       // ignore
     }
   }, [savedGames]);
+
+  useEffect(() => {
+    writeStoredLoto85Analyses(loto85Analyses);
+  }, [loto85Analyses]);
 
   useEffect(() => {
     try {
@@ -1215,6 +1338,27 @@ export default function App() {
       'info'
     );
   }, [selected, fixed, volanteTarget, notify]);
+
+  const handleCompleteRemaining = useCallback(() => {
+    if (selected.size >= volanteTarget) {
+      notify(`O volante já possui ${selected.size} dezenas (meta: ${volanteTarget}).`, 'info');
+      return;
+    }
+    const needed = volanteTarget - selected.size;
+    const availablePool = Array.from({ length: TOTAL_NUMBERS }, (_, n) => n).filter(
+      (n) => !selected.has(n) && !excluded.has(n)
+    );
+    if (availablePool.length < needed) {
+      notify('Não há dezenas livres suficientes (considerando exclusões) para completar a meta.', 'warning');
+      return;
+    }
+    const shuffled = [...availablePool].sort(() => Math.random() - 0.5);
+    const added = shuffled.slice(0, needed);
+    const nextSel = new Set(selected);
+    added.forEach((n) => nextSel.add(n));
+    setSelected(nextSel);
+    notify(`${needed} ${needed === 1 ? 'dezena completada' : 'dezenas completadas'} aleatoriamente para atingir a meta de ${volanteTarget}.`, 'success');
+  }, [selected, volanteTarget, excluded, notify]);
 
   const handleCellClick = useCallback(
     (n: number, mode: VolanteBrushMode) => {
@@ -1359,6 +1503,8 @@ export default function App() {
       notify(res.error, 'warning');
       return;
     }
+    setToggledPresets(new Set());
+    autoTargetFromPresetRef.current = null;
     setSelected(new Set(res.nums));
     setVolanteSourceMeta(null);
     const lockNote =
@@ -1409,6 +1555,8 @@ export default function App() {
       latestDrawDezenas,
       volanteTarget
     );
+    setToggledPresets(new Set());
+    autoTargetFromPresetRef.current = null;
     setSelected(new Set(res.nums));
     setVolanteSourceMeta(null);
     if (volanteTarget === BET_SIZE && generatorFilters.enabled) {
@@ -1459,6 +1607,8 @@ export default function App() {
       latestDrawDezenas,
       volanteTarget
     );
+    setToggledPresets(new Set());
+    autoTargetFromPresetRef.current = null;
     setSelected(new Set(res.nums));
     setVolanteSourceMeta(null);
     setActiveModule('lotomania');
@@ -1495,11 +1645,11 @@ export default function App() {
 
     if (
       isOnline &&
-      (draws.length < 5 || isCachedHistoryStale(cached, 5 * 60 * 1000))
+      (draws.length < 30 || isCachedHistoryStale(cached, 5 * 60 * 1000))
     ) {
       setIsLoadingLast5Draws(true);
       try {
-        const res = await fetch('/api/lotomania/historico?limit=5', {
+        const res = await fetch('/api/lotomania/historico?limit=all', {
           headers: { Accept: 'application/json' },
           cache: 'no-store',
         });
@@ -1544,6 +1694,7 @@ export default function App() {
                 : cached?.fonte || 'Histórico oficial Caixa',
               typeof json.atualizadoEm === 'string' ? json.atualizadoEm : nowIso
             );
+            setOfficialHistoryTick((t) => t + 1);
             draws = mergeOfficialWithLocalDraws(mergedOfficial, extraLocal);
           }
         }
@@ -1557,66 +1708,246 @@ export default function App() {
     return draws;
   }, [isOnline]);
 
-  const handleSelectLast5Draws = useCallback(async () => {
-    const draws = await loadMergedOfficialDraws();
-    const last5 = draws.slice(0, 5);
-    if (last5.length === 0) {
-      notify(
-        'Nenhum concurso carregado ainda. Conecte-se à internet ou registre concursos no Conferidor.',
-        'warning'
-      );
-      return;
-    }
+  const presetNumberGroups = useMemo(() => {
+    const cached = readCachedOfficialHistory();
+    const extraLocal = latestOfficialDraw
+      ? [latestOfficialDraw, ...drawHistory]
+      : drawHistory;
+    const draws = mergeOfficialWithLocalDraws(cached?.draws ?? [], extraLocal);
+    return {
+      draws,
+      lastDraw: computeLastDrawNums(draws),
+      last5: computeLast5DrawsNums(draws),
+      frias15: compute15FriasNums(draws),
+      quentes15: compute15QuentesExcludingLastNums(draws),
+    };
+  }, [latestOfficialDraw, drawHistory, officialHistoryTick]);
 
-    const nextSel = new Set<number>();
-    for (const d of last5) {
-      for (const n of d.dezenas) {
-        if (Number.isInteger(n) && n >= 0 && n <= 99) {
-          nextSel.add(n);
-        }
+  const isLastDrawSelected = useMemo(
+    () =>
+      presetNumberGroups.lastDraw.length > 0 &&
+      presetNumberGroups.lastDraw.every((n) => selected.has(n)),
+    [presetNumberGroups.lastDraw, selected]
+  );
+
+  const isLast5DrawsSelected = useMemo(
+    () =>
+      presetNumberGroups.last5.length > 0 &&
+      presetNumberGroups.last5.every((n) => selected.has(n)),
+    [presetNumberGroups.last5, selected]
+  );
+
+  const is15FriasSelected = useMemo(
+    () =>
+      presetNumberGroups.frias15.length > 0 &&
+      presetNumberGroups.frias15.every((n) => selected.has(n)),
+    [presetNumberGroups.frias15, selected]
+  );
+
+  const is15QuentesSelected = useMemo(
+    () =>
+      presetNumberGroups.quentes15.length > 0 &&
+      presetNumberGroups.quentes15.every((n) => selected.has(n)),
+    [presetNumberGroups.quentes15, selected]
+  );
+
+  const buildCombinedPresetMeta = useCallback(
+    (
+      sel: Set<number>,
+      groups: Record<VolantePresetKey, number[]>,
+      draws: HistoricalDraw[]
+    ): VolanteSourceMeta | null => {
+      const parts: string[] = [];
+      const lastDraw = draws[0];
+      if (groups.lastDraw.length > 0 && groups.lastDraw.every((n) => sel.has(n))) {
+        parts.push(
+          lastDraw?.concurso ? `Último Conc. ${lastDraw.concurso}` : 'Último Concurso'
+        );
+      } else if (groups.last5.length > 0 && groups.last5.every((n) => sel.has(n))) {
+        const last5 = draws.slice(0, 5);
+        const newestConc = last5[0]?.concurso;
+        const oldestConc = last5[last5.length - 1]?.concurso;
+        const rangeLabel =
+          newestConc && oldestConc && newestConc !== oldestConc
+            ? `${oldestConc}–${newestConc}`
+            : newestConc
+              ? `${newestConc}`
+              : `${last5.length} conc.`;
+        parts.push(`Últimos ${last5.length} conc. (${rangeLabel})`);
       }
-    }
+      if (groups.quentes15.length > 0 && groups.quentes15.every((n) => sel.has(n))) {
+        parts.push('15 Quentes');
+      }
+      if (groups.frias15.length > 0 && groups.frias15.every((n) => sel.has(n))) {
+        parts.push('15 Frias');
+      }
+      if (parts.length === 0) return null;
+      return {
+        titulo: parts.join(' + '),
+        origemLabel: 'Volante',
+        saveOrigin: 'manual',
+        nota: `${sel.size} dezenas selecionadas na grade (${parts.join(', ')})`,
+      };
+    },
+    []
+  );
 
-    if (nextSel.size === 0) return;
+  const togglePresetGroupOnVolante = useCallback(
+    async (key: VolantePresetKey) => {
+      const draws = await loadMergedOfficialDraws();
+      if (draws.length === 0) {
+        notify(
+          'Nenhum concurso carregado ainda. Conecte-se à internet ou registre concursos no Conferidor.',
+          'warning'
+        );
+        return;
+      }
 
-    setExcluded((prev) => {
-      const next = new Set(prev);
-      nextSel.forEach((n) => next.delete(n));
-      return next;
-    });
-    setFixed((prev) => {
-      const next = new Set<number>();
-      prev.forEach((n) => {
-        if (nextSel.has(n)) next.add(n);
+      const groups: Record<VolantePresetKey, number[]> = {
+        lastDraw: computeLastDrawNums(draws),
+        last5: computeLast5DrawsNums(draws),
+        frias15: compute15FriasNums(draws),
+        quentes15: compute15QuentesExcludingLastNums(draws),
+      };
+
+      const groupNums = groups[key];
+      if (groupNums.length === 0) return;
+
+      const lastDraw = draws[0];
+      const last5 = draws.slice(0, 5);
+      const newestConc = last5[0]?.concurso;
+      const oldestConc = last5[last5.length - 1]?.concurso;
+      const rangeLabel =
+        newestConc && oldestConc && newestConc !== oldestConc
+          ? `${oldestConc}–${newestConc}`
+          : newestConc
+            ? `${newestConc}`
+            : `${last5.length} conc.`;
+
+      const labelMap: Record<VolantePresetKey, string> = {
+        lastDraw: lastDraw?.concurso
+          ? `Último concurso (${lastDraw.concurso})`
+          : 'Último concurso',
+        last5: `Últimos ${last5.length} concursos (${rangeLabel})`,
+        frias15: '15 Frias',
+        quentes15: `15 Quentes (Sem Conc. ${lastDraw?.concurso ?? 'Último'})`,
+      };
+      const label = labelMap[key];
+
+      const currentSelected = selectedRef.current;
+      const isActive = groupNums.every((n) => currentSelected.has(n));
+
+      if (isActive) {
+        // Protect numbers belonging to other simultaneously active presets
+        // (skip lastDraw protection when turning off last5 unless lastDraw was explicitly toggled on)
+        const protectedNums = new Set<number>();
+        const protectableKeys: VolantePresetKey[] = ['lastDraw', 'frias15', 'quentes15'];
+        for (const otherKey of protectableKeys) {
+          if (otherKey === key) continue;
+          if (
+            key === 'last5' &&
+            otherKey === 'lastDraw' &&
+            !toggledPresetsRef.current.has('lastDraw')
+          ) {
+            continue;
+          }
+          const otherNums = groups[otherKey];
+          if (otherNums.length > 0 && otherNums.every((n) => currentSelected.has(n))) {
+            for (const n of otherNums) protectedNums.add(n);
+          }
+        }
+
+        const nextToggled = new Set(toggledPresetsRef.current);
+        nextToggled.delete(key);
+        toggledPresetsRef.current = nextToggled;
+        setToggledPresets(nextToggled);
+        const nextSel = new Set(currentSelected);
+        let removedCount = 0;
+        for (const n of groupNums) {
+          if (!protectedNums.has(n) && nextSel.delete(n)) {
+            removedCount++;
+          }
+        }
+
+        setSelected(nextSel);
+        setFixed((prev) => {
+          if (prev.size === 0) return prev;
+          const next = new Set<number>();
+          prev.forEach((n) => {
+            if (nextSel.has(n)) next.add(n);
+          });
+          return next;
+        });
+
+        if (
+          autoTargetFromPresetRef.current !== null &&
+          volanteTargetRef.current === autoTargetFromPresetRef.current &&
+          nextSel.size <= BET_SIZE
+        ) {
+          autoTargetFromPresetRef.current = null;
+          setVolanteTarget(BET_SIZE);
+        }
+
+        setVolanteSourceMeta(
+          nextSel.size > 0 ? buildCombinedPresetMeta(nextSel, groups, draws) : null
+        );
+        notify(
+          `${label}: ${removedCount} dezena${removedCount === 1 ? '' : 's'} desmarcada${removedCount === 1 ? '' : 's'} (${nextSel.size} na grade).`,
+          'info'
+        );
+        return;
+      }
+
+      const nextToggled = new Set(toggledPresetsRef.current);
+      nextToggled.add(key);
+      toggledPresetsRef.current = nextToggled;
+      setToggledPresets(nextToggled);
+      const nextSel = new Set(currentSelected);
+      let addedCount = 0;
+      for (const n of groupNums) {
+        if (!nextSel.has(n)) addedCount++;
+        nextSel.add(n);
+      }
+
+      setExcluded((prev) => {
+        let hasOverlap = false;
+        for (const n of groupNums) {
+          if (prev.has(n)) {
+            hasOverlap = true;
+            break;
+          }
+        }
+        if (!hasOverlap) return prev;
+        const next = new Set(prev);
+        for (const n of groupNums) next.delete(n);
+        return next;
       });
-      return next;
-    });
-    setSelected(nextSel);
-    setVolanteTarget(nextSel.size);
 
-    const newestConc = last5[0]?.concurso;
-    const oldestConc = last5[last5.length - 1]?.concurso;
-    const rangeLabel =
-      newestConc && oldestConc && newestConc !== oldestConc
-        ? `${oldestConc}–${newestConc}`
-        : newestConc
-          ? `${newestConc}`
-          : `${last5.length} conc.`;
+      setSelected(nextSel);
+      if (nextSel.size > volanteTargetRef.current) {
+        const nextTarget = nextSel.size <= BET_SIZE ? BET_SIZE : nextSel.size;
+        autoTargetFromPresetRef.current = nextTarget > BET_SIZE ? nextTarget : null;
+        setVolanteTarget(nextTarget);
+      }
 
-    setVolanteSourceMeta({
-      titulo: `Últimos ${last5.length} concursos (${rangeLabel})`,
-      origemLabel: 'Volante',
-      saveOrigin: 'manual',
-      nota: `${nextSel.size} dezenas sorteadas nos concursos ${last5
-        .map((d) => d.concurso)
-        .join(', ')}`,
-    });
+      setVolanteSourceMeta(buildCombinedPresetMeta(nextSel, groups, draws));
+      notify(
+        `${label}: +${addedCount} dezena${addedCount === 1 ? '' : 's'} marcada${addedCount === 1 ? '' : 's'} na grade (${nextSel.size} no volante).`,
+        'success'
+      );
+    },
+    [buildCombinedPresetMeta, loadMergedOfficialDraws, notify]
+  );
 
-    notify(
-      `${nextSel.size} dezenas selecionadas dos últimos ${last5.length} concursos (${rangeLabel}).`,
-      'success'
-    );
-  }, [loadMergedOfficialDraws, notify]);
+  const handleToggleLastDraw = useCallback(
+    () => togglePresetGroupOnVolante('lastDraw'),
+    [togglePresetGroupOnVolante]
+  );
+
+  const handleSelectLast5Draws = useCallback(
+    () => togglePresetGroupOnVolante('last5'),
+    [togglePresetGroupOnVolante]
+  );
 
   const handleGenerateLast5Balanced50 = useCallback(async () => {
     const draws = await loadMergedOfficialDraws();
@@ -1765,6 +2096,8 @@ export default function App() {
       else actualOutside++;
     });
 
+    setToggledPresets(new Set());
+    autoTargetFromPresetRef.current = null;
     setVolanteTarget(BET_SIZE);
     setSelected(bestSet);
 
@@ -1790,24 +2123,78 @@ export default function App() {
     );
   }, [excluded, fixed, loadMergedOfficialDraws, notify]);
 
-  const handleCompleteRemaining = useCallback(() => {
-    if (selected.size >= volanteTarget) return;
-    const res = completarRestante(selected, excluded, volanteTarget);
-    setSelected(new Set(res.nums));
-    if (res.shortBy > 0) {
+  const handleSelect15Frias = useCallback(
+    () => togglePresetGroupOnVolante('frias15'),
+    [togglePresetGroupOnVolante]
+  );
+
+  const handleSelect15QuentesExcludingLast = useCallback(
+    () => togglePresetGroupOnVolante('quentes15'),
+    [togglePresetGroupOnVolante]
+  );
+
+  const handleApplyPastedGame = useCallback(
+    (numbers: number[], options?: { append?: boolean }) => {
+      if (numbers.length === 0) {
+        notify('Nenhuma dezena válida (00 a 99) encontrada no texto colado.', 'warning');
+        return;
+      }
+
+      const append = Boolean(options?.append);
+      const nextSel = append
+        ? new Set([...selected, ...numbers])
+        : new Set(numbers);
+
+      // Desbloqueia qualquer dezena que estivesse marcada como excluída
+      setExcluded((prev) => {
+        const next = new Set(prev);
+        nextSel.forEach((n) => next.delete(n));
+        return next;
+      });
+
+      // Mantém fixas apenas se pertencerem ao novo conjunto
+      setFixed((prev) => {
+        const next = new Set<number>();
+        prev.forEach((n) => {
+          if (nextSel.has(n)) next.add(n);
+        });
+        return next;
+      });
+
+      if (!append) {
+        setToggledPresets(new Set());
+        autoTargetFromPresetRef.current = null;
+      }
+      setSelected(nextSel);
+      const newTarget = Math.max(1, Math.min(TOTAL_NUMBERS, nextSel.size));
+      setVolanteTarget(newTarget);
+
+      const title =
+        nextSel.size === BET_SIZE
+          ? 'Jogo Colado (50 dezenas)'
+          : `Jogo Colado (${nextSel.size} dezenas)`;
+
+      setVolanteSourceMeta({
+        titulo: title,
+        origemLabel: 'Volante',
+        saveOrigin: 'manual',
+        nota: `${nextSel.size} dezenas coladas manualmente no volante`,
+      });
+
       notify(
-        `Completado com ${res.nums.length} dezenas (faltaram ${res.shortBy} por causa das excluídas).`,
-        'warning'
+        `${nextSel.size} ${nextSel.size === 1 ? 'dezena carregada' : 'dezenas carregadas'} e marcadas no volante com sucesso!`,
+        'success'
       );
-    } else {
-      notify(`Volante completado até ${res.nums.length} dezenas.`, 'info');
-    }
-  }, [selected, excluded, volanteTarget, notify]);
+    },
+    [selected, notify]
+  );
 
   const handleInvertSelection = useCallback(() => {
     if (selected.size === 0 || selected.size >= TOTAL_NUMBERS) return;
     const comp = getEspelho(selected);
     const hadLocks = fixed.size > 0 || excluded.size > 0;
+    setToggledPresets(new Set());
+    autoTargetFromPresetRef.current = null;
     setSelected(new Set(comp));
     setVolanteTarget(comp.length);
     setVolanteSourceMeta((prev) => {
@@ -1840,6 +2227,8 @@ export default function App() {
   }, [selected, fixed, excluded, notify]);
 
   const handleClearVolante = useCallback(() => {
+    setToggledPresets(new Set());
+    autoTargetFromPresetRef.current = null;
     setVolanteSourceMeta(null);
     if (fixed.size > 0) {
       setSelected(new Set(fixed));
@@ -2392,12 +2781,17 @@ export default function App() {
   const handleImportTextGames = useCallback(
     (games: ParsedTextGame[]) => {
       handleSaveManyGames(
-        games.map((g) => ({
-          titulo: g.titulo,
-          nums: g.nums,
-          origem: g.origem,
-          nota: 'Importado de texto',
-        }))
+        games.map((g) => {
+          const isAlternativa = g.nums.length > BET_SIZE;
+          return {
+            titulo: g.titulo,
+            nums: g.nums,
+            origem: g.origem,
+            nota: isAlternativa
+              ? `Alternativa (${g.nums.length} dezenas/jogo · Importado de texto)`
+              : 'Importado de texto',
+          };
+        })
       );
     },
     [handleSaveManyGames]
@@ -2611,6 +3005,39 @@ export default function App() {
     [cloudUid, notify]
   );
 
+  const handleSaveLoto85Analysis = useCallback(
+    (item: Omit<Loto85SavedAnalysis, 'id' | 'createdAt'>) => {
+      const next: Loto85SavedAnalysis = {
+        ...item,
+        id: `l85-${createId()}`,
+        createdAt: new Date().toISOString(),
+      };
+      removePendingDeleteLoto85Ids([next.id]);
+      setLoto85Analyses((prev) => [next, ...prev]);
+      if (cloudUid && isOnlineRef.current) {
+        void cloudSaveLoto85Analysis(cloudUid, next).catch(() => {
+          notify('Análise salva localmente; erro ao enviar para a nuvem.', 'warning');
+        });
+      }
+      notify(`Análise "${next.titulo}" salva em Loto 85.`, 'success');
+    },
+    [cloudUid, notify]
+  );
+
+  const handleDeleteLoto85Analysis = useCallback(
+    (id: string) => {
+      addPendingDeleteLoto85Ids([id]);
+      setLoto85Analyses((prev) => prev.filter((a) => a.id !== id));
+      if (cloudUid && isOnlineRef.current) {
+        void cloudDeleteLoto85Analysis(cloudUid, id).catch(() => {
+          notify('Análise removida localmente; sincronizando exclusão na nuvem.', 'warning');
+        });
+      }
+      notify('Análise Loto 85 excluída.', 'info');
+    },
+    [cloudUid, notify]
+  );
+
   const lotomaniaNavItems: {
     id: TabId;
     label: string;
@@ -2620,7 +3047,9 @@ export default function App() {
     { id: 'volante', label: 'Volante', mobileLabel: 'Volante', icon: Grid2x2 },
     { id: 'fechamento', label: 'Fechamento', mobileLabel: 'Fechar', icon: Layers },
     { id: 'analisador', label: 'Analisador', mobileLabel: 'Analisar', icon: BarChart3 },
+    { id: 'imagem', label: 'Imagem', mobileLabel: 'Imagem', icon: ImageIcon },
     { id: 'alternativa', label: 'Alternativa', mobileLabel: 'Altern.', icon: Sparkles },
+    { id: 'loto85', label: 'Loto 85', mobileLabel: 'Loto 85', icon: Target },
     { id: 'pontos19', label: '19 pontos', mobileLabel: '19 pts', icon: Trophy },
     { id: 'zeropontos', label: '0 Pontos', mobileLabel: '0 Pts', icon: ShieldAlert },
     { id: 'conferidor', label: 'Conferidor', mobileLabel: 'Conferir', icon: CheckSquare },
@@ -3053,8 +3482,18 @@ export default function App() {
                 isRefreshingLatestDraw={isRefreshingLatestDraw}
                 onRefreshLatestDraw={() => void handleRefreshLatestDraw(true)}
                 isLoadingLast5Draws={isLoadingLast5Draws}
+                onToggleLastDraw={() => void handleToggleLastDraw()}
+                isLastDrawSelected={isLastDrawSelected}
                 onSelectLast5Draws={() => void handleSelectLast5Draws()}
+                isLast5DrawsSelected={isLast5DrawsSelected}
                 onGenerateLast5Balanced50={() => void handleGenerateLast5Balanced50()}
+                onSelect15Frias={() => void handleSelect15Frias()}
+                is15FriasSelected={is15FriasSelected}
+                onSelect15QuentesExcludingLast={() => void handleSelect15QuentesExcludingLast()}
+                is15QuentesSelected={is15QuentesSelected}
+                presetGroupNums={presetNumberGroups}
+                activePresetKeys={toggledPresets}
+                onApplyPastedGame={handleApplyPastedGame}
                 generatorFilters={generatorFilters}
                 onChangeGeneratorFilters={setGeneratorFilters}
                 onChangeTargetCount={handleChangeVolanteTarget}
@@ -3128,6 +3567,21 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'imagem' && (
+              <ImagemTab
+                latestDraw={latestDraw}
+                localDrawHistory={drawHistory}
+                savedGames={savedGames}
+                volanteSelected={selected}
+                onLoadInVolante={handleLoadInVolante}
+                onSaveGame={handleSaveGame}
+                onSavePair={handleSavePair}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onGoToTab={setActiveTab}
+              />
+            )}
+
             {activeTab === 'alternativa' && (
               <AlternativaTab
                 volanteSelected={selected}
@@ -3149,6 +3603,19 @@ export default function App() {
                 onOpenTicketGuide={handleOpenTicketGuide}
                 incomingPool={alternativaIncomingPool}
                 onConsumeIncomingPool={() => setAlternativaIncomingPool(null)}
+              />
+            )}
+
+            {activeTab === 'loto85' && (
+              <Loto85Tab
+                latestDraw={latestDraw}
+                localDrawHistory={drawHistory}
+                savedAnalyses={loto85Analyses}
+                onSaveAnalysis={handleSaveLoto85Analysis}
+                onDeleteAnalysis={handleDeleteLoto85Analysis}
+                onCopyText={handleCopyText}
+                onNotify={notify}
+                onSendPoolToAlternativa={handleSendPoolToAlternativa}
               />
             )}
 

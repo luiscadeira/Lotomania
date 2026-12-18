@@ -661,7 +661,7 @@ export function ConferidorTab({
             type="button"
             disabled={isFetching || !isOnline}
             onClick={() => fetchOfficialDraw()}
-            className="inline-flex items-center justify-center sm:justify-start gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#141923] hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center sm:justify-start gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white dark:text-[#141923] bg-[#141923] dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {isFetching ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -686,7 +686,7 @@ export function ConferidorTab({
               onChange={(e) => setConcursoQuery(e.target.value.replace(/\D/g, ''))}
               placeholder="Nº concurso"
               aria-label="Número do concurso para buscar"
-              className="flex-1 sm:w-28 px-2.5 py-2 text-xs sm:text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="flex-1 sm:w-28 px-2.5 py-2 text-xs sm:text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
             />
             <button
               type="submit"
@@ -725,7 +725,7 @@ export function ConferidorTab({
             value={drawInput}
             onChange={(e) => onChangeDrawInput(e.target.value)}
             placeholder="Ex: 02 05 11 14 19 22 27 31 35 40 44 51 56 60 63 71 78 84 90 98"
-            className="w-full px-3 py-2.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] focus:ring-1 focus:ring-[#EA6A00] resize-y"
+            className="w-full px-3 py-2.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:ring-1 focus:ring-[#EA6A00] resize-y"
           />
           {parsedDraw.length > DRAW_SIZE && (
             <p className="mt-1 text-xs font-medium text-red-700 dark:text-rose-300">
@@ -806,7 +806,7 @@ export function ConferidorTab({
                 value={manualConcurso}
                 onChange={(e) => setManualConcurso(e.target.value)}
                 placeholder="Ex: 2710"
-                className="w-36 px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                className="w-36 px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-md focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
               />
             </div>
             <div>
@@ -822,7 +822,7 @@ export function ConferidorTab({
                 value={manualDate}
                 onChange={(e) => setManualDate(e.target.value)}
                 placeholder="Ex: 06/12/2026"
-                className="w-36 px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-md focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                className="w-36 px-2.5 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-md focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
               />
             </div>
             <button

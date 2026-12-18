@@ -104,7 +104,7 @@ export function PWAInstallButton({ onInstalled }: PWAInstallButtonProps) {
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-4 w-full rounded-lg bg-[#141923] py-2 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"
+              className="mt-4 w-full rounded-lg bg-[#141923] dark:bg-slate-100 py-2 text-sm font-semibold text-white dark:text-[#141923] hover:bg-slate-800 dark:hover:bg-white transition-colors"
             >
               Entendi
             </button>

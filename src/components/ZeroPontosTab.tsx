@@ -938,7 +938,7 @@ export function ZeroPontosTab({
     }
     if (inUserBase) {
       return {
-        bg: 'bg-[#141923] text-white border-[#0F172A] font-bold',
+        bg: 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] border-[#0F172A] dark:border-slate-200 font-bold',
         sub,
       };
     }
@@ -1237,7 +1237,7 @@ export function ZeroPontosTab({
                       onClick={() => setGridView('frias')}
                       className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         gridView === 'frias'
-                          ? 'bg-[#141923] text-white shadow-2xs'
+                          ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] shadow-2xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                       }`}
                     >
@@ -1401,7 +1401,7 @@ export function ZeroPontosTab({
                       onClick={() => toggleNumber(n)}
                       aria-pressed={selectedNums.has(n)}
                       className={`rounded-[4px] border py-1 sm:py-1.5 min-h-[34px] sm:min-h-[44px] flex flex-col items-center justify-center font-mono tabular-nums leading-none transition-colors select-none ${bg} ${divR} ${divB} ${
-                        isInspected ? 'ring-2 ring-[#141923] z-10' : ''
+                        isInspected ? 'ring-2 ring-[#141923] dark:ring-slate-100 z-10' : ''
                       }`}
                     >
                       <span className="text-[11px] sm:text-[13px] font-bold">{formatNum(n)}</span>
@@ -1427,7 +1427,7 @@ export function ZeroPontosTab({
                 )}
                 {selectedNums.size > 0 && !plottedNums && (
                   <span className="inline-flex items-center gap-1 text-[#141923] dark:text-slate-100 font-medium">
-                    <span className="h-2.5 w-2.5 rounded-[2px] bg-[#141923]" />
+                    <span className="h-2.5 w-2.5 rounded-[2px] bg-[#141923] dark:bg-slate-100" />
                     Fixadas ({selectedNums.size})
                   </span>
                 )}
@@ -2008,7 +2008,7 @@ export function ZeroPontosTab({
                         value={statSearch}
                         onChange={(e) => setStatSearch(e.target.value)}
                         placeholder="Filtrar dezena (ex.: 07)"
-                        className="pl-8 pr-3 py-1.5 text-xs font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                        className="pl-8 pr-3 py-1.5 text-xs font-mono bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
                       />
                     </div>
                   </div>
@@ -2504,7 +2504,7 @@ export function ZeroPontosTab({
                           max={100}
                           value={customPortfolioInput}
                           onChange={(e) => setCustomPortfolioInput(e.target.value)}
-                          className="w-24 px-3 py-1.5 text-xs font-mono font-bold border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                          className="w-24 px-3 py-1.5 text-xs font-mono font-bold bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
                         />
                         <button
                           type="button"
@@ -2576,7 +2576,7 @@ export function ZeroPontosTab({
                     <select
                       value={wfTestDraws}
                       onChange={(e) => setWfTestDraws(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
                     >
                       <option value={20}>Últimos 20 concursos</option>
                       <option value={50}>Últimos 50 concursos</option>
@@ -2591,7 +2591,7 @@ export function ZeroPontosTab({
                     <select
                       value={wfTrainWindow}
                       onChange={(e) => setWfTrainWindow(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
                     >
                       <option value={30}>30 concursos anteriores</option>
                       <option value={50}>50 concursos anteriores</option>
@@ -2605,7 +2605,7 @@ export function ZeroPontosTab({
                     <select
                       value={wfGamesPerStep}
                       onChange={(e) => setWfGamesPerStep(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg font-mono"
                     >
                       <option value={1}>1 jogo / concurso</option>
                       <option value={2}>2 jogos / concurso</option>
@@ -3036,7 +3036,7 @@ export function ZeroPontosTab({
                             }}
                             className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                               isPlotted
-                                ? 'bg-[#141923] text-white'
+                                ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             }`}
                           >

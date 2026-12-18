@@ -1236,7 +1236,7 @@ export function AlternativaTab({
                       onClick={() => handleToggleCellInGrade(n)}
                       aria-label={`Dezena ${formatNum(n)}, saiu ${analysis.numberStats[n].freq} vezes, atraso ${analysis.numberStats[n].atraso}`}
                       className={`rounded-[4px] border py-1 sm:py-1.5 min-h-[34px] sm:min-h-[44px] flex flex-col items-center justify-center font-mono tabular-nums leading-none transition-colors select-none ${bg} ${divR} ${divB} ${
-                        isInspected ? 'ring-2 ring-[#141923] z-10' : ''
+                        isInspected ? 'ring-2 ring-[#141923] dark:ring-slate-100 z-10' : ''
                       }`}
                     >
                       <span className="text-[11px] sm:text-[13px] font-bold">
@@ -1410,7 +1410,7 @@ export function AlternativaTab({
                     if (displayedGradeNums.length > 0) e.currentTarget.select();
                   }}
                   aria-label="Dezenas da grade na página Alternativa"
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] resize-none"
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] resize-none"
                 />
               </div>
 
@@ -1974,7 +1974,7 @@ export function AlternativaTab({
                           onClick={() => setGameCount(cnt)}
                           className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold tabular-nums border transition-colors ${
                             gameCount === cnt
-                              ? 'bg-[#141923] text-white border-[#141923]'
+                              ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] border-[#141923] dark:border-slate-100'
                               : 'bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
                           }`}
                         >
@@ -2217,7 +2217,7 @@ export function AlternativaTab({
                     value={importText}
                     onChange={(e) => setImportText(e.target.value)}
                     placeholder="Ex: 00 01 02 03 ... (50 a 90 dezenas por linha)"
-                    className="w-full p-2.5 text-xs font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                    className="w-full p-2.5 text-xs font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -2666,7 +2666,7 @@ export function AlternativaTab({
                           }}
                           className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                             isPlotted
-                              ? 'bg-[#141923] text-white'
+                              ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                           }`}
                         >

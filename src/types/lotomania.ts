@@ -8,7 +8,9 @@ export type TabId =
   | 'volante'
   | 'fechamento'
   | 'analisador'
+  | 'imagem'
   | 'alternativa'
+  | 'loto85'
   | 'pontos19'
   | 'zeropontos'
   | 'conferidor'
@@ -241,5 +243,42 @@ export interface TicketFillItem {
   subtitulo?: string;
   nums: number[];
   isMirror?: boolean;
+}
+
+export type Loto85Criterion = 'recente' | 'atrasada' | 'ambos' | 'eliminada';
+
+export interface Loto85BacktestSummary {
+  testedCount: number;
+  hits20Count: number;
+  hits19Count: number;
+  hits18Count: number;
+  avgHitsIn85: number;
+  avgHitsIn15: number;
+  coverage20Pct: number;
+  coverage18PlusPct: number;
+  randomHits20Count: number;
+  randomAvgHits: number;
+  netProfitAlt: number;
+}
+
+export interface Loto85SavedAnalysis {
+  id: string;
+  titulo: string;
+  createdAt: string;
+  referenceConcurso: number | null;
+  referenceDate: string;
+  recentDrawsCount: number;
+  recentTargetCount: number;
+  overdueTargetCount: number;
+  selected85: number[];
+  eliminated15: number[];
+  recentOnlyNums: number[];
+  overdueOnlyNums: number[];
+  bothCriteriaNums: number[];
+  criteriaSummary: string;
+  avgDelaySelected: number;
+  avgDelayEliminated: number;
+  repeatsFromLastDraw: number;
+  backtestSummary?: Loto85BacktestSummary | null;
 }
 

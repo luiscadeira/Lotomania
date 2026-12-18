@@ -182,7 +182,7 @@ export function FillTicketModal({
                   onClick={() => setDisplayMode('numbers')}
                   className={`px-2 py-1 text-[11px] font-semibold rounded whitespace-nowrap ${
                     displayMode === 'numbers'
-                      ? 'bg-[#141923] text-white'
+                      ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                       : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
@@ -195,7 +195,7 @@ export function FillTicketModal({
                   onClick={() => setDisplayMode('grid')}
                   className={`px-2 py-1 text-[11px] font-semibold rounded whitespace-nowrap ${
                     displayMode === 'grid'
-                      ? 'bg-[#141923] text-white'
+                      ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923]'
                       : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
                   }`}
                 >
@@ -357,7 +357,7 @@ export function FillTicketModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#141923] hover:bg-slate-800 rounded-md whitespace-nowrap"
+                className="px-4 py-1.5 text-xs font-semibold text-white dark:text-[#141923] bg-[#141923] dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white rounded-md whitespace-nowrap"
               >
                 {allRowsDone ? 'Concluído' : 'Fechar'}
               </button>

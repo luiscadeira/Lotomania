@@ -71,10 +71,17 @@ export function getAlternativaPrizeProfile(
 export function isAlternativaSavedGame(game: {
   titulo: string;
   nota?: string;
+  nums?: number[];
 }): boolean {
-  return (
+  if (
     /\balternativa\b/i.test(game.titulo) ||
     /\balternativa\b/i.test(game.nota ?? '')
+  ) {
+    return true;
+  }
+  return (
+    /importado de texto/i.test(game.nota ?? '') &&
+    (game.nums?.length ?? 0) > 50
   );
 }
 

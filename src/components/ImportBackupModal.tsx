@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { FileJson, MessageSquareText, Upload, X } from 'lucide-react';
 import type { LotomaniaBackupPayload, ParsedTextGame } from '../utils/backup';
 import { parseBackupJSON, parseGamesFromText } from '../utils/backup';
-import { formatNum } from '../utils/lotomania';
+import { BET_SIZE, formatNum } from '../utils/lotomania';
 
 type ImportMode = 'texto' | 'backup';
 
@@ -145,7 +145,7 @@ export function ImportBackupModal({
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   placeholder={`Exemplo:\n*1. Jogo Principal*\n00 02 04 07 09 ... (50, 60, 70 ou até 100 dezenas)\n\n*2. Grupo 65 nº*\n01,03,05,06,08,...`}
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white focus:border-[#EA6A00] focus:outline-none resize-y"
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none resize-y"
                 />
               </div>
 
@@ -177,9 +177,16 @@ export function ImportBackupModal({
                             <span className="font-semibold text-[#141923] dark:text-slate-100 truncate">
                               {idx + 1}. {g.titulo}
                             </span>
-                            <span className="font-mono font-bold text-[#15803D] dark:text-emerald-400 whitespace-nowrap shrink-0 tabular-nums">
-                              {g.nums.length}{' '}
-                              {g.nums.length === 1 ? 'dezena' : 'dezenas'}
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                              {g.nums.length > BET_SIZE && (
+                                <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border bg-[#CCFBF1] dark:bg-teal-900/45 text-[#115E59] dark:text-teal-300 border-[#99F6E4] dark:border-teal-700/70">
+                                  Alternativa
+                                </span>
+                              )}
+                              <span className="font-mono font-bold text-[#15803D] dark:text-emerald-400 tabular-nums">
+                                {g.nums.length}{' '}
+                                {g.nums.length === 1 ? 'dezena' : 'dezenas'}
+                              </span>
                             </span>
                           </div>
                           <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 truncate tabular-nums">

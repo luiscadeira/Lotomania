@@ -916,7 +916,7 @@ export function CustomPoolAnalyzerSection({
                     active
                       ? meta.isCold
                         ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                        : 'bg-[#141923] text-white border-[#141923]'
+                        : 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] border-[#141923] dark:border-slate-100'
                       : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
@@ -1086,7 +1086,7 @@ export function CustomPoolAnalyzerSection({
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="Ou cole dezenas separadas por espaço/vírgula (ex.: 01 04 07 12...)"
-              className="flex-1 px-3 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#EA6A00]"
+              className="flex-1 px-3 py-1.5 text-xs font-mono bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:border-[#EA6A00]"
             />
             <button
               type="button"
@@ -1276,7 +1276,7 @@ export function CustomPoolAnalyzerSection({
               onClick={handleTogglePlot}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
                 isPlotted
-                  ? 'bg-[#141923] text-white hover:bg-slate-800'
+                  ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] hover:bg-slate-800 dark:hover:bg-white'
                   : 'bg-[#EA6A00] text-white hover:bg-[#C95800]'
               }`}
             >

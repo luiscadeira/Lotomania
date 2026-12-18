@@ -491,7 +491,7 @@ export function FechamentoTab({
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder={`Digite ou cole ${targetCount} números (ex: 00 02 05 08 11 14...)`}
-            className="w-full px-3 py-2.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] focus:ring-1 focus:ring-[#EA6A00] resize-y"
+            className="w-full px-3 py-2.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:ring-1 focus:ring-[#EA6A00] resize-y"
           />
           {parsedNums.length > targetCount && (
             <p className="mt-1 text-xs font-medium text-red-700 dark:text-rose-300">
@@ -560,7 +560,7 @@ export function FechamentoTab({
                 value={priceDraft}
                 onChange={(e) => handlePriceChange(e.target.value)}
                 onBlur={() => setPriceDraft(betPrice.toFixed(2).replace('.', ','))}
-                className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
               />
             </div>
 
@@ -580,7 +580,7 @@ export function FechamentoTab({
                 onChange={(e) =>
                   setCotas(Math.max(1, Math.min(200, Number.parseInt(e.target.value, 10) || 1)))
                 }
-                className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
               />
             </div>
 
@@ -597,7 +597,7 @@ export function FechamentoTab({
                 value={concursoNota}
                 onChange={(e) => setConcursoNota(e.target.value)}
                 placeholder="Ex: Conc. 2710 — Sexta"
-                className="w-full px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+                className="w-full px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
               />
             </div>
 

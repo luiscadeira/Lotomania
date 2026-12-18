@@ -16,6 +16,8 @@ import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   BolaoRecord,
   DrawRecord,
+  Loto85BacktestSummary,
+  Loto85SavedAnalysis,
   LotteryModality,
   SavedGame,
   SavedGameOrigin,
@@ -67,6 +69,7 @@ const STORAGE_PENDING_DELETE_GAMES_KEY = 'lotomania_pending_delete_games_v1';
 const STORAGE_PENDING_CLEAR_GAMES_BEFORE_KEY = 'lotomania_pending_clear_games_before_v1';
 const STORAGE_UNSYNCED_LOCAL_GAMES_KEY = 'lotomania_unsynced_local_games_v1';
 const STORAGE_KNOWN_CLOUD_GAMES_PREFIX = 'lotomania_known_cloud_games_v1_';
+const STORAGE_PENDING_DELETE_LOTO85_KEY = 'lotomania_pending_delete_loto85_v1';
 
 function readIdSetFromStorage(key: string): Set<string> {
   try {
@@ -203,6 +206,33 @@ export function removeKnownCloudGameIds(uid: string, ids: string[]): void {
     existing.delete(sanitizeFirestoreId(id, 'game'));
   }
   writeIdSetToStorage(`${STORAGE_KNOWN_CLOUD_GAMES_PREFIX}${uid}`, existing, 2000);
+}
+
+export function readPendingDeleteLoto85Ids(): Set<string> {
+  return readIdSetFromStorage(STORAGE_PENDING_DELETE_LOTO85_KEY);
+}
+
+export function addPendingDeleteLoto85Ids(ids: string[]): Set<string> {
+  const next = readPendingDeleteLoto85Ids();
+  for (const id of ids) {
+    if (!id) continue;
+    next.add(id);
+    next.add(sanitizeFirestoreId(id, 'l85'));
+  }
+  writeIdSetToStorage(STORAGE_PENDING_DELETE_LOTO85_KEY, next, 1000);
+  return next;
+}
+
+export function removePendingDeleteLoto85Ids(ids: string[]): Set<string> {
+  const next = readPendingDeleteLoto85Ids();
+  if (next.size === 0) return next;
+  for (const id of ids) {
+    if (!id) continue;
+    next.delete(id);
+    next.delete(sanitizeFirestoreId(id, 'l85'));
+  }
+  writeIdSetToStorage(STORAGE_PENDING_DELETE_LOTO85_KEY, next, 1000);
+  return next;
 }
 
 function sanitizeNums(raw: unknown, maxLen: number, minVal = 0, maxVal = 99): number[] {
@@ -515,6 +545,153 @@ function parseDrawDoc(raw: Record<string, unknown>, docId?: string): DrawRecord 
   };
 }
 
+function sanitizeBacktestSummary(
+  raw: Loto85BacktestSummary | null | undefined
+): Loto85BacktestSummary | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const testedCount = Math.max(1, Math.min(10000, Math.round(Number(raw.testedCount) || 0)));
+  if (!Number.isFinite(raw.testedCount) || raw.testedCount < 1) return null;
+  const clampNum = (v: unknown, min: number, max: number, fallback = 0) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? Math.max(min, Math.min(max, Math.round(v * 1000) / 1000))
+      : fallback;
+  return {
+    testedCount,
+    hits20Count: Math.max(0, Math.round(Number(raw.hits20Count) || 0)),
+    hits19Count: Math.max(0, Math.round(Number(raw.hits19Count) || 0)),
+    hits18Count: Math.max(0, Math.round(Number(raw.hits18Count) || 0)),
+    avgHitsIn85: clampNum(raw.avgHitsIn85, 0, 20),
+    avgHitsIn15: clampNum(raw.avgHitsIn15, 0, 20),
+    coverage20Pct: clampNum(raw.coverage20Pct, 0, 100),
+    coverage18PlusPct: clampNum(raw.coverage18PlusPct, 0, 100),
+    randomHits20Count: Math.max(0, Math.round(Number(raw.randomHits20Count) || 0)),
+    randomAvgHits: clampNum(raw.randomAvgHits, 0, 20),
+    netProfitAlt:
+      typeof raw.netProfitAlt === 'number' && Number.isFinite(raw.netProfitAlt)
+        ? Math.round(raw.netProfitAlt * 100) / 100
+        : 0,
+  };
+}
+
+function toLoto85AnalysisPayload(uid: string, item: Loto85SavedAnalysis) {
+  const id = sanitizeFirestoreId(item.id, 'l85');
+  const selected85 = sanitizeNums(item.selected85, 85, 0, 99);
+  const eliminated15 = sanitizeNums(item.eliminated15, 15, 0, 99);
+  const recentOnlyNums = sanitizeNums(item.recentOnlyNums, 85, 0, 99);
+  const overdueOnlyNums = sanitizeNums(item.overdueOnlyNums, 85, 0, 99);
+  const bothCriteriaNums = sanitizeNums(item.bothCriteriaNums, 85, 0, 99);
+
+  const recentDrawsCount = Math.max(1, Math.min(30, Math.round(Number(item.recentDrawsCount) || 5)));
+  const overdueTargetCount = Math.max(0, Math.min(85, Math.round(Number(item.overdueTargetCount) || 15)));
+  const recentTargetCount = 85 - overdueTargetCount;
+
+  const titulo = clampString(item.titulo, 120, 'Loto 85 Inteligente');
+  const createdAt = toValidIsoDate(item.createdAt);
+  const referenceDate =
+    typeof item.referenceDate === 'string' ? item.referenceDate.trim().slice(0, 40) : '';
+  const criteriaSummary = clampString(
+    item.criteriaSummary,
+    250,
+    `Últimos ${recentDrawsCount} conc. (${recentTargetCount}) + Atrasadas (${overdueTargetCount})`
+  );
+  const avgDelaySelected =
+    typeof item.avgDelaySelected === 'number' && Number.isFinite(item.avgDelaySelected)
+      ? Math.max(0, Math.min(10000, Math.round(item.avgDelaySelected * 100) / 100))
+      : 0;
+  const avgDelayEliminated =
+    typeof item.avgDelayEliminated === 'number' && Number.isFinite(item.avgDelayEliminated)
+      ? Math.max(0, Math.min(10000, Math.round(item.avgDelayEliminated * 100) / 100))
+      : 0;
+  const repeatsFromLastDraw = Math.max(
+    0,
+    Math.min(20, Math.round(Number(item.repeatsFromLastDraw) || 0))
+  );
+
+  const data: Record<string, unknown> = {
+    id,
+    userId: uid,
+    titulo,
+    createdAt,
+    referenceDate,
+    recentDrawsCount,
+    recentTargetCount,
+    overdueTargetCount,
+    selected85,
+    eliminated15,
+    recentOnlyNums,
+    overdueOnlyNums,
+    bothCriteriaNums,
+    criteriaSummary,
+    avgDelaySelected,
+    avgDelayEliminated,
+    repeatsFromLastDraw,
+  };
+
+  if (item.referenceConcurso === null) {
+    data.referenceConcurso = null;
+  } else if (
+    typeof item.referenceConcurso === 'number' &&
+    Number.isInteger(item.referenceConcurso) &&
+    item.referenceConcurso >= 1 &&
+    item.referenceConcurso <= 999999
+  ) {
+    data.referenceConcurso = item.referenceConcurso;
+  }
+
+  const bt = sanitizeBacktestSummary(item.backtestSummary);
+  if (bt) {
+    data.backtestSummary = bt;
+  }
+
+  return { id, data };
+}
+
+function parseLoto85AnalysisDoc(
+  raw: Record<string, unknown>,
+  docId?: string
+): Loto85SavedAnalysis | null {
+  const resolvedId = docId || (typeof raw.id === 'string' ? raw.id : '');
+  if (!resolvedId || typeof raw.titulo !== 'string') return null;
+  const selected85 = sanitizeNums(raw.selected85, 85, 0, 99);
+  const eliminated15 = sanitizeNums(raw.eliminated15, 15, 0, 99);
+  if (selected85.length !== 85 || eliminated15.length !== 15) return null;
+
+  const bt =
+    raw.backtestSummary && typeof raw.backtestSummary === 'object'
+      ? sanitizeBacktestSummary(raw.backtestSummary as Loto85BacktestSummary)
+      : null;
+
+  return {
+    id: resolvedId,
+    titulo: raw.titulo,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+    referenceConcurso:
+      typeof raw.referenceConcurso === 'number' && Number.isInteger(raw.referenceConcurso)
+        ? raw.referenceConcurso
+        : null,
+    referenceDate: typeof raw.referenceDate === 'string' ? raw.referenceDate : '',
+    recentDrawsCount:
+      typeof raw.recentDrawsCount === 'number' ? Math.round(raw.recentDrawsCount) : 5,
+    recentTargetCount:
+      typeof raw.recentTargetCount === 'number' ? Math.round(raw.recentTargetCount) : 70,
+    overdueTargetCount:
+      typeof raw.overdueTargetCount === 'number' ? Math.round(raw.overdueTargetCount) : 15,
+    selected85,
+    eliminated15,
+    recentOnlyNums: sanitizeNums(raw.recentOnlyNums, 85, 0, 99),
+    overdueOnlyNums: sanitizeNums(raw.overdueOnlyNums, 85, 0, 99),
+    bothCriteriaNums: sanitizeNums(raw.bothCriteriaNums, 85, 0, 99),
+    criteriaSummary:
+      typeof raw.criteriaSummary === 'string' ? raw.criteriaSummary : '',
+    avgDelaySelected: typeof raw.avgDelaySelected === 'number' ? raw.avgDelaySelected : 0,
+    avgDelayEliminated:
+      typeof raw.avgDelayEliminated === 'number' ? raw.avgDelayEliminated : 0,
+    repeatsFromLastDraw:
+      typeof raw.repeatsFromLastDraw === 'number' ? Math.round(raw.repeatsFromLastDraw) : 0,
+    backtestSummary: bt,
+  };
+}
+
 export function subscribeUserCloudData(
   uid: string,
   callbacks: {
@@ -526,6 +703,10 @@ export function subscribeUserCloudData(
     onDrawHistory: (draws: DrawRecord[]) => void;
     onLotofacilGames?: (games: LotofacilSavedGame[]) => void;
     onMegaSenaGames?: (official: MegaSenaSavedGame[], alternativa: MegaSenaAltSavedGame[]) => void;
+    onLoto85Analyses?: (
+      analyses: Loto85SavedAnalysis[],
+      meta: { fromCache: boolean; hasPendingWrites: boolean }
+    ) => void;
     onError: (err: unknown) => void;
   }
 ): Unsubscribe {
@@ -534,6 +715,7 @@ export function subscribeUserCloudData(
   const drawsPath = `users/${uid}/drawHistory`;
   const lotofacilPath = `users/${uid}/lotofacilGames`;
   const megaSenaPath = `users/${uid}/megaSenaGames`;
+  const loto85Path = `users/${uid}/loto85Analyses`;
 
   const unsubGames = onSnapshot(
     query(collection(db, gamesPath), where('userId', '==', uid), limit(500)),
@@ -673,12 +855,41 @@ export function subscribeUserCloudData(
       )
     : null;
 
+  const unsubLoto85 = callbacks.onLoto85Analyses
+    ? onSnapshot(
+        query(collection(db, loto85Path), where('userId', '==', uid), limit(150)),
+        (snap) => {
+          const items: Loto85SavedAnalysis[] = [];
+          snap.forEach((docSnap) => {
+            const parsed = parseLoto85AnalysisDoc(
+              docSnap.data() as Record<string, unknown>,
+              docSnap.id
+            );
+            if (parsed) items.push(parsed);
+          });
+          items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          callbacks.onLoto85Analyses?.(items, {
+            fromCache: snap.metadata.fromCache,
+            hasPendingWrites: snap.metadata.hasPendingWrites,
+          });
+        },
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.LIST, loto85Path);
+          } catch (wrapped) {
+            callbacks.onError(wrapped);
+          }
+        }
+      )
+    : null;
+
   return () => {
     unsubGames();
     unsubBoloes();
     unsubDraws();
     unsubLotofacil?.();
     unsubMegaSena?.();
+    unsubLoto85?.();
   };
 }
 
@@ -691,6 +902,7 @@ export async function mergeLocalDataToCloud(
     lotofacilGames?: LotofacilSavedGame[];
     megaSenaOfficialGames?: MegaSenaSavedGame[];
     megaSenaAltGames?: MegaSenaAltSavedGame[];
+    loto85Analyses?: Loto85SavedAnalysis[];
     pendingDeleteGameIds?: Set<string>;
     pendingClearGamesBefore?: string | null;
     knownCloudGameIds?: Set<string> | null;
@@ -706,6 +918,7 @@ export async function mergeLocalDataToCloud(
   const drawsPath = `users/${uid}/drawHistory`;
   const lotofacilPath = `users/${uid}/lotofacilGames`;
   const megaSenaPath = `users/${uid}/megaSenaGames`;
+  const loto85Path = `users/${uid}/loto85Analyses`;
 
   let uploadedGames = 0;
   let uploadedBoloes = 0;
@@ -713,7 +926,7 @@ export async function mergeLocalDataToCloud(
   const removedInCloudGameIds: string[] = [];
 
   try {
-    const [cloudGamesSnap, cloudBoloesSnap, cloudDrawsSnap, cloudLfSnap, cloudMsSnap] =
+    const [cloudGamesSnap, cloudBoloesSnap, cloudDrawsSnap, cloudLfSnap, cloudMsSnap, cloudL85Snap] =
       await Promise.all([
         getDocsFromServer(
           query(collection(db, gamesPath), where('userId', '==', uid), limit(500))
@@ -729,6 +942,9 @@ export async function mergeLocalDataToCloud(
         ),
         getDocsFromServer(
           query(collection(db, megaSenaPath), where('userId', '==', uid), limit(300))
+        ),
+        getDocsFromServer(
+          query(collection(db, loto85Path), where('userId', '==', uid), limit(150))
         ),
       ]);
 
@@ -895,6 +1111,21 @@ export async function mergeLocalDataToCloud(
         existingDrawKeys.add(key);
         pendingWrites.push({ path: drawsPath, id: payload.id, data: payload.data });
         uploadedDraws += 1;
+      }
+    }
+
+    const existingL85Ids = new Set<string>();
+    cloudL85Snap.forEach((d) => existingL85Ids.add(d.id));
+    const pendingDeleteL85 = readPendingDeleteLoto85Ids();
+
+    for (const a of extra?.loto85Analyses ?? []) {
+      const payload = toLoto85AnalysisPayload(uid, a);
+      if (pendingDeleteL85.has(a.id) || pendingDeleteL85.has(payload.id)) continue;
+      const sel = payload.data.selected85 as number[];
+      const elim = payload.data.eliminated15 as number[];
+      if (sel.length === 85 && elim.length === 15 && !existingL85Ids.has(payload.id)) {
+        existingL85Ids.add(payload.id);
+        pendingWrites.push({ path: loto85Path, id: payload.id, data: payload.data });
       }
     }
 
@@ -1293,3 +1524,59 @@ export async function cloudReplaceAllData(
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+
+/* ---------- LOTO 85 INTELIGENTE CLOUD SYNC ---------- */
+
+export async function cloudSaveLoto85Analysis(
+  uid: string,
+  analysis: Loto85SavedAnalysis
+): Promise<void> {
+  const payload = toLoto85AnalysisPayload(uid, analysis);
+  const sel = payload.data.selected85 as number[];
+  const elim = payload.data.eliminated15 as number[];
+  if (sel.length !== 85 || elim.length !== 15) return;
+  const path = `users/${uid}/loto85Analyses/${payload.id}`;
+  try {
+    await setDoc(doc(db, `users/${uid}/loto85Analyses`, payload.id), payload.data);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function cloudDeleteLoto85Analysis(uid: string, id: string): Promise<void> {
+  const safeId = sanitizeFirestoreId(id, 'l85');
+  const colPath = `users/${uid}/loto85Analyses`;
+  const path = `${colPath}/${safeId}`;
+  try {
+    await deleteDoc(doc(db, colPath, safeId));
+    if (id && id !== safeId && !id.includes('/')) {
+      await deleteDoc(doc(db, colPath, id)).catch(() => {});
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function flushPendingLoto85Deletes(uid: string): Promise<string[]> {
+  const pending = readPendingDeleteLoto85Ids();
+  if (pending.size === 0) return [];
+  const colPath = `users/${uid}/loto85Analyses`;
+  const ids = Array.from(pending);
+  try {
+    for (let i = 0; i < ids.length; i += 400) {
+      const chunk = ids.slice(i, i + 400);
+      const batch = writeBatch(db);
+      for (const id of chunk) {
+        if (!id.includes('/')) {
+          batch.delete(doc(db, colPath, sanitizeFirestoreId(id, 'l85')));
+        }
+      }
+      await batch.commit();
+    }
+    removePendingDeleteLoto85Ids(ids);
+    return ids;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, colPath);
+  }
+}
+

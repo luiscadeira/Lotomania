@@ -319,7 +319,7 @@ export function DrawRepeatsSection({
                 setConcAInput(e.target.value.replace(/\D/g, ''));
               }}
               placeholder="Ex: 3006"
-              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
             />
             <span className="text-xs text-slate-400 inline-flex items-center gap-1">
               <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -338,7 +338,7 @@ export function DrawRepeatsSection({
                 setConcBInput(e.target.value.replace(/\D/g, ''));
               }}
               placeholder="Ex: 3007"
-              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="w-20 px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums text-center text-[#141923] dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
             />
 
             <div className="inline-flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-[#131924]">

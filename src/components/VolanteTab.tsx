@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardPaste,
   Copy,
   Dices,
   Download,
@@ -53,11 +54,12 @@ import {
   getIdealStatRanges,
   getIndiceQuadranteGrade,
   getQuadrantsMetadata,
+  parseNumeros,
 } from '../utils/lotomania';
 import { GeneratorFiltersPanel } from './GeneratorFiltersPanel';
 import { NumberMatrix } from './NumberMatrix';
 
-const QUICK_TARGET_COUNTS = [50, 55, 60, 65, 70, 75, 80] as const;
+const QUICK_TARGET_COUNTS = [50, 55, 60, 65, 70, 75, 80, 85] as const;
 
 const ORIGIN_CATEGORY_LABELS: Record<SavedGameOrigin, string> = {
   principal: 'Principal',
@@ -77,8 +79,23 @@ interface VolanteTabProps {
   isRefreshingLatestDraw: boolean;
   onRefreshLatestDraw: () => void;
   isLoadingLast5Draws?: boolean;
+  onToggleLastDraw?: () => void;
+  isLastDrawSelected?: boolean;
   onSelectLast5Draws?: () => void;
+  isLast5DrawsSelected?: boolean;
   onGenerateLast5Balanced50?: () => void;
+  onSelect15Frias?: () => void;
+  is15FriasSelected?: boolean;
+  onSelect15QuentesExcludingLast?: () => void;
+  is15QuentesSelected?: boolean;
+  presetGroupNums?: {
+    lastDraw: number[];
+    last5: number[];
+    frias15: number[];
+    quentes15: number[];
+  };
+  activePresetKeys?: Set<'lastDraw' | 'last5' | 'frias15' | 'quentes15'>;
+  onApplyPastedGame?: (numbers: number[], options?: { append?: boolean }) => void;
   generatorFilters: GeneratorFilters;
   onChangeGeneratorFilters: (next: GeneratorFilters) => void;
   onChangeTargetCount: (next: number) => void;
@@ -128,8 +145,18 @@ export function VolanteTab({
   isRefreshingLatestDraw,
   onRefreshLatestDraw,
   isLoadingLast5Draws = false,
+  onToggleLastDraw,
+  isLastDrawSelected = false,
   onSelectLast5Draws,
+  isLast5DrawsSelected = false,
   onGenerateLast5Balanced50,
+  onSelect15Frias,
+  is15FriasSelected = false,
+  onSelect15QuentesExcludingLast,
+  is15QuentesSelected = false,
+  presetGroupNums,
+  activePresetKeys,
+  onApplyPastedGame,
   generatorFilters,
   onChangeGeneratorFilters,
   onChangeTargetCount,
@@ -166,6 +193,67 @@ export function VolanteTab({
   const [showComplementMatrix, setShowComplementMatrix] = useState(false);
   const [targetInput, setTargetInput] = useState(String(targetCount));
   const [saveTitle, setSaveTitle] = useState(() => sourceMeta?.titulo ?? '');
+
+  // Modal para colar jogos / dezenas
+  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteAppend, setPasteAppend] = useState(false);
+
+  const parsedPastedNums = useMemo(() => {
+    return parseNumeros(pasteText);
+  }, [pasteText]);
+
+  const rawMatchesCount = useMemo(() => {
+    const matches = pasteText.match(/\d+/g);
+    if (!matches) return 0;
+    return matches.filter(
+      (m) =>
+        !(m.length > 2 && Number.parseInt(m, 10) > 99) &&
+        Number.parseInt(m, 10) >= 0 &&
+        Number.parseInt(m, 10) <= 99
+    ).length;
+  }, [pasteText]);
+
+  const duplicatePastedCount = Math.max(0, rawMatchesCount - parsedPastedNums.length);
+
+  const handlePasteFromClipboard = async () => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          setPasteText(text);
+          onNotify?.('Texto colado da área de transferência.', 'info');
+          return;
+        }
+      }
+      onNotify?.(
+        'A área de transferência está vazia ou o acesso não foi permitido.',
+        'warning'
+      );
+    } catch {
+      onNotify?.(
+        'Não foi possível ler a área de transferência diretamente. Use Ctrl+V dentro da caixa de texto.',
+        'info'
+      );
+    }
+  };
+
+  const handleApplyPaste = () => {
+    if (parsedPastedNums.length === 0) {
+      onNotify?.('Informe ao menos 1 dezena válida de 00 a 99.', 'warning');
+      return;
+    }
+    if (onApplyPastedGame) {
+      onApplyPastedGame(parsedPastedNums, { append: pasteAppend });
+    } else {
+      const next = pasteAppend
+        ? new Set([...selected, ...parsedPastedNums])
+        : new Set(parsedPastedNums);
+      onChangeTargetCount(Math.max(1, Math.min(TOTAL_NUMBERS, next.size)));
+    }
+    setIsPasteModalOpen(false);
+    setPasteText('');
+  };
 
   useEffect(() => {
     setTargetInput(String(targetCount));
@@ -224,6 +312,69 @@ export function VolanteTab({
     () => Array.from(selected).sort((a, b) => a - b),
     [selected]
   );
+
+  const showLastDrawColor =
+    Boolean(activePresetKeys?.has('lastDraw')) ||
+    (isLastDrawSelected && !isLast5DrawsSelected);
+  const showLast5Color =
+    Boolean(activePresetKeys?.has('last5')) || isLast5DrawsSelected;
+  const showFrias15Color =
+    Boolean(activePresetKeys?.has('frias15')) || is15FriasSelected;
+  const showQuentes15Color =
+    Boolean(activePresetKeys?.has('quentes15')) || is15QuentesSelected;
+
+  const presetColorSets = useMemo(() => {
+    const lastDraw =
+      showLastDrawColor && presetGroupNums?.lastDraw.length
+        ? new Set(presetGroupNums.lastDraw)
+        : null;
+    const last5 =
+      showLast5Color && presetGroupNums?.last5.length
+        ? new Set(presetGroupNums.last5)
+        : null;
+    const frias15 =
+      showFrias15Color && presetGroupNums?.frias15.length
+        ? new Set(presetGroupNums.frias15)
+        : null;
+    const quentes15 =
+      showQuentes15Color && presetGroupNums?.quentes15.length
+        ? new Set(presetGroupNums.quentes15)
+        : null;
+    return { lastDraw, last5, frias15, quentes15 };
+  }, [
+    showLastDrawColor,
+    showLast5Color,
+    showFrias15Color,
+    showQuentes15Color,
+    presetGroupNums,
+  ]);
+
+  const selectionColorCounts = useMemo(() => {
+    let lastDraw = 0;
+    let last5 = 0;
+    let frias15 = 0;
+    let quentes15 = 0;
+    let manual = 0;
+
+    selected.forEach((n) => {
+      if (fixed.has(n)) return;
+      if (presetColorSets.lastDraw?.has(n)) lastDraw++;
+      else if (presetColorSets.frias15?.has(n)) frias15++;
+      else if (presetColorSets.quentes15?.has(n)) quentes15++;
+      else if (presetColorSets.last5?.has(n)) last5++;
+      else manual++;
+    });
+
+    return {
+      lastDraw,
+      last5,
+      frias15,
+      quentes15,
+      manual,
+      hasPresetColors: lastDraw > 0 || last5 > 0 || frias15 > 0 || quentes15 > 0,
+    };
+  }, [selected, fixed, presetColorSets]);
+
   const complemento = useMemo(() => getEspelho(selected), [selected]);
 
   const principal = useMemo(
@@ -447,7 +598,7 @@ export function VolanteTab({
                     }
                     className={`px-2 py-1 rounded-md border font-mono tabular-nums text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#141923] border-[#141923] text-white'
+                        ? 'bg-[#141923] dark:bg-slate-100 border-[#141923] dark:border-slate-100 text-white dark:text-[#141923]'
                         : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:text-[#141923] dark:hover:text-white'
                     }`}
                   >
@@ -658,12 +809,41 @@ export function VolanteTab({
                   let cellClasses =
                     'bg-white dark:bg-[#131924] text-[#1F2937] dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-[#EA6A00] hover:text-[#B04A00]';
 
+                  const inLastDrawGroup =
+                    isSelected && (presetColorSets.lastDraw?.has(n) ?? false);
+                  const inFrias15Group =
+                    isSelected && (presetColorSets.frias15?.has(n) ?? false);
+                  const inQuentes15Group =
+                    isSelected && (presetColorSets.quentes15?.has(n) ?? false);
+                  const inLast5Group =
+                    isSelected && (presetColorSets.last5?.has(n) ?? false);
+
+                  const activeGroupNames: string[] = [];
+                  if (inLastDrawGroup) activeGroupNames.push('Último concurso');
+                  if (inFrias15Group) activeGroupNames.push('15 Frias');
+                  if (inQuentes15Group) activeGroupNames.push('15 Quentes');
+                  if (inLast5Group && !inLastDrawGroup) {
+                    activeGroupNames.push('Últimos 5 concursos');
+                  }
+
                   if (isExcluded) {
                     cellClasses =
                       'bg-slate-200 dark:bg-slate-700 text-slate-400 border-slate-300 dark:border-slate-700 line-through decoration-[#991B1B]/80 decoration-2 hover:border-[#991B1B]';
                   } else if (isFixed) {
                     cellClasses =
                       'bg-[#9A3412] text-white border-[#7C2D12] ring-1 ring-inset ring-amber-200/80 hover:bg-[#7C2D12]';
+                  } else if (inLastDrawGroup) {
+                    cellClasses =
+                      'bg-emerald-600 text-white border-emerald-700 shadow-2xs hover:bg-emerald-700';
+                  } else if (inFrias15Group) {
+                    cellClasses =
+                      'bg-sky-600 text-white border-sky-700 shadow-2xs hover:bg-sky-700';
+                  } else if (inQuentes15Group) {
+                    cellClasses =
+                      'bg-rose-600 text-white border-rose-700 shadow-2xs hover:bg-rose-700';
+                  } else if (inLast5Group) {
+                    cellClasses =
+                      'bg-violet-600 text-white border-violet-700 shadow-2xs hover:bg-violet-700';
                   } else if (isSelected) {
                     cellClasses =
                       'bg-[#EA6A00] text-white border-[#C95800] shadow-2xs hover:bg-[#C95800]';
@@ -691,15 +871,22 @@ export function VolanteTab({
                     ? ', excluída'
                     : isFixed
                       ? ', fixa e selecionada'
-                      : isSelected
-                        ? ', selecionada'
-                        : '';
+                      : activeGroupNames.length > 0
+                        ? `, selecionada (${activeGroupNames.join(' + ')})`
+                        : isSelected
+                          ? ', selecionada'
+                          : '';
 
                   return (
                     <button
                       key={n}
                       type="button"
                       onClick={() => onCellClick(n, brushMode)}
+                      title={
+                        activeGroupNames.length > 0
+                          ? `Dezena ${formatNum(n)} · ${activeGroupNames.join(' + ')}`
+                          : undefined
+                      }
                       aria-pressed={
                         brushMode === 'fixar'
                           ? isFixed
@@ -767,10 +954,45 @@ export function VolanteTab({
 
           {/* Quiet text legend (zero pills) */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
-              Selecionada ({selected.size})
-            </span>
+            {selectionColorCounts.hasPresetColors ? (
+              <>
+                {selectionColorCounts.lastDraw > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-emerald-600" />
+                    Último conc. ({selectionColorCounts.lastDraw})
+                  </span>
+                )}
+                {selectionColorCounts.last5 > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-violet-600" />
+                    Últimos 5 conc. ({selectionColorCounts.last5})
+                  </span>
+                )}
+                {selectionColorCounts.quentes15 > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-rose-600" />
+                    15 Quentes ({selectionColorCounts.quentes15})
+                  </span>
+                )}
+                {selectionColorCounts.frias15 > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-sky-600" />
+                    15 Frias ({selectionColorCounts.frias15})
+                  </span>
+                )}
+                {selectionColorCounts.manual > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
+                    Manual ({selectionColorCounts.manual})
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#EA6A00]" />
+                Selecionada ({selected.size})
+              </span>
+            )}
             {fixed.size > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#9A3412]" />
@@ -840,16 +1062,69 @@ export function VolanteTab({
             Inverter
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              setIsPasteModalOpen(true);
+            }}
+            title="Colar jogo ou lista de dezenas (ex: 50, 70 ou 85 dezenas) diretamente no volante"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1E40AF] dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/80 rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-2xs focus-visible:outline-2 focus-visible:outline-[#1E40AF]"
+          >
+            <ClipboardPaste className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400" aria-hidden="true" />
+            Colar Jogo
+          </button>
+
+          {onToggleLastDraw && (
+            <button
+              type="button"
+              onClick={onToggleLastDraw}
+              disabled={isLoadingLast5Draws}
+              aria-pressed={isLastDrawSelected}
+              title={
+                isLastDrawSelected
+                  ? 'Clique novamente para desmarcar as 20 dezenas do último concurso da grade'
+                  : 'Selecionar todas as 20 dezenas do último concurso na grade (acumula com as já marcadas)'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed tabular-nums ${
+                isLastDrawSelected
+                  ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700 dark:border-emerald-500 text-white shadow-xs'
+                  : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border-emerald-300 dark:border-emerald-700'
+              }`}
+            >
+              {isLoadingLast5Draws ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : isLastDrawSelected ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <History className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {latestDraw?.concurso !== null && latestDraw?.concurso !== undefined
+                ? `Último conc. (${latestDraw.concurso})`
+                : 'Último concurso'}
+            </button>
+          )}
+
           {onSelectLast5Draws && (
             <button
               type="button"
               onClick={onSelectLast5Draws}
               disabled={isLoadingLast5Draws}
-              title="Selecionar na grade todas as dezenas sorteadas nos últimos 5 concursos"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+              aria-pressed={isLast5DrawsSelected}
+              title={
+                isLast5DrawsSelected
+                  ? 'Clique novamente para desmarcar as dezenas dos últimos 5 concursos da grade'
+                  : 'Selecionar na grade todas as dezenas sorteadas nos últimos 5 concursos'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                isLast5DrawsSelected
+                  ? 'bg-violet-600 hover:bg-violet-700 border-violet-700 dark:border-violet-500 text-white shadow-xs'
+                  : 'text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 border-violet-300 dark:border-violet-700'
+              }`}
             >
               {isLoadingLast5Draws ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : isLast5DrawsSelected ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <History className="h-3.5 w-3.5" aria-hidden="true" />
               )}
@@ -862,26 +1137,87 @@ export function VolanteTab({
               type="button"
               onClick={onGenerateLast5Balanced50}
               disabled={isLoadingLast5Draws}
-              title="Gerar 50 dezenas equilibradas: 33–35 dos últimos 5 concursos + 15–17 atrasadas há 5+ concursos (proporção real ~14 recentes + ~6 atrasadas)"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#B04A00] dark:text-orange-300 bg-[#FFF4EB] dark:bg-orange-950/35 hover:bg-[#FFEDD5] dark:hover:bg-orange-900/45 border border-[#FDBA74] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0"
+              title="Gerar aposta equilibrada de 50 dezenas combinando os últimos 5 concursos + atrasadas"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-[#0F766E] dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-300 dark:border-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums"
             >
               {isLoadingLast5Draws ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              50 nº (Últ. 5 + atrasadas)
+              50 nº (Últ. 5 + atras.)
+            </button>
+          )}
+
+          {onSelect15Frias && (
+            <button
+              type="button"
+              onClick={onSelect15Frias}
+              disabled={isLoadingLast5Draws}
+              aria-pressed={is15FriasSelected}
+              title={
+                is15FriasSelected
+                  ? 'Clique novamente para desmarcar as 15 dezenas mais frias da grade'
+                  : 'Selecionar as 15 dezenas mais frias na grade (acumula com as já marcadas)'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                is15FriasSelected
+                  ? 'bg-sky-600 hover:bg-sky-700 border-sky-700 dark:border-sky-500 text-white shadow-xs'
+                  : 'text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 border-sky-300 dark:border-sky-700'
+              }`}
+            >
+              {isLoadingLast5Draws ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : is15FriasSelected ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              15 Frias
+            </button>
+          )}
+
+          {onSelect15QuentesExcludingLast && (
+            <button
+              type="button"
+              onClick={onSelect15QuentesExcludingLast}
+              disabled={isLoadingLast5Draws}
+              aria-pressed={is15QuentesSelected}
+              title={
+                is15QuentesSelected
+                  ? 'Clique novamente para desmarcar as 15 dezenas quentes da grade'
+                  : 'Selecionar as 15 dezenas mais quentes (sem repetir o último concurso) na grade (acumula com as já marcadas)'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                is15QuentesSelected
+                  ? 'bg-rose-600 hover:bg-rose-700 border-rose-700 dark:border-rose-500 text-white shadow-xs'
+                  : 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border-rose-300 dark:border-rose-700'
+              }`}
+            >
+              {isLoadingLast5Draws ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : is15QuentesSelected ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              15 Quentes (Sem Últ. Sorteio)
             </button>
           )}
 
           <button
             type="button"
-            onClick={onClearVolante}
+            onClick={() => {
+              if (selected.size === 0) return;
+              onClearVolante();
+              onNotify?.('Grade limpa: todas as dezenas selecionadas foram removidas.', 'info');
+            }}
             disabled={selected.size === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-red-700 hover:bg-red-50 dark:hover:bg-rose-950/45 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 sm:ml-auto focus-visible:outline-2 focus-visible:outline-red-600"
+            title="Limpar todas as dezenas selecionadas da grade do volante"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-slate-800 hover:bg-rose-700 dark:bg-slate-700 dark:hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 sm:ml-auto shadow-xs focus-visible:outline-2 focus-visible:outline-slate-800"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Limpar
+            <span>Limpar Grade</span>
           </button>
         </div>
 
@@ -895,6 +1231,17 @@ export function VolanteTab({
               Dezenas selecionadas na grade ({selectedSorted.length})
             </label>
             <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPasteModalOpen(true);
+                }}
+                title="Colar jogo ou lista de dezenas no volante"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/80 rounded-md transition-colors whitespace-nowrap shrink-0"
+              >
+                <ClipboardPaste className="h-3 w-3" aria-hidden="true" />
+                Colar
+              </button>
               <button
                 type="button"
                 disabled={selectedSorted.length === 0}
@@ -987,12 +1334,30 @@ export function VolanteTab({
             readOnly
             rows={selectedSorted.length > 50 ? 4 : 3}
             value={selectedSorted.length > 0 ? formatGameList(selectedSorted) : ''}
-            placeholder="Nenhuma dezena selecionada na grade ainda."
+            placeholder="Nenhuma dezena selecionada na grade ainda. Você pode colar jogos aqui (Ctrl+V) ou clicar no botão Colar Jogo."
             onFocus={(e) => {
               if (selectedSorted.length > 0) e.currentTarget.select();
             }}
-            aria-label="Dezenas selecionadas na grade do volante"
-            className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00] resize-none"
+            onPaste={(e) => {
+              e.preventDefault();
+              const text = e.clipboardData.getData('text');
+              if (text) {
+                const nums = parseNumeros(text);
+                if (nums.length > 0) {
+                  if (onApplyPastedGame) {
+                    onApplyPastedGame(nums, { append: false });
+                  } else {
+                    setPasteText(text);
+                    setIsPasteModalOpen(true);
+                  }
+                } else {
+                  setPasteText(text);
+                  setIsPasteModalOpen(true);
+                }
+              }
+            }}
+            aria-label="Dezenas selecionadas na grade do volante (aceita colar jogos com Ctrl+V)"
+            className="w-full px-3 py-2 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] resize-none"
           />
         </div>
 
@@ -1030,7 +1395,7 @@ export function VolanteTab({
                     }`
               }
               aria-label="Nome opcional para salvar o jogo em Meus Jogos"
-              className="flex-1 min-w-[180px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#15803D]"
+              className="flex-1 min-w-[180px] px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#15803D]"
             />
             <button
               type="submit"
@@ -1183,7 +1548,7 @@ export function VolanteTab({
               <button
                 type="button"
                 onClick={onGenerateInQuads}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#141923] hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141923] tabular-nums"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white dark:text-[#141923] bg-[#141923] dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141923] dark:focus-visible:outline-slate-100 tabular-nums"
               >
                 Gerar {targetCount} nos blocos marcados
               </button>
@@ -1540,7 +1905,7 @@ export function VolanteTab({
               </div>
 
               <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="text-xs sm:text-sm font-semibold text-[#141923] dark:text-slate-100">
                     Jogo 1 · Principal{' '}
                     <span className="font-mono tabular-nums font-bold text-[#15803D] dark:text-emerald-400">
@@ -1592,7 +1957,7 @@ export function VolanteTab({
               </div>
 
               <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400">
                     Jogo 2 · Aposta-Espelho{' '}
                     <span className="font-mono tabular-nums font-bold text-[#15803D] dark:text-emerald-400">
@@ -1731,7 +2096,7 @@ export function VolanteTab({
                     key={preset.id}
                     type="button"
                     onClick={() => onSendPoolToFechamento(selectedSorted, preset.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#141923] hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white dark:text-[#141923] bg-[#141923] dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums"
                   >
                     Fechar em {preset.jogosCount} jogos
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1857,6 +2222,226 @@ export function VolanteTab({
           )}
         </div>
       </section>
+
+      {/* Modal para Colar Jogos / Dezenas */}
+      {isPasteModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="paste-game-modal-title"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-xs"
+          onClick={() => setIsPasteModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/75 dark:bg-slate-900/40">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-blue-100 dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-400 rounded-xl">
+                  <ClipboardPaste className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2
+                    id="paste-game-modal-title"
+                    className="text-base sm:text-lg font-bold text-[#141923] dark:text-slate-100 leading-tight"
+                  >
+                    Colar Jogo no Volante
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Cole combinações de 00 a 99 (ex: 50, 70 ou 85 dezenas)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPasteModalOpen(false)}
+                aria-label="Fechar"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Quick actions row */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handlePasteFromClipboard()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                  Colar da área de transferência
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasteText(
+                        '00 01 02 03 04 06 07 08 09 10 11 12 13 14 16 18 19 20 22 23 24 25 26 27 28 29 30 31 32 33 34 37 38 39 40 41 42 43 44 47 48 49 50 51 53 54 55 56 57 58 60 61 62 63 64 65 66 67 68 69 70 72 73 74 76 78 79 80 81 83 84 85 86 87 88 89 90 91 92 93 95 96 97 98 99'
+                      );
+                    }}
+                    className="text-xs text-slate-600 dark:text-slate-400 hover:text-[#EA6A00] dark:hover:text-amber-400 underline underline-offset-2"
+                  >
+                    Exemplo (85 dezenas)
+                  </button>
+                  {pasteText && (
+                    <button
+                      type="button"
+                      onClick={() => setPasteText('')}
+                      className="text-xs text-rose-600 dark:text-rose-400 hover:underline underline-offset-2"
+                    >
+                      Limpar
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Textarea */}
+              <div>
+                <label
+                  htmlFor="paste-numbers-input"
+                  className="block text-xs font-semibold text-[#141923] dark:text-slate-200 mb-1.5"
+                >
+                  Dezenas do jogo
+                </label>
+                <textarea
+                  id="paste-numbers-input"
+                  autoFocus
+                  rows={5}
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder="Cole aqui o texto ou dezenas...&#10;Ex: 00 01 02 03 04 06 07 08 09 10 11 12 ... 99"
+                  className="w-full px-3 py-2.5 text-xs font-mono tabular-nums leading-relaxed bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-[#141923] dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:ring-1 focus:ring-[#EA6A00] resize-y"
+                />
+              </div>
+
+              {/* Parsing feedback */}
+              {parsedPastedNums.length > 0 ? (
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      {parsedPastedNums.length}{' '}
+                      {parsedPastedNums.length === 1
+                        ? 'dezena válida identificada'
+                        : 'dezenas válidas identificadas'}{' '}
+                      (00 a 99)
+                    </span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">
+                      {parsedPastedNums.length === 50
+                        ? 'Aposta Padrão Lotomania (50)'
+                        : parsedPastedNums.length === 85
+                        ? 'Estratégia Loto 85 (85 dezenas)'
+                        : `${parsedPastedNums.length} dezenas`}
+                    </span>
+                  </div>
+
+                  {duplicatePastedCount > 0 && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                      ⚠️ {duplicatePastedCount} dezenas repetidas encontradas no texto foram unificadas.
+                    </p>
+                  )}
+
+                  {/* Preview of numbers */}
+                  <div className="max-h-24 overflow-y-auto p-2 bg-white/80 dark:bg-[#131924]/80 rounded-lg border border-emerald-100 dark:border-emerald-900/40 text-[11px] font-mono leading-relaxed text-slate-700 dark:text-slate-300">
+                    {formatGameList(parsedPastedNums)}
+                  </div>
+                </div>
+              ) : (
+                pasteText.trim().length > 0 && (
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
+                    Nenhuma dezena válida entre 00 e 99 foi identificada. Verifique se o texto contém números válidos.
+                  </div>
+                )
+              )}
+
+              {/* Mode options */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <label className="block text-xs font-semibold text-[#141923] dark:text-slate-200 mb-2">
+                  Como aplicar na grade do volante:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPasteAppend(false)}
+                    className={`p-2.5 rounded-xl border text-left text-xs transition-colors flex items-start gap-2.5 ${
+                      !pasteAppend
+                        ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-400 dark:border-blue-700 text-[#141923] dark:text-slate-100 ring-1 ring-blue-400 dark:ring-blue-700'
+                        : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paste-mode"
+                      checked={!pasteAppend}
+                      onChange={() => setPasteAppend(false)}
+                      className="mt-0.5 text-[#1D4ED8]"
+                    />
+                    <div>
+                      <strong className="block font-semibold">Substituir grade atual</strong>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Desmarca a seleção atual e marca exatamente as {parsedPastedNums.length || 0} dezenas coladas.
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPasteAppend(true)}
+                    className={`p-2.5 rounded-xl border text-left text-xs transition-colors flex items-start gap-2.5 ${
+                      pasteAppend
+                        ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-400 dark:border-blue-700 text-[#141923] dark:text-slate-100 ring-1 ring-blue-400 dark:ring-blue-700'
+                        : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paste-mode"
+                      checked={pasteAppend}
+                      onChange={() => setPasteAppend(true)}
+                      className="mt-0.5 text-[#1D4ED8]"
+                    />
+                    <div>
+                      <strong className="block font-semibold">
+                        Somar à grade ({selected.size})
+                      </strong>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Mantém as {selected.size} dezenas já marcadas e adiciona as coladas.
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/40 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsPasteModalOpen(false)}
+                className="px-4 py-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                disabled={parsedPastedNums.length === 0}
+                onClick={handleApplyPaste}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-[#EA6A00] hover:bg-[#C95800] disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors shadow-xs"
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+                Carregar {parsedPastedNums.length > 0 ? `${parsedPastedNums.length} dezenas` : 'no Volante'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

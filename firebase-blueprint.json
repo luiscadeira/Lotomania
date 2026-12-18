@@ -88,6 +88,51 @@
         "savedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
       },
       "required": ["id", "userId", "label", "data", "dezenas", "origem", "savedAt"]
+    },
+    "Loto85Analysis": {
+      "title": "Loto 85 Saved Analysis",
+      "description": "Independent LOTO 85 strategic selection analysis with 85 selected numbers, 15 eliminated numbers, criteria, and optional backtest summary",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "titulo": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "referenceConcurso": { "type": "number" },
+        "referenceDate": { "type": "string", "maxLength": 40 },
+        "recentDrawsCount": { "type": "number" },
+        "recentTargetCount": { "type": "number" },
+        "overdueTargetCount": { "type": "number" },
+        "selected85": { "type": "array" },
+        "eliminated15": { "type": "array" },
+        "recentOnlyNums": { "type": "array" },
+        "overdueOnlyNums": { "type": "array" },
+        "bothCriteriaNums": { "type": "array" },
+        "criteriaSummary": { "type": "string", "maxLength": 250 },
+        "avgDelaySelected": { "type": "number" },
+        "avgDelayEliminated": { "type": "number" },
+        "repeatsFromLastDraw": { "type": "number" },
+        "backtestSummary": { "type": "object" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "titulo",
+        "createdAt",
+        "referenceDate",
+        "recentDrawsCount",
+        "recentTargetCount",
+        "overdueTargetCount",
+        "selected85",
+        "eliminated15",
+        "recentOnlyNums",
+        "overdueOnlyNums",
+        "bothCriteriaNums",
+        "criteriaSummary",
+        "avgDelaySelected",
+        "avgDelayEliminated",
+        "repeatsFromLastDraw"
+      ]
     }
   },
   "firestore": {
@@ -110,6 +155,10 @@
     "/users/{userId}/drawHistory/{drawId}": {
       "schema": "DrawRecord",
       "description": "User saved draw history collection"
+    },
+    "/users/{userId}/loto85Analyses/{analysisId}": {
+      "schema": "Loto85Analysis",
+      "description": "User saved LOTO 85 strategic analyses collection (separate from official games)"
     }
   }
 }

@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   FileJson,
+  Grid2x2,
   History,
   Loader2,
   LogOut,
@@ -197,11 +198,30 @@ export function SalvosTab({
   const [contestStdPrizeDraft, setContestStdPrizeDraft] = useState('0,00');
   const [launchedBolaoKeys, setLaunchedBolaoKeys] = useState<Record<string, boolean>>({});
 
+  // Grade 00-99 popup modal per saved game
+  const [gradeModalGame, setGradeModalGame] = useState<SavedGame | null>(null);
+  const [highlightContestInModal, setHighlightContestInModal] = useState(false);
+  const [modalContest, setModalContest] = useState<DrawRecord | null>(null);
+  const [modalContestInput, setModalContestInput] = useState('');
+  const [isLoadingModalContest, setIsLoadingModalContest] = useState(false);
+  const [modalContestError, setModalContestError] = useState<string | null>(null);
+
   useEffect(() => {
     const handleAfterPrint = () => setPrintAlternativaOnly(false);
     window.addEventListener('afterprint', handleAfterPrint);
     return () => window.removeEventListener('afterprint', handleAfterPrint);
   }, []);
+
+  useEffect(() => {
+    if (!gradeModalGame) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setGradeModalGame(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gradeModalGame]);
 
   // Sync automatically if latestDraw finishes loading while checker is open with no contest yet
   useEffect(() => {
@@ -216,6 +236,16 @@ export function SalvosTab({
   const activeContestSet = useMemo(
     () => (activeContest ? new Set(activeContest.dezenas) : null),
     [activeContest]
+  );
+
+  const modalGameSet = useMemo(
+    () => (gradeModalGame ? new Set(gradeModalGame.nums) : null),
+    [gradeModalGame]
+  );
+
+  const modalContestSet = useMemo(
+    () => (modalContest ? new Set(modalContest.dezenas) : null),
+    [modalContest]
   );
 
   function findLocalContest(concursoNum: number): DrawRecord | null {
@@ -405,6 +435,196 @@ export function SalvosTab({
       return;
     }
     void loadContest(next, false);
+  }
+
+  function getDefaultModalContest(): DrawRecord | null {
+    if (activeContest && activeContest.dezenas.length === DRAW_SIZE) {
+      return activeContest;
+    }
+    if (latestDraw && latestDraw.dezenas.length === DRAW_SIZE) {
+      return latestDraw;
+    }
+    const fromHistory = drawHistory.find(
+      (d) => d.origem !== 'simulado' && d.dezenas.length === DRAW_SIZE
+    );
+    if (fromHistory) return fromHistory;
+    const cached = readCachedOfficialHistory();
+    const top = cached?.draws[0];
+    if (top && top.dezenas.length === DRAW_SIZE) {
+      return {
+        id: `official-${top.concurso}`,
+        concurso: top.concurso,
+        label: `Concurso ${top.concurso}`,
+        data: top.data,
+        dezenas: [...top.dezenas].sort((a, b) => a - b),
+        origem: 'oficial',
+        fonte: cached?.fonte,
+        savedAt: cached?.atualizadoEm || new Date().toISOString(),
+      };
+    }
+    return null;
+  }
+
+  async function loadModalContest(specificConcurso?: number, forceRefresh = false) {
+    setModalContestError(null);
+
+    if (specificConcurso !== undefined && !forceRefresh) {
+      const local = findLocalContest(specificConcurso);
+      if (local) {
+        setModalContest(local);
+        setModalContestInput(String(specificConcurso));
+        setHighlightContestInModal(true);
+        return;
+      }
+    }
+
+    if (specificConcurso === undefined && !forceRefresh && latestDraw) {
+      setModalContest(latestDraw);
+      if (latestDraw.concurso !== null) {
+        setModalContestInput(String(latestDraw.concurso));
+      }
+      setHighlightContestInModal(true);
+      return;
+    }
+
+    if (!isOnline) {
+      const msg =
+        specificConcurso !== undefined
+          ? `Você está offline e o concurso ${specificConcurso} não está no cache local.`
+          : 'Você está offline. Não foi possível buscar um novo concurso agora.';
+      setModalContestError(msg);
+      onNotify(msg, 'warning');
+      return;
+    }
+
+    setIsLoadingModalContest(true);
+    try {
+      const url =
+        specificConcurso !== undefined
+          ? `/api/lotomania/resultado?concurso=${encodeURIComponent(String(specificConcurso))}`
+          : `/api/lotomania/resultado?refresh=1&_t=${Date.now()}`;
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => null);
+
+      if (
+        !res.ok ||
+        !data ||
+        typeof data.concurso !== 'number' ||
+        !Array.isArray(data.dezenas) ||
+        data.dezenas.length !== DRAW_SIZE
+      ) {
+        const msg =
+          (data && typeof data.error === 'string' && data.error) ||
+          (specificConcurso !== undefined
+            ? `Concurso ${specificConcurso} não encontrado.`
+            : 'Não foi possível buscar o último concurso agora.');
+        setModalContestError(msg);
+        onNotify(msg, 'warning');
+        return;
+      }
+
+      const sorted: number[] = data.dezenas
+        .map((n: unknown) => Number(n))
+        .filter((n: number) => Number.isInteger(n) && n >= 0 && n <= 99)
+        .sort((a: number, b: number) => a - b);
+
+      if (sorted.length !== DRAW_SIZE) {
+        setModalContestError('Resposta incompleta da API oficial.');
+        return;
+      }
+
+      const saved = onSaveDrawToHistory({
+        concurso: data.concurso,
+        label: `Concurso ${data.concurso}`,
+        data: typeof data.data === 'string' ? data.data : '',
+        dezenas: sorted,
+        acumulado: Boolean(data.acumulado),
+        valorEstimadoProximo:
+          typeof data.valorEstimadoProximo === 'number' ? data.valorEstimadoProximo : null,
+        proximoConcurso:
+          typeof data.proximoConcurso === 'number' ? data.proximoConcurso : null,
+        origem: 'oficial',
+        fonte: typeof data.fonte === 'string' ? data.fonte : undefined,
+      });
+
+      const cached = readCachedOfficialHistory();
+      if (cached && cached.draws.length > 0 && cached.draws[0].concurso < data.concurso) {
+        writeCachedOfficialHistory(
+          [{ concurso: data.concurso, data: saved.data, dezenas: sorted }, ...cached.draws],
+          cached.fonte,
+          new Date().toISOString()
+        );
+      }
+
+      setModalContest(saved);
+      setModalContestInput(String(data.concurso));
+      setHighlightContestInModal(true);
+    } catch {
+      const msg = 'Falha de conexão ao consultar o concurso.';
+      setModalContestError(msg);
+      onNotify(msg, 'warning');
+    } finally {
+      setIsLoadingModalContest(false);
+    }
+  }
+
+  function openGradeModal(game: SavedGame) {
+    const initial = getDefaultModalContest();
+    setGradeModalGame(game);
+    setModalContest(initial);
+    setModalContestInput(
+      initial?.concurso !== null && initial?.concurso !== undefined
+        ? String(initial.concurso)
+        : ''
+    );
+    setModalContestError(null);
+    setHighlightContestInModal(Boolean(activeContest));
+  }
+
+  function handleToggleModalContestHighlight() {
+    if (highlightContestInModal) {
+      setHighlightContestInModal(false);
+      return;
+    }
+    if (modalContest) {
+      setHighlightContestInModal(true);
+      return;
+    }
+    void loadModalContest(undefined, true);
+  }
+
+  function handleModalContestSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = modalContestInput.trim();
+    if (!trimmed) {
+      void loadModalContest(undefined, true);
+      return;
+    }
+    if (!/^\d{1,5}$/.test(trimmed)) {
+      setModalContestError('Informe apenas os números do concurso (ex.: 2890).');
+      return;
+    }
+    const num = Number.parseInt(trimmed, 10);
+    if (num < 1) {
+      setModalContestError('Informe um número de concurso válido.');
+      return;
+    }
+    void loadModalContest(num, false);
+  }
+
+  function handleStepModalContest(delta: -1 | 1) {
+    const base = modalContest?.concurso ?? latestDraw?.concurso;
+    if (base === null || base === undefined) return;
+    const next = base + delta;
+    if (next < 1) return;
+    if (latestDraw?.concurso && next > latestDraw.concurso) {
+      void loadModalContest(undefined, true);
+      return;
+    }
+    void loadModalContest(next, false);
   }
 
   const filteredGames = useMemo(() => {
@@ -908,7 +1128,7 @@ export function SalvosTab({
   }
 
   function getHeatClass(freq: number, maxFreq: number, isInspected: boolean): string {
-    const ring = isInspected ? 'ring-2 ring-[#141923] z-10' : '';
+    const ring = isInspected ? 'ring-2 ring-[#141923] dark:ring-slate-100 z-10' : '';
     if (freq === 0) {
       return `bg-slate-50 dark:bg-slate-800/70 text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-500 ${ring}`;
     }
@@ -969,7 +1189,7 @@ export function SalvosTab({
             onClick={() => setSubTab('jogos')}
             className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               subTab === 'jogos'
-                ? 'bg-[#141923] text-white shadow-2xs'
+                ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] shadow-2xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
             }`}
           >
@@ -982,7 +1202,7 @@ export function SalvosTab({
             onClick={() => setSubTab('boloes')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
               subTab === 'boloes'
-                ? 'bg-[#141923] text-white shadow-2xs'
+                ? 'bg-[#141923] dark:bg-slate-100 text-white dark:text-[#141923] shadow-2xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-[#141923] dark:hover:text-white'
             }`}
           >
@@ -1649,7 +1869,7 @@ export function SalvosTab({
                       aria-pressed={sortByHits}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                         sortByHits
-                          ? 'bg-[#141923] border-[#141923] text-white'
+                          ? 'bg-[#141923] dark:bg-slate-100 border-[#141923] dark:border-slate-100 text-white dark:text-[#141923]'
                           : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                       }`}
                     >
@@ -1788,7 +2008,7 @@ export function SalvosTab({
                           value={contestStdPrizeDraft}
                           onChange={(e) => setContestStdPrizeDraft(e.target.value)}
                           placeholder="0,00"
-                          className="w-28 px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#131924] border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none focus:border-[#EA6A00]"
+                          className="w-28 px-2.5 py-1.5 text-xs font-mono tabular-nums bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none focus:border-[#EA6A00]"
                         />
                       </label>
                       <button
@@ -1946,7 +2166,7 @@ export function SalvosTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar por nome, nota ou dezena (ex: 07)"
-              className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA6A00]"
+              className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-lg text-[#141923] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00]"
             />
           </div>
 
@@ -2037,10 +2257,10 @@ export function SalvosTab({
 
                 const cardFrameClass = isCheckingContest
                   ? hasPrize
-                    ? 'border-2 border-[#22C55E] border-l-4 border-l-[#15803D] bg-[#F0FDF4]/60 dark:bg-emerald-950/30 shadow-2xs'
+                    ? 'border-2 border-[#15803D] dark:border-emerald-500 bg-[#F0FDF4]/60 dark:bg-emerald-950/30 shadow-2xs'
                     : 'border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80'
                   : isAlt
-                    ? 'border border-[#5EEAD4] dark:border-teal-600/70 border-l-4 border-l-[#0F766E] bg-white dark:bg-[#131924] shadow-2xs'
+                    ? 'border border-[#14B8A6] dark:border-teal-600/80 bg-white dark:bg-[#131924] shadow-2xs'
                     : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131924]';
 
                 return (
@@ -2056,7 +2276,7 @@ export function SalvosTab({
                             value={editTitle}
                             onChange={(e) => setEditTitle(e.target.value)}
                             placeholder="Nome do jogo"
-                            className={`w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none ${
+                            className={`w-full px-2.5 py-1.5 text-sm font-semibold bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none ${
                               isAlt ? 'focus:border-[#0F766E]' : 'focus:border-[#EA6A00]'
                             }`}
                           />
@@ -2066,7 +2286,7 @@ export function SalvosTab({
                               value={editNote}
                               onChange={(e) => setEditNote(e.target.value)}
                               placeholder="Nota opcional (ex: Concurso 2710)"
-                              className={`flex-1 px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none ${
+                              className={`flex-1 px-2.5 py-1 text-xs bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-md focus:outline-none ${
                                 isAlt ? 'focus:border-[#0F766E]' : 'focus:border-[#EA6A00]'
                               }`}
                             />
@@ -2331,6 +2551,15 @@ export function SalvosTab({
 
                       <div className="flex items-center justify-between gap-1.5 no-print">
                         <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full pb-1 sm:overflow-visible sm:flex-wrap sm:pb-0 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => openGradeModal(game)}
+                            title="Abrir grade 00 a 99 deste jogo salvo"
+                            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/55 border border-[#86EFAC] dark:border-emerald-700/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Grid2x2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Grade
+                          </button>
                           <button
                             type="button"
                             onClick={() =>
@@ -2816,6 +3045,281 @@ export function SalvosTab({
           </div>
         )}
       </section>
+
+      {gradeModalGame && modalGameSet && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="grade-modal-title"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
+          onClick={() => setGradeModalGame(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-xl bg-white dark:bg-[#131924] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Grid2x2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                  <h2
+                    id="grade-modal-title"
+                    className="text-sm sm:text-base font-bold text-[#141923] dark:text-slate-100 truncate"
+                  >
+                    {gradeModalGame.titulo}
+                  </h2>
+                  <span className="font-mono tabular-nums text-xs font-bold text-[#15803D] dark:text-emerald-400">
+                    {gradeModalGame.nums.length} nº
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Grade completa 00 a 99 — seu jogo marcado em verde
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGradeModalGame(null)}
+                aria-label="Fechar grade"
+                className="p-1.5 text-slate-400 hover:text-[#141923] dark:hover:text-white rounded-md shrink-0"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5">
+              {/* Concurso bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/60 p-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleModalContestHighlight}
+                    disabled={isLoadingModalContest}
+                    aria-pressed={highlightContestInModal}
+                    title={
+                      highlightContestInModal
+                        ? 'Clique para ocultar o grifado das dezenas sorteadas'
+                        : 'Grifar as dezenas sorteadas do concurso na grade'
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums disabled:opacity-50 ${
+                      highlightContestInModal
+                        ? 'bg-amber-500 hover:bg-amber-600 border-amber-600 text-slate-950 shadow-xs'
+                        : 'bg-white dark:bg-[#131924] border-amber-400 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                    }`}
+                  >
+                    {isLoadingModalContest ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <History className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {modalContest?.concurso !== null && modalContest?.concurso !== undefined
+                      ? `Concurso (${modalContest.concurso})`
+                      : 'Concurso'}
+                  </button>
+
+                  {highlightContestInModal && modalContest && modalContestSet && (() => {
+                    const hits = gradeModalGame.nums.filter((n) => modalContestSet.has(n)).length;
+                    const isAlt = isAlternativaGame(gradeModalGame);
+                    const isAltPool = isAlternativaGrade(gradeModalGame);
+                    const altPrize =
+                      isAlt && !isAltPool
+                        ? getAlternativaPrize(gradeModalGame.nums.length, hits)
+                        : 0;
+                    const stdTier =
+                      !isAlt && gradeModalGame.nums.length === BET_SIZE
+                        ? getFaixaPremio(hits)
+                        : null;
+                    const won = altPrize > 0 || Boolean(stdTier?.premiado);
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-bold tabular-nums px-2 py-1 rounded-md border ${
+                          won
+                            ? 'bg-[#DCFCE7] dark:bg-emerald-900/45 border-[#86EFAC] dark:border-emerald-700 text-[#15803D] dark:text-emerald-300'
+                            : 'bg-white dark:bg-[#131924] border-slate-200 dark:border-slate-700 text-[#141923] dark:text-slate-200'
+                        }`}
+                      >
+                        {won && <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        {hits}/20 acertos
+                        {stdTier?.premiado ? ` · ${stdTier.curto}` : ''}
+                        {altPrize > 0 ? ` · ${formatCurrencyBRL(altPrize)}` : ''}
+                      </span>
+                    );
+                  })()}
+                </div>
+
+                <form
+                  onSubmit={handleModalContestSubmit}
+                  className="flex items-center gap-1.5 shrink-0"
+                >
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => handleStepModalContest(-1)}
+                      disabled={isLoadingModalContest}
+                      title="Concurso anterior"
+                      aria-label="Concurso anterior"
+                      className="p-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-l-md disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={modalContestInput}
+                      onChange={(e) => setModalContestInput(e.target.value)}
+                      placeholder="Conc."
+                      aria-label="Número do concurso para grifar na grade"
+                      className="w-16 px-2 py-1 text-xs font-mono tabular-nums bg-white dark:bg-[#131924] text-[#141923] dark:text-slate-100 border-y border-slate-300 dark:border-slate-700 focus:outline-none focus:border-amber-500 text-center"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleStepModalContest(1)}
+                      disabled={isLoadingModalContest}
+                      title="Próximo concurso"
+                      aria-label="Próximo concurso"
+                      className="p-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131924] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-r-md disabled:opacity-40"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isLoadingModalContest}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap"
+                  >
+                    <Search className="h-3 w-3" aria-hidden="true" />
+                    Buscar
+                  </button>
+                </form>
+              </div>
+
+              {modalContestError && (
+                <p className="text-xs font-medium text-[#B45309] dark:text-amber-400">
+                  {modalContestError}
+                </p>
+              )}
+
+              {/* 00 to 99 Grid */}
+              <div
+                aria-label="Grade 00 a 99 do jogo salvo"
+                className="grid grid-cols-10 gap-[3px] sm:gap-1.5 p-1.5 sm:p-2 bg-slate-200/80 dark:bg-slate-800/80 rounded-lg border border-slate-300 dark:border-slate-700"
+              >
+                {Array.from({ length: TOTAL_NUMBERS }, (_, n) => {
+                  const inGame = modalGameSet.has(n);
+                  const inContest =
+                    highlightContestInModal && (modalContestSet?.has(n) ?? false);
+
+                  let cellClass =
+                    'bg-white dark:bg-[#131924] text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-800';
+                  if (inGame && inContest) {
+                    cellClass =
+                      'bg-[#15803D] text-white border-amber-400 ring-2 ring-inset ring-amber-300 shadow-xs';
+                  } else if (inGame) {
+                    cellClass =
+                      'bg-[#15803D] text-white border-[#166534] shadow-2xs';
+                  } else if (inContest) {
+                    cellClass =
+                      'bg-amber-100 dark:bg-amber-500/25 text-amber-900 dark:text-amber-200 border-amber-400 dark:border-amber-500 underline decoration-amber-600 dark:decoration-amber-300 decoration-2';
+                  }
+
+                  return (
+                    <div
+                      key={n}
+                      title={
+                        inGame && inContest
+                          ? `${formatNum(n)} — No seu jogo e sorteada no concurso`
+                          : inGame
+                            ? `${formatNum(n)} — Marcada no seu jogo`
+                            : inContest
+                              ? `${formatNum(n)} — Sorteada no concurso`
+                              : formatNum(n)
+                      }
+                      className={`aspect-square min-h-[28px] sm:min-h-[38px] rounded-[4px] border font-mono tabular-nums font-bold text-[11px] sm:text-sm flex items-center justify-center relative select-none ${cellClass}`}
+                    >
+                      <span>{formatNum(n)}</span>
+                      {inContest && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute bottom-[2px] left-1.5 right-1.5 h-[3px] rounded-full ${
+                            inGame ? 'bg-amber-300' : 'bg-amber-500 dark:bg-amber-400'
+                          }`}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Legend */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#15803D]" />
+                  Marcada no seu jogo ({gradeModalGame.nums.length})
+                </span>
+                {highlightContestInModal && modalContest && modalContestSet && (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#15803D] ring-2 ring-amber-400" />
+                      Acertadas no concurso (
+                      {gradeModalGame.nums.filter((n) => modalContestSet.has(n)).length})
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-amber-200 dark:bg-amber-500/35 border border-amber-500" />
+                      Sorteadas fora do jogo (
+                      {modalContest.dezenas.filter((n) => !modalGameSet.has(n)).length})
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCopyText(
+                      formatGameList(gradeModalGame.nums),
+                      `${gradeModalGame.titulo} copiado.`
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131924] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md transition-colors"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copiar dezenas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetGame = gradeModalGame;
+                    setGradeModalGame(null);
+                    onLoadInVolante(targetGame.nums, targetGame.titulo, {
+                      origemLabel: 'Meus Jogos',
+                      saveOrigin: targetGame.origem,
+                      nota:
+                        targetGame.nota ??
+                        `Carregado de Meus Jogos (${ORIGIN_LABELS[targetGame.origem]})`,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#15803D] dark:text-emerald-400 bg-[#F0FDF4] dark:bg-emerald-950/40 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/50 border border-[#86EFAC] dark:border-emerald-700/70 rounded-md transition-colors"
+                >
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  Abrir no Volante
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGradeModalGame(null)}
+                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#141923] dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-md transition-colors"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showImportModal && (
         <ImportBackupModal

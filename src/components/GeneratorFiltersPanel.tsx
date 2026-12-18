@@ -127,7 +127,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Mínimo de pares"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
                 <span className="text-slate-400">–</span>
                 <input
@@ -143,7 +143,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Máximo de pares"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
               </div>
             </div>
@@ -168,7 +168,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Soma mínima"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
                 <span className="text-slate-400">–</span>
                 <input
@@ -185,7 +185,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Soma máxima"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
               </div>
             </div>
@@ -209,7 +209,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Mínimo na moldura"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
                 <span className="text-slate-400">–</span>
                 <input
@@ -225,7 +225,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Máximo na moldura"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
               </div>
             </div>
@@ -250,7 +250,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Máximo de dezenas seguidas"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
               </div>
             </div>
@@ -288,7 +288,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Mínimo de repetidas do último concurso"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs disabled:opacity-45 focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs disabled:opacity-45 focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
                 <span className="text-slate-400">–</span>
                 <input
@@ -305,7 +305,7 @@ export function GeneratorFiltersPanel({
                     })
                   }
                   aria-label="Máximo de repetidas do último concurso"
-                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded text-xs disabled:opacity-45 focus:bg-white focus:border-[#EA6A00] focus:outline-none"
+                  className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800/70 text-[#141923] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded text-xs disabled:opacity-45 focus:bg-white dark:focus:bg-[#131924] focus:border-[#EA6A00] focus:outline-none"
                 />
               </div>
             </div>
